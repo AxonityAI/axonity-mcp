@@ -463,6 +463,19 @@ export const FORBIDDEN: Rule[] = [
     path: /^\/api\/v1\/data-tables\/[^/]+\/live-rows$/,
     methods: ["GET"],
   },
+  // Flow #2742 marks JSON row transfer as `dicht`: an explicit interactive
+  // administrator action, not a service/personal-token authoring operation.
+  {
+    label: "JSON row export (human administrator action)",
+    path: /^\/api\/v1\/data-tables\/[^/]+\/rows\/export$/,
+    methods: ["GET"],
+  },
+  // Import preview and application share the same human-only backend class.
+  {
+    label: "JSON row import and preview (human administrator action)",
+    path: /^\/api\/v1\/data-tables\/[^/]+\/rows\/import(?:\/preview)?$/,
+    methods: ["POST"],
+  },
   // Mailbox diagnostics and messages are operational delivery state and human
   // correspondence. Testing a mailbox or deciding a queued mail action is an
   // administrator's screen action, not tenant authoring through this token.
