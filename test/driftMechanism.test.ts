@@ -171,7 +171,7 @@ describe("the connector asks the deploy what it can do (M2)", () => {
     expect(matchesRoute(call, "GET /api/v1/workflows/{workflow_id}/cost")).toBe(false);
   });
 
-  it("reports nothing when the deploy mounts everything this build calls", async () => {
+  it("warns about forms when a route-only deploy mounts everything this build calls", async () => {
     const log = vi.fn();
     const result = await reportContractSkew(
       contractClient({
@@ -185,7 +185,8 @@ describe("the connector asks the deploy what it can do (M2)", () => {
     );
 
     expect(result).toBe("ok");
-    expect(log).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toMatch(/could not fully check route forms/);
   });
 
   it("names the missing route, and what added it, before any tool runs", async () => {

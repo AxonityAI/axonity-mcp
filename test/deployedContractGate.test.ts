@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
+import { followBackendContract as follow } from "../src/contract.js";
 
 const script = new URL("../scripts/check-deployed-contracts.mjs", import.meta.url);
 async function gate() {
@@ -14,7 +15,7 @@ const endpoints = { sandbox: "https://sandbox.test", staging: "", production: "h
 it("fails the release on a readable incompatible deploy and binds evidence to its build", async () => {
   const { checkDeployments } = await gate();
   const log = vi.fn();
-  const result = await checkDeployments({ endpoints, version: "1.4.1", register, log,
+  const result = await checkDeployments({ endpoints, version: "1.4.1", register, follow, log,
     fetcher: async () => new Response(JSON.stringify({ routes: ["GET /api/v1/workflows"],
       routeShapes: { "GET /api/v1/workflows": "changed" }, minConnectorVersion: "1.4.0",
       buildVersion: "build-123", contractHash: "hash-123" })) });
@@ -24,7 +25,7 @@ it("fails the release on a readable incompatible deploy and binds evidence to it
 });
 it("warns on auth, offline and unspecified URLs without failing a release", async () => {
   const { checkDeployments } = await gate();
-  const result = await checkDeployments({ endpoints, version: "1.4.1", register, log: vi.fn(),
+  const result = await checkDeployments({ endpoints, version: "1.4.1", register, follow, log: vi.fn(),
     fetcher: async (url: string) => {
       if (url.includes("prod")) throw new Error("offline");
       return new Response("", { status: 401 });
@@ -34,7 +35,7 @@ it("warns on auth, offline and unspecified URLs without failing a release", asyn
 });
 it("checks the candidate version, rather than the previous package version", async () => {
   const { checkDeployments } = await gate();
-  const result = await checkDeployments({ endpoints: { sandbox: endpoints.sandbox }, version: "2.0.0", register, log: vi.fn(),
+  const result = await checkDeployments({ endpoints: { sandbox: endpoints.sandbox }, version: "2.0.0", register, follow, log: vi.fn(),
     fetcher: async (_url: string, options: RequestInit) => {
       expect(new Headers(options.headers).get("X-Axonity-Connector-Version")).toBe("2.0.0");
       return new Response(JSON.stringify({ routes: ["GET /api/v1/workflows"], minConnectorVersion: "3.0.0" }));

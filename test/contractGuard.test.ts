@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { AxonityClient } from "../src/client.js";
 import { followBackendContract, type ProbeServer } from "../src/contract.js";
 import { readFileSync } from "node:fs";
+import { ROUTE_SHAPES } from "../src/generated/routeShapes.js";
 
 const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const register = (server: ProbeServer, client: AxonityClient) => {
@@ -14,6 +15,33 @@ const run = (contract: unknown, extra = {}) => followBackendContract(
   { apiUrl: "https://guard.test", ignoreCache: true, log: vi.fn(), ...extra },
 );
 afterEach(() => vi.unstubAllGlobals());
+
+it("offers matching tools with no warning and rechecks even an unchanged hash", async () => {
+  const contract = { routes, routeShapes: { [routes[0]]: ROUTE_SHAPES[routes[0]] }, minConnectorVersion: "1.4.0", contractHash: "same" };
+  const plan = await run(contract, { ignoreCache: false });
+  expect(plan.status).toBe("ok");
+  expect(plan.hidden.size).toBe(0);
+  expect(plan.notice).toBeUndefined();
+  const changed = await run({ ...contract, routeShapes: { [routes[0]]: "changed" } }, { ignoreCache: false });
+  expect(changed.hidden.has("list_workflows")).toBe(true);
+  const minimum = await run({ ...contract, minConnectorVersion: "99.0.0" }, { ignoreCache: false });
+  expect(minimum.hidden.has("list_workflows")).toBe(true);
+});
+it.each([null, {}, { routes, routeShapes: [] }, { routes, routeShapes: {}, minConnectorVersion: "broken" }])(
+  "warns without refusing on incomplete or malformed metadata: %j", async contract => {
+    const plan = await run(contract);
+    expect(plan.hidden.size).toBe(0);
+    expect(plan.notice).toMatch(/could not|older/i);
+  },
+);
+it.each([
+  ["1.4.0", "1.4.0", false], ["1.4.1", "1.4.0", false],
+  ["1.10.0", "1.9.0", false], ["2.0.0", "1.99.0", false],
+  ["1.3.99", "1.4.0", true], ["1.4.0", "1.4.1", true],
+])("compares connector %s against backend floor %s", async (connector, minimum, refused) => {
+  const plan = await run({ routes, routeShapes: { [routes[0]]: ROUTE_SHAPES[routes[0]] }, minConnectorVersion: minimum }, { connectorVersion: connector });
+  expect(plan.hidden.has("list_workflows")).toBe(refused);
+});
 
 it("switches off a tool whose mounted route changed form and tells the agent", async () => {
   const plan = await run({ routes, routeShapes: { [routes[0]]: "changed" }, minConnectorVersion: "1.4.0" });

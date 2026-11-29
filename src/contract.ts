@@ -14,18 +14,14 @@
  * plus a hash to cache on. It is authenticated but TENANT-AGNOSTIC — a
  * read-only service token is enough, so this check never needs write scope.
  *
- * WHAT THIS DOES NOT DO: fail. A connector that refuses to start because it
- * could not reach a diagnostic endpoint is worse than the drift it reports —
- * every path here degrades to today's behaviour, including a backend too old to
- * serve `/contract` at all. Everything it says goes to STDERR, because stdout is
- * the MCP channel and a stray byte there breaks the protocol.
+ * An unavailable diagnostic endpoint only warns. A readable contract switches
+ * off tools with missing routes, changed forms, or an unsupported connector
+ * version (#2718). Reports go to STDERR and MCP instructions, never stdout.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
 import type { AxonityClient } from "./client.js";
+import { ROUTE_SHAPES } from "./generated/routeShapes.js";
+import { CONNECTOR_VERSION } from "./version.js";
 import { AxonityApiError, ROUTES_ADDED_IN, SKEW_EITHER_WAY } from "./errors.js";
 // A cycle (routeClasses reads PROBE_ARGS from here), safe because each side
 // uses the other only inside functions, never while the module loads.
@@ -37,6 +33,8 @@ export interface ContractResponse {
   environment?: unknown;
   routes?: unknown;
   contractHash?: unknown;
+  routeShapes?: unknown;
+  minConnectorVersion?: unknown;
 }
 
 /** The minimal `.tool()` surface the registrar needs — same shape as index.ts. */
@@ -274,32 +272,6 @@ export function skewDirection(missing: string[]): string {
 }
 
 
-/** Where the "already checked this contract" marker lives, per API URL. */
-function cachePath(apiUrl: string): string {
-  // Not a security boundary and not precious: a lost cache costs one replay.
-  const key = Buffer.from(apiUrl).toString("base64url").slice(0, 40);
-  return join(tmpdir(), `axonity-mcp-contract-${key}.json`);
-}
-
-function readCachedHash(apiUrl: string): string | undefined {
-  try {
-    const raw = JSON.parse(readFileSync(cachePath(apiUrl), "utf8")) as {
-      contractHash?: unknown;
-    };
-    return typeof raw.contractHash === "string" ? raw.contractHash : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function writeCachedHash(apiUrl: string, contractHash: string): void {
-  try {
-    writeFileSync(cachePath(apiUrl), JSON.stringify({ contractHash }));
-  } catch {
-    /* A cache that cannot be written is a slower startup, not a failure. */
-  }
-}
-
 /** Resolve `promise`, or `undefined` if it takes longer than `ms`. */
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
   let timer: NodeJS.Timeout | undefined;
@@ -324,13 +296,15 @@ export interface ContractCheckOptions {
   log?: (message: string) => void;
   /** How long to wait before giving up on the check. Defaults to 5s. */
   timeoutMs?: number;
-  /** Skip the cache. Used by tests, and by a caller that wants a fresh verdict. */
+  /** Retained for callers; compatibility is now always checked afresh. */
   ignoreCache?: boolean;
+  /** Release gates check the candidate version before npm changes package.json. */
+  connectorVersion?: string;
 }
 
 /** What the startup check concluded, and what the server should do about it. */
 export interface BackendPlan {
-  status: "ok" | "missing" | "unavailable" | "cached" | "timeout";
+  status: "ok" | "missing" | "incompatible" | "unavailable" | "cached" | "timeout";
   /**
    * Tools to leave out, each with the routes it needs that the backend does
    * not mount. A tool is left out WHOLE when any one of its routes is missing:
@@ -371,6 +345,24 @@ export const CONTRACT_UNREADABLE_NOTICE =
   "The connector could not read which routes this Axonity backend serves, so every tool is " +
   "offered. On an older backend some may fail with a version message; if one does, tell your " +
   "human to update the Axonity environment.";
+
+const FORM_UNREADABLE_NOTICE =
+  "This backend may be older: the connector could not fully check route forms " +
+  "or its supported version. Tools with available routes stay offered; ask your " +
+  "human to update the backend if a call fails with a version message.";
+
+function versionParts(value: unknown): number[] | undefined {
+  if (typeof value !== "string") return undefined;
+  const match = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(value.trim());
+  return match?.slice(1).map(Number);
+}
+
+/** Prefer literal paths over parameter routes when both match a concrete call. */
+function routeFor(call: CalledRoute, entries: string[]): string | undefined {
+  return entries.filter((entry) => matchesRoute(call, entry)).sort((a, b) =>
+    (a.match(/\{/g)?.length ?? 0) - (b.match(/\{/g)?.length ?? 0),
+  )[0];
+}
 
 /**
  * Ask the deploy what it mounts, and decide which tools to offer.
@@ -422,6 +414,9 @@ export async function followBackendContract(
     return everything("timeout", "could not read the backend contract in time.");
   }
 
+  if (!contract || typeof contract !== "object") {
+    return everything("unavailable", "could not read the backend contract: invalid response.");
+  }
   const routes = Array.isArray(contract.routes)
     ? contract.routes.filter((entry): entry is string => typeof entry === "string")
     : [];
@@ -429,28 +424,59 @@ export async function followBackendContract(
     return everything("unavailable", "could not read the backend contract: it lists no routes.");
   }
 
-  const hash = typeof contract.contractHash === "string" ? contract.contractHash : "";
-  if (!options.ignoreCache && hash && readCachedHash(options.apiUrl) === hash) {
-    return { status: "cached", hidden: new Map() };
-  }
-
+  // Never cache a verdict using the backend hash alone: another connector
+  // version/snapshot or a changed minimum can have a different verdict.
+  const connector = options.connectorVersion ?? CONNECTOR_VERSION;
+  const actualVersion = versionParts(connector);
+  const minimum = versionParts(contract.minConnectorVersion);
+  const tooOld = actualVersion && minimum && actualVersion.some((part, i) =>
+    part < minimum[i] && actualVersion.slice(0, i).every((p, j) => p === minimum[j]),
+  );
+  const shapes = contract.routeShapes && typeof contract.routeShapes === "object" && !Array.isArray(contract.routeShapes)
+    ? contract.routeShapes as Record<string, unknown> : undefined;
+  let incomplete = !shapes || !minimum || !actualVersion;
   const hidden = new Map<string, string[]>();
+  const changed = new Set<string>();
+  const expectedRoutes = Object.keys(ROUTE_SHAPES);
   for (const [tool, calls] of await routesPerTool(register)) {
     const missing = missingFromContract(calls, routes);
-    if (missing.length > 0) hidden.set(tool, missing);
+    for (const call of calls) {
+      const remote = routeFor(call, routes);
+      if (!remote) continue;
+      const expected = routeFor(call, expectedRoutes);
+      if (!expected || typeof shapes?.[remote] !== "string" || !shapes[remote]) {
+        incomplete = true;
+        continue;
+      }
+      if (shapes[remote] !== ROUTE_SHAPES[expected]) {
+        missing.push(remote);
+        changed.add(remote);
+      }
+    }
+    if (tooOld && calls.length) missing.push(`requires connector ${String(contract.minConnectorVersion)} or newer`);
+    if (missing.length > 0) hidden.set(tool, [...new Set(missing)]);
   }
 
   if (hidden.size === 0) {
-    // Only a CLEAN result is cached. Caching a problem would report it once and
-    // then go quiet, which is worse than never having checked.
-    if (hash) writeCachedHash(options.apiUrl, hash);
-    return { status: "ok", hidden };
+    if (incomplete) log(`Axonity: warning: ${FORM_UNREADABLE_NOTICE}`);
+    return { status: "ok", hidden, ...(incomplete ? { notice: FORM_UNREADABLE_NOTICE } : {}) };
   }
 
   const build =
     typeof contract.buildVersion === "string" ? contract.buildVersion : "unknown";
   const environment =
     typeof contract.environment === "string" ? contract.environment : "unknown";
+  if (tooOld || changed.size) {
+    const reason = tooOld
+      ? `Connector ${connector} is too old. Use connector ${String(contract.minConnectorVersion)} or newer for this backend.`
+      : `Connector ${connector} is ahead of or out of step with this backend: ${changed.size} route form(s) changed. ` +
+        `Use a connector built for backend ${build} (backend minimum: ${String(contract.minConnectorVersion ?? "unknown")}), ` +
+        `or update the backend to match connector ${connector}. The minimum alone does not guarantee matching forms.`;
+    const notice = `This Axonity backend (build ${build}, ${environment}) cannot serve these tools with this connector. ` +
+      `${reason} Switched off: ${[...hidden.keys()].sort().join(", ")}. Other tools remain available.`;
+    log(`Axonity: ${notice}`);
+    return { status: "incompatible", hidden, notice: notice + (incomplete ? ` ${FORM_UNREADABLE_NOTICE}` : "") };
+  }
   const missing = [...new Set([...hidden.values()].flat())].sort();
 
   log(
@@ -462,7 +488,8 @@ export async function followBackendContract(
       `Switched off for this session (${hidden.size}): ` +
       `${[...hidden.keys()].sort().join(", ")}. Everything else works.`,
   );
-  return { status: "missing", hidden, notice: missingToolsNotice(hidden, build, environment) };
+  if (incomplete) log(`Axonity: warning: ${FORM_UNREADABLE_NOTICE}`);
+  return { status: "missing", hidden, notice: missingToolsNotice(hidden, build, environment) + (incomplete ? ` ${FORM_UNREADABLE_NOTICE}` : "") };
 }
 
 /**
