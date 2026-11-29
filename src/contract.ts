@@ -367,9 +367,9 @@ function routeFor(call: CalledRoute, entries: string[]): string | undefined {
 /**
  * Ask the deploy what it mounts, and decide which tools to offer.
  *
- * Contract readable: every tool whose routes are all mounted is offered, the
- * rest are left out and named — on stderr for the human, in the returned
- * `notice` for the agent.
+ * Contract readable: tools need mounted routes, matching known forms, and a
+ * supported connector version. The rest are left out and named on stderr and
+ * in the agent's instructions. Missing metadata only warns.
  *
  * Contract NOT readable (no `/contract` route, network, auth, timeout): every
  * tool is offered, with a warning. The other choice — a pinned list of tools
@@ -486,9 +486,9 @@ export async function followBackendContract(
       missing.map((route) => `  - ${attribute(route)}`).join("\n") +
       `\n${skewDirection(missing)}\n` +
       `Switched off for this session (${hidden.size}): ` +
-      `${[...hidden.keys()].sort().join(", ")}. Everything else works.`,
+      `${[...hidden.keys()].sort().join(", ")}. Everything else works.` +
+      (incomplete ? `\nWarning: ${FORM_UNREADABLE_NOTICE}` : ""),
   );
-  if (incomplete) log(`Axonity: warning: ${FORM_UNREADABLE_NOTICE}`);
   return { status: "missing", hidden, notice: missingToolsNotice(hidden, build, environment) + (incomplete ? ` ${FORM_UNREADABLE_NOTICE}` : "") };
 }
 

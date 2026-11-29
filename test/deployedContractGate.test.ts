@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { followBackendContract as follow } from "../src/contract.js";
+import { ROUTE_SHAPES } from "../src/generated/routeShapes.js";
 
 const script = new URL("../scripts/check-deployed-contracts.mjs", import.meta.url);
 async function gate() {
@@ -11,6 +12,22 @@ const register = (server: any, client: any) => {
   server.tool("list_workflows", "List", {}, async () => client.get("/api/v1/workflows"));
 };
 const endpoints = { sandbox: "https://sandbox.test", staging: "", production: "https://prod.test" };
+
+it("records a green verdict only for a complete matching contract", async () => {
+  const { checkDeployments } = await gate();
+  const result = await checkDeployments({ endpoints: { sandbox: endpoints.sandbox }, version: "1.4.1", register, follow, log: vi.fn(),
+    fetcher: async () => new Response(JSON.stringify({ routes: ["GET /api/v1/workflows"],
+      routeShapes: ROUTE_SHAPES, minConnectorVersion: "1.4.0", buildVersion: "green-build", contractHash: "green-hash" })) });
+  expect(result.failed).toBe(false);
+  expect(result.results[0]).toMatchObject({ status: "compatible", build: "green-build", contractHash: "green-hash", connector: "1.4.1" });
+});
+it("does not turn an internal evaluator failure into an environment warning", async () => {
+  const { checkDeployments } = await gate();
+  await expect(checkDeployments({ endpoints: { sandbox: endpoints.sandbox }, version: "1.4.1", register,
+    follow: async () => { throw new Error("broken evaluator"); }, log: vi.fn(),
+    fetcher: async () => new Response(JSON.stringify({ routes: ["GET /api/v1/workflows"] })),
+  })).rejects.toThrow("broken evaluator");
+});
 
 it("fails the release on a readable incompatible deploy and binds evidence to its build", async () => {
   const { checkDeployments } = await gate();
