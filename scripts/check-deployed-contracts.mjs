@@ -10,6 +10,8 @@ export async function checkDeployments({ endpoints, version, register, follow, f
   const results = [];
   for (const [environment, base] of Object.entries(endpoints)) {
     let result = { environment, connector: version, status: "warning", build: "unknown", contractHash: "unknown" };
+    let contract;
+    let readable = false;
     try {
       if (!base) throw new Error("no public URL configured");
       const url = new URL(base);
@@ -23,11 +25,17 @@ export async function checkDeployments({ endpoints, version, register, follow, f
         redirect: "error",
       });
       if (!response.ok) throw new Error(`contract not publicly readable (HTTP ${response.status})`);
-      const contract = await response.json();
-      const warnings = [];
+      contract = await response.json();
+      readable = true;
+    } catch (error) {
+      result.notice = error instanceof Error ? error.message : String(error);
+    }
+    // Network/auth/old-server problems only warn. Bugs in our evaluator must
+    // still fail the gate instead of masquerading as an unreachable deploy.
+    if (readable) {
       const plan = await follow({ get: async () => contract }, register, {
         apiUrl: base, connectorVersion: version, ignoreCache: true,
-        log: message => warnings.push(message),
+        log: () => {},
       });
       result = { ...result, url: base,
         build: typeof contract?.buildVersion === "string" ? contract.buildVersion : "unknown",
@@ -35,8 +43,6 @@ export async function checkDeployments({ endpoints, version, register, follow, f
         status: plan.hidden.size ? "incompatible" : plan.notice ? "warning" : "compatible",
         hiddenTools: [...plan.hidden.keys()].sort(), notice: plan.notice,
       };
-    } catch (error) {
-      result.notice = error instanceof Error ? error.message : String(error);
     }
     // JSON records in Actions logs are reviewable exact-build evidence. The
     // summary uses a code block so remote prose cannot become Markdown markup.
