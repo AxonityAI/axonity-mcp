@@ -2012,17 +2012,50 @@
         "type": "object"
       },
       "AppEntryResponse": {
-        "description": "An app the person may open: what the sidebar of the Dashboard draws (#1826 A5).",
+        "description": "An app the person may open: a space of the strip, a tile of the app menu (#1826 A5, S2).",
         "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "One line under the name on the app's tile, from the live manifest; null without one.",
+            "title": "Description"
+          },
           "hasUserSettings": {
             "description": "Whether the app has a setting a person sets for themselves (level user).",
             "title": "Hasusersettings",
             "type": "boolean"
           },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the icon the live manifest picks from the fixed list; null: the app's initials.",
+            "title": "Icon"
+          },
           "label": {
-            "description": "The name the sidebar shows, from the live version's manifest.",
+            "description": "The name the strip and the menu show, from the live version's manifest.",
             "title": "Label",
             "type": "string"
+          },
+          "pages": {
+            "description": "The pages Flow draws in the app's sidebar, in the manifest's order (at most 8); empty: one item, Home.",
+            "items": {
+              "$ref": "#/components/schemas/AppPageResponse"
+            },
+            "maxItems": 8,
+            "title": "Pages",
+            "type": "array"
           },
           "slug": {
             "description": "The app's handle; its page is /apps/<slug>.",
@@ -2394,6 +2427,27 @@
           "stepId"
         ],
         "title": "AppOpenQuestion",
+        "type": "object"
+      },
+      "AppPageResponse": {
+        "description": "One page of an app's sidebar, from the live version's manifest (app-switcher S2).",
+        "properties": {
+          "label": {
+            "description": "The name the sidebar shows for the page.",
+            "title": "Label",
+            "type": "string"
+          },
+          "path": {
+            "description": "Relative to the app: the page is /apps/<slug>/<path>; an empty path is the app's first page.",
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "path"
+        ],
+        "title": "AppPageResponse",
         "type": "object"
       },
       "AppPreviewSchema": {
@@ -7467,6 +7521,22 @@
             ],
             "title": "Secretid"
           },
+          "sendAs": {
+            "anyOf": [
+              {
+                "enum": [
+                  "header",
+                  "template"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the credential reaches the request (#2722). 'header' (or absent): it writes the header of its own kind. 'template': it writes none and only fills the {{credential.<key>}} references in the connector's headers or body — so a Basic secret can go out as 'Authorization: Bearer {{credential.username}}'.",
+            "title": "Sendas"
+          },
           "type": {
             "default": "none",
             "enum": [
@@ -7738,7 +7808,7 @@
         "type": "object"
       },
       "ContractResponse": {
-        "description": "GET /api/v1/contract — the smallest thing a client needs to know whether\nthe backend it is pointed at speaks the contract its version requires.\n\nA commit SHA alone is not a contract (it says nothing about which routes\nexist), and ``/openapi.json`` is ~1 MB and 404s in production. This is the\nproportionate middle: the build, the environment, and the mounted route set,\nplus a hash the client caches on. ``routes`` is derived from the running app,\nnever hand-maintained — a hand-written list would drift exactly the way the\nmutation vocabulary did in #802.",
+        "description": "GET /api/v1/contract — the smallest thing a client needs to know whether\nthe backend it is pointed at speaks the contract its version requires.\n\nA commit SHA alone is not a contract (it says nothing about which routes\nexist), and ``/openapi.json`` is ~1 MB and 404s in production. This is the\nproportionate middle: the build, the environment, and the mounted route set,\nplus a hash the client caches on. ``routes`` is derived from the running app,\nnever hand-maintained — a hand-written list would drift exactly the way the\nmutation vocabulary did in #802.\n\n#2718 added the form of each route and the oldest connector the backend\nstill supports: a route can keep its ``METHOD /path`` and change what it\ntakes or returns, and a customer often runs an older build than ``main``.",
         "properties": {
           "buildVersion": {
             "description": "The deployed commit (short SHA), or 'dev' locally.",
@@ -7746,7 +7816,7 @@
             "type": "string"
           },
           "contractHash": {
-            "description": "Content fingerprint of the sorted route set; stable across identical deploys, changes when the route surface changes.",
+            "description": "Content fingerprint of the route set and the form of every route; stable across identical deploys, changes when a route is added, removed, or changes form. GET /health carries the same value as contractVersion.",
             "title": "Contracthash",
             "type": "string"
           },
@@ -7754,6 +7824,19 @@
             "description": "Deployment environment name (e.g. 'staging', 'production').",
             "title": "Environment",
             "type": "string"
+          },
+          "minConnectorVersion": {
+            "description": "The oldest @axonity-ai/mcp version (MAJOR.MINOR.PATCH) this backend still supports. An older connector should refuse to start.",
+            "title": "Minconnectorversion",
+            "type": "string"
+          },
+          "routeShapes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Per 'METHOD /path' entry of routes, a hash of its form: the path and query parameters, the request body and the success response, with every model they reference. Prose (descriptions, titles, examples) is left out. Changes exactly when what a caller sends or reads changes.",
+            "title": "Routeshapes",
+            "type": "object"
           },
           "routes": {
             "description": "Sorted 'METHOD /path' entries for every mounted API route.",
@@ -7768,6 +7851,8 @@
           "buildVersion",
           "environment",
           "routes",
+          "routeShapes",
+          "minConnectorVersion",
           "contractHash"
         ],
         "title": "ContractResponse",
@@ -10513,6 +10598,7 @@
             "type": "object"
           },
           "triggerId": {
+            "format": "uuid",
             "title": "Triggerid",
             "type": "string"
           }
@@ -12620,6 +12706,56 @@
           "updatedAt"
         ],
         "title": "DataTableSummary",
+        "type": "object"
+      },
+      "DataTableTidyResponse": {
+        "description": "After a discard or a tidy of a table's versions (#2628).\n\n``removedMajorVersions`` names the versions that were removed because\nthey held nothing the live version does not — the empty draft and the\nnever-published copies. Each is back with ``restore-deleted``.",
+        "properties": {
+          "draftMajorVersion": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draftmajorversion"
+          },
+          "draftVersionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draftversionname"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "removedMajorVersions": {
+            "description": "The major versions removed as empty: never published and equal to the live version. Recoverable from the deleted versions.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Removedmajorversions",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "DataTableTidyResponse",
         "type": "object"
       },
       "DataTableToolSummary": {
@@ -14803,6 +14939,11 @@
             },
             "title": "Environments",
             "type": "array"
+          },
+          "refreshing": {
+            "default": false,
+            "title": "Refreshing",
+            "type": "boolean"
           }
         },
         "required": [
@@ -14888,11 +15029,6 @@
             ],
             "title": "Lastseenconfigversion"
           },
-          "missedProbes": {
-            "default": 0,
-            "title": "Missedprobes",
-            "type": "integer"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -14905,6 +15041,7 @@
           "reachability": {
             "enum": [
               "running",
+              "unknown",
               "unreachable",
               "unreadable",
               "no_address",
@@ -16022,6 +16159,83 @@
           "status"
         ],
         "title": "ExploreRunStarted",
+        "type": "object"
+      },
+      "ExportRowsPage": {
+        "description": "At most 200 rows; clients drain the cursor before offering a file.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TransferColumn"
+            },
+            "maxItems": 200,
+            "title": "Columns",
+            "type": "array"
+          },
+          "exportedAt": {
+            "format": "date-time",
+            "title": "Exportedat",
+            "type": "string"
+          },
+          "format": {
+            "const": "axonity-flow.table-rows",
+            "default": "axonity-flow.table-rows",
+            "title": "Format",
+            "type": "string"
+          },
+          "formatVersion": {
+            "const": 1,
+            "default": 1,
+            "title": "Formatversion",
+            "type": "integer"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          },
+          "rowCount": {
+            "title": "Rowcount",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 200,
+            "title": "Rows",
+            "type": "array"
+          },
+          "table": {
+            "$ref": "#/components/schemas/TransferTable"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exportedAt",
+          "table",
+          "columns",
+          "rowCount",
+          "rows",
+          "nextCursor",
+          "version",
+          "generation"
+        ],
+        "title": "ExportRowsPage",
         "type": "object"
       },
       "ExternalPlacePayload": {
@@ -19354,6 +19568,240 @@
         "title": "ImportResult",
         "type": "object"
       },
+      "ImportRowsPreview": {
+        "properties": {
+          "added": {
+            "default": 0,
+            "title": "Added",
+            "type": "integer"
+          },
+          "errorCount": {
+            "default": 0,
+            "title": "Errorcount",
+            "type": "integer"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/TransferExample"
+            },
+            "title": "Examples",
+            "type": "array"
+          },
+          "existingRows": {
+            "title": "Existingrows",
+            "type": "integer"
+          },
+          "generation": {
+            "title": "Generation",
+            "type": "integer"
+          },
+          "missingColumns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missingcolumns",
+            "type": "array"
+          },
+          "removed": {
+            "default": 0,
+            "title": "Removed",
+            "type": "integer"
+          },
+          "unchanged": {
+            "default": 0,
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "unknownColumns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknowncolumns",
+            "type": "array"
+          },
+          "updated": {
+            "default": 0,
+            "title": "Updated",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "existingRows",
+          "version",
+          "generation"
+        ],
+        "title": "ImportRowsPreview",
+        "type": "object"
+      },
+      "ImportRowsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/TransferColumn"
+            },
+            "maxItems": 200,
+            "title": "Columns",
+            "type": "array"
+          },
+          "confirmedTable": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmedtable"
+          },
+          "expectedGeneration": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedgeneration"
+          },
+          "expectedRows": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedrows"
+          },
+          "expectedVersion": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expectedversion"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "mode": {
+            "enum": [
+              "add",
+              "replace",
+              "merge"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "maxItems": 50000,
+            "title": "Rows",
+            "type": "array"
+          },
+          "table": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransferTable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "columns",
+          "rows",
+          "mode"
+        ],
+        "title": "ImportRowsRequest",
+        "type": "object"
+      },
+      "ImportRowsResult": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "rowsAfter": {
+            "title": "Rowsafter",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "workingVersion": {
+            "title": "Workingversion",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "added",
+          "updated",
+          "removed",
+          "skipped",
+          "rowsAfter",
+          "version",
+          "workingVersion"
+        ],
+        "title": "ImportRowsResult",
+        "type": "object"
+      },
       "InfluenceCounts": {
         "properties": {
           "active": {
@@ -19412,20 +19860,6 @@
           "operation"
         ],
         "title": "InheritSetting",
-        "type": "object"
-      },
-      "InstallStubRequest": {
-        "description": "POST /api/v1/_test/install-stub-provider — install a fresh\n``ProviderRegistry`` containing a ``MockProvider`` keyed under\n``stub`` and remap every model-router tier to that provider.\n\nCaller queues a list of responses; the framework consumes them\nin order over the run.",
-        "properties": {
-          "responses": {
-            "items": {
-              "$ref": "#/components/schemas/_ResponseShape"
-            },
-            "title": "Responses",
-            "type": "array"
-          }
-        },
-        "title": "InstallStubRequest",
         "type": "object"
       },
       "InstallUrlResponse": {
@@ -22859,6 +23293,15 @@
           "measure": {
             "title": "Measure",
             "type": "string"
+          },
+          "unreachable": {
+            "default": [],
+            "description": "The workspace's words on category columns this measure does NOT reach, each with the reason (#257): what a screen shows as 'not yet'. A word that is offered under `dimensions` is never here. Bounded like `dimensions` by the concepts table's cap.",
+            "items": {
+              "$ref": "#/components/schemas/MeasureUnreachableDimension"
+            },
+            "title": "Unreachable",
+            "type": "array"
           }
         },
         "required": [
@@ -23280,6 +23723,22 @@
             "title": "Groupcount",
             "type": "integer"
           },
+          "series": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With a grain (#257): the rest per bucket, {bucket, value}, recalculated over the rest's rows in that bucket like the total — never what is left of a bar. Absent without a grain.",
+            "title": "Series"
+          },
           "value": {
             "anyOf": [
               {
@@ -23369,6 +23828,22 @@
             ],
             "description": "Another measure to set this number against — the plan, the budget, a target — by its name. Calculated over the same period and the same filters as the number, and answered in `against` with its value and the gap. It gives no status: the status stays the limits' (`statusMeasure`).",
             "title": "Against"
+          },
+          "againstSeries": {
+            "default": false,
+            "description": "With `against`, a grain and no split: also the other measure per bucket in `against.series` (#257) — the plan per month beside each month. Read in the same answer as its total. Off by default: only a frame's chart draws it.",
+            "title": "Againstseries",
+            "type": "boolean"
+          },
+          "anchor": {
+            "default": "today",
+            "description": "What a named period is counted from. `today` (the default), or `source`: the last date of the measure's own table, when that table lags behind — a P&L that runs to August reads 'last month' as August, and the year to date as January to August, compared with the same months a year back. A source that is up to date reads as today. Fixed dates and all_time do not move. The answer's `periodAnchor` says whether the period moved.",
+            "enum": [
+              "today",
+              "source"
+            ],
+            "title": "Anchor",
+            "type": "string"
           },
           "compare": {
             "default": "none",
@@ -23610,8 +24085,23 @@
                 "type": "null"
               }
             ],
-            "description": "With `against` asked: {measure, label, total, delta, change, changeKind} — the other measure over the same period and filters, and the gap from it to this number (`delta` = total − against's total). {measure, error} instead when it could not be read, is of another quantity, or cannot take a filter or the split; the number itself still stands. With a split, each group carries its own (see `groups`). Null when nothing was asked.",
+            "description": "With `against` asked: {measure, label, total, delta, change, changeKind}; with againstSeries, a grain and no split also series: [{bucket, value, delta, change}] — the other measure per bucket of the number's own period (#257) — or, when there is none, seriesError in words and seriesCode (grain_too_fine: the other is kept per a coarser grain than the series; no_dates; unreadable or the refusal's own code when the line could not be read) — the other measure over the same period and filters, and the gap from it to this number (`delta` = total − against's total). {measure, error, errorCode} instead when it could not be read, is of another quantity, or cannot take a filter or the split; the number itself still stands. With a split, each group carries its own (see `groups`). Null when nothing was asked.",
             "title": "Against"
+          },
+          "allowedGrains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With a series asked (grain other than none) on a dated number (#257): the grains a CHART of this period offers, finest first — 2 to 400 points, never finer than the rows. The question itself takes up to 1000 points. Absent otherwise.",
+            "title": "Allowedgrains"
           },
           "appliedFilters": {
             "default": [],
@@ -23666,7 +24156,7 @@
                 "type": "null"
               }
             ],
-            "description": "With `ok` false: the formula-spec code behind the refusal, when it has one. `breaks_measure` means the model moved under this number — a column, a table or a relationship it reads is gone — so the tile shows the reason instead of a figure. The codes are the ones in GET /measures/formula-spec.",
+            "description": "With `ok` false: the formula-spec code behind the refusal, when it has one. `breaks_measure` means the model moved under this number — a column, a table or a relationship it reads is gone — so the tile shows the reason instead of a figure. The codes are the ones in GET /measures/formula-spec, plus the query service's own (`VIEWER_CODES`: unknown_column, unknown_table, not_splittable, measure_not_narrowable, invalid_filter, invalid_limit, invalid_period, grain_not_drawable, measure_not_found, measure_unpublished, measure_has_no_data, table_not_found, table_unpublished, table_unreadable, unit_mismatch, calculation_failed, refused). EVERY refusal carries one: a screen says it in its own words and never shows `error`.",
             "title": "Code"
           },
           "comparisonPeriod": {
@@ -23692,7 +24182,7 @@
           },
           "comparisonSeries": {
             "default": [],
-            "description": "With `compare`, a grain and no split: the same series over the comparison period, `{bucket, comparisonBucket, value, delta, change}` — each bucket of this period beside the same-numbered bucket of the other, with its `delta` (absolute) and `change` (relative) against it. Empty otherwise.",
+            "description": "With `compare`, a grain and no split: the same series over the comparison period, `{bucket, comparisonBucket, value, delta, change}` — each bucket of this period beside its matching calendar or fiscal-period bucket of the other. A bucket without a counterpart has null comparisonBucket, value, delta and change. Empty otherwise.",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -23882,6 +24372,39 @@
             ],
             "title": "Period"
           },
+          "periodAnchor": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `anchor: source`, when the source lags behind: `{anchor: 'source', through: 'YYYY-MM-DD'}`, the last day the source covers, which the period was counted from. Null when the period is today's.",
+            "title": "Periodanchor"
+          },
+          "refusedGrains": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Beside allowedGrains: every other grain as {grain, code, reason} — code grain_too_fine (the rows are kept coarser), too_many_points (more than 400 buckets) or single_bucket (one bucket is a number, not a chart); reason says it in words for the viewer.",
+            "title": "Refusedgrains"
+          },
           "rowCount": {
             "anyOf": [
               {
@@ -23950,7 +24473,7 @@
                 "type": "null"
               }
             ],
-            "description": "How the status was reached: {measure, value, band} — the measure whose limits were read, its value for this period and the band it fell in. When the status is read from ANOTHER measure (statusMeasure), also that measure's label, format and limits, so its value and bounds can be shown in its own unit. With {measure, error} instead when that measure could not be read; the number itself still stands. Null when there are no limits to read.",
+            "description": "How the status was reached: {measure, value, band} — the measure whose limits were read, its value for this period and the band it fell in. When the status is read from ANOTHER measure (statusMeasure), also that measure's label, format and limits, so its value and bounds can be shown in its own unit. With {measure, error, errorCode} instead when that measure could not be read; the number itself still stands. Null when there are no limits to read.",
             "title": "Statusfrom"
           },
           "table": {
@@ -24446,6 +24969,44 @@
           "root"
         ],
         "title": "MeasureTree",
+        "type": "object"
+      },
+      "MeasureUnreachableDimension": {
+        "description": "A word of the workspace this measure cannot be split by, and why (#257 G4).",
+        "properties": {
+          "code": {
+            "description": "Why, for a client to branch on: unreachable_dimension (a part of the number has no such column, or its table is not connected), or the code of the calculator's own refusal.",
+            "title": "Code",
+            "type": "string"
+          },
+          "concept": {
+            "title": "Concept",
+            "type": "string"
+          },
+          "label": {
+            "description": "The concept's name: what a viewer reads.",
+            "title": "Label",
+            "type": "string"
+          },
+          "meaning": {
+            "description": "The concept's meaning, for a tooltip. May be empty.",
+            "title": "Meaning",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why, in words, from the model — never written by the screen.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "concept",
+          "meaning",
+          "code",
+          "reason"
+        ],
+        "title": "MeasureUnreachableDimension",
         "type": "object"
       },
       "MemberRoleRef": {
@@ -32801,9 +33362,16 @@
             "title": "Provenance"
           },
           "readiness": {
-            "additionalProperties": true,
-            "title": "Readiness",
-            "type": "object"
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readiness"
           },
           "readinessAtRequest": {
             "additionalProperties": true,
@@ -32811,9 +33379,16 @@
             "type": "object"
           },
           "readinessChanged": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "default": false,
-            "title": "Readinesschanged",
-            "type": "boolean"
+            "title": "Readinesschanged"
           },
           "requestedByKind": {
             "enum": [
@@ -32876,7 +33451,6 @@
           "entityId",
           "entityName",
           "status",
-          "readiness",
           "requestedByKind",
           "origin",
           "canDecide",
@@ -34391,6 +34965,32 @@
         "title": "ReadPairSchema",
         "type": "object"
       },
+      "ReadinessSchema": {
+        "description": "``GET /ready`` — whether this install is fully configured; always answered with 200.\n\n``unconfigured`` names missing settings by variable name only (today ``APP_BASE_URL``),\nnever a value: like ``/health`` this is unauthenticated.",
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "degraded"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unconfigured": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Unconfigured",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ReadinessSchema",
+        "type": "object"
+      },
       "ReasonBody": {
         "description": "Why a fact is archived, or personal data erased — kept with the act.",
         "properties": {
@@ -35597,6 +36197,16 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
           }
         },
         "required": [
@@ -35976,7 +36586,7 @@
         "type": "object"
       },
       "ResetLinkResponse": {
-        "description": "A password-reset link an admin hands over themselves (#1132).\n\n``path`` is RELATIVE — ``/reset-password?token=…`` — and the client\nprefixes its own origin. The admin is looking at the application in their\nbrowser, so that origin is already the right one and cannot be wrong, and\nnothing has to be configured for the link to work. Which matters: the\nplatform cannot send mail yet, and this exists precisely because of that.\n\nReadable exactly once, like the temporary password beside it. The token is\nstored only as a digest, so nothing can produce it again.",
+        "description": "A password-reset link an admin hands over themselves (#1132).\n\n``path`` is RELATIVE — ``/reset-password#token=…`` — and the client\nprefixes its own origin. The admin is looking at the application in their\nbrowser, so that origin is already the right one and cannot be wrong, and\nnothing has to be configured for the link to work. Which matters: the\nplatform cannot send mail yet, and this exists precisely because of that.\n\nReadable exactly once, like the temporary password beside it. The token is\nstored only as a digest, so nothing can produce it again.",
         "properties": {
           "expiresAt": {
             "title": "Expiresat",
@@ -36337,7 +36947,7 @@
           },
           "keyColumns": {
             "default": [],
-            "description": "Which columns identify a row, for an upsert — usually the date plus whatever the query splits by. An append writes a key nowhere, so naming one there is refused.",
+            "description": "Which columns identify a row, for an upsert — usually the date plus whatever the query splits by. An append and a replace write a key nowhere, so naming one there is refused.",
             "items": {
               "maxLength": 64,
               "type": "string"
@@ -36348,7 +36958,7 @@
           },
           "mode": {
             "default": "upsert",
-            "description": "`upsert` replaces the rows that match the key and adds the rest, so a re-run of the same day does not double it. `append` adds what came back.",
+            "description": "`upsert` (the default) updates the rows that match the key and adds the rest, so a re-run of the same day does not double it. `append` adds what came back. `replace` swaps every row for what came back, all or nothing; an answer of no rows replaces nothing and counts as a failed fill.",
             "maxLength": 32,
             "title": "Mode",
             "type": "string"
@@ -37827,6 +38437,51 @@
           "runId"
         ],
         "title": "RunRestartResult",
+        "type": "object"
+      },
+      "RunRetryFromStepBody": {
+        "description": "Which step a failed run starts again from (#2698).",
+        "properties": {
+          "stepId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Stepid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stepId"
+        ],
+        "title": "RunRetryFromStepBody",
+        "type": "object"
+      },
+      "RunRetryFromStepResult": {
+        "description": "Outcome of putting a failed run back to work from one step.\n\n``reset_steps`` — the step asked for and every step after it in the\ngraph, now ``pending``. Bounded by the workflow's own step count.",
+        "properties": {
+          "resetSteps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resetsteps",
+            "type": "array"
+          },
+          "runId": {
+            "format": "uuid",
+            "title": "Runid",
+            "type": "string"
+          },
+          "status": {
+            "const": "retried",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "runId",
+          "resetSteps"
+        ],
+        "title": "RunRetryFromStepResult",
         "type": "object"
       },
       "RunStopBulkBody": {
@@ -39913,355 +40568,6 @@
           "name"
         ],
         "title": "SecretUserSchema",
-        "type": "object"
-      },
-      "SeedAgentRequest": {
-        "description": "Insert a published Agent row directly so Playwright specs can\nreference it from a workflow's agent step. Mirrors\n`_seed_process_owner_agent` from the in-process suite.",
-        "properties": {
-          "capabilityTier": {
-            "default": "standard",
-            "title": "Capabilitytier",
-            "type": "string"
-          },
-          "name": {
-            "default": "Acceptance Agent",
-            "title": "Name",
-            "type": "string"
-          },
-          "tenantId": {
-            "title": "Tenantid",
-            "type": "string"
-          },
-          "userId": {
-            "title": "Userid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "tenantId",
-          "userId"
-        ],
-        "title": "SeedAgentRequest",
-        "type": "object"
-      },
-      "SeedAgentResponse": {
-        "properties": {
-          "agentId": {
-            "title": "Agentid",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "agentId",
-          "name"
-        ],
-        "title": "SeedAgentResponse",
-        "type": "object"
-      },
-      "SeedFlowAppRequest": {
-        "description": "Leave a Flow-App live in a workspace, for the browser specs of the frame.\n\nThe files are given, base64, by path: a spec reads the test app of\n``backend/tests/fixtures/flow_apps/hello`` and posts it. What this does is what\na deploy, the executor, Axonity and the workspace's administrator do, through\nthe same services in the same order: declare the version, store its files,\napprove it, accept the rights it asks for, switch the app on for the Staff audience. Tied to\n``is_development``; never exposed in production.",
-        "properties": {
-          "files": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "maxProperties": 200,
-            "title": "Files",
-            "type": "object"
-          },
-          "manifestYaml": {
-            "anyOf": [
-              {
-                "maxLength": 100000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Manifestyaml"
-          },
-          "name": {
-            "default": "Hello app",
-            "title": "Name",
-            "type": "string"
-          },
-          "slug": {
-            "default": "hello",
-            "title": "Slug",
-            "type": "string"
-          },
-          "tenantId": {
-            "title": "Tenantid",
-            "type": "string"
-          },
-          "userId": {
-            "title": "Userid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "tenantId",
-          "userId",
-          "files"
-        ],
-        "title": "SeedFlowAppRequest",
-        "type": "object"
-      },
-      "SeedFlowAppResponse": {
-        "properties": {
-          "appId": {
-            "title": "Appid",
-            "type": "string"
-          },
-          "bundleSha256": {
-            "title": "Bundlesha256",
-            "type": "string"
-          },
-          "entryPath": {
-            "title": "Entrypath",
-            "type": "string"
-          }
-        },
-        "required": [
-          "appId",
-          "bundleSha256",
-          "entryPath"
-        ],
-        "title": "SeedFlowAppResponse",
-        "type": "object"
-      },
-      "SeedFlowRequest": {
-        "description": "Insert a tenant-scoped Flow + one FlowStep so a Playwright spec\ncan reference a custom exit-tool contract from a workflow's agent\nstep (e.g. `submit_plan` as the exit tool to exercise V7 §6.3\nplan persistence). Mirrors the in-process\n``make_single_step_method`` helper.",
-        "properties": {
-          "description": {
-            "default": "Acceptance-test single-step flow",
-            "title": "Description",
-            "type": "string"
-          },
-          "name": {
-            "default": "Acceptance flow",
-            "title": "Name",
-            "type": "string"
-          },
-          "step": {
-            "$ref": "#/components/schemas/SeedFlowStepRequest"
-          },
-          "tenantId": {
-            "title": "Tenantid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "tenantId"
-        ],
-        "title": "SeedFlowRequest",
-        "type": "object"
-      },
-      "SeedFlowResponse": {
-        "properties": {
-          "firstStepId": {
-            "title": "Firststepid",
-            "type": "string"
-          },
-          "methodId": {
-            "title": "Methodid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "methodId",
-          "firstStepId"
-        ],
-        "title": "SeedFlowResponse",
-        "type": "object"
-      },
-      "SeedFlowStepRequest": {
-        "properties": {
-          "exitToolName": {
-            "default": "submit_output",
-            "title": "Exittoolname",
-            "type": "string"
-          },
-          "exitToolSchema": {
-            "additionalProperties": true,
-            "title": "Exittoolschema",
-            "type": "object"
-          },
-          "name": {
-            "default": "work",
-            "title": "Name",
-            "type": "string"
-          },
-          "promptSlot": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Promptslot"
-          },
-          "toolsPolicy": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Toolspolicy"
-          }
-        },
-        "title": "SeedFlowStepRequest",
-        "type": "object"
-      },
-      "SeedPublishedWorkflowRequest": {
-        "description": "Mirror of the backend acceptance fixture\n``make_published_workflow``: stamps a ``published_document`` onto\nthe Workflow row directly without going through the publish\nvalidator. Lets Playwright specs seed contract-violating-but-\nrunnable workflow shapes (e.g. trigger → end with no order field\non edges) the same way the in-process test suite does.\n\nTied to `is_development`; never exposed in production.",
-        "properties": {
-          "document": {
-            "additionalProperties": true,
-            "title": "Document",
-            "type": "object"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "tenantId": {
-            "title": "Tenantid",
-            "type": "string"
-          },
-          "userId": {
-            "title": "Userid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "tenantId",
-          "userId",
-          "name",
-          "document"
-        ],
-        "title": "SeedPublishedWorkflowRequest",
-        "type": "object"
-      },
-      "SeedPublishedWorkflowResponse": {
-        "properties": {
-          "workflowId": {
-            "title": "Workflowid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "workflowId"
-        ],
-        "title": "SeedPublishedWorkflowResponse",
-        "type": "object"
-      },
-      "SeedTestUserRequest": {
-        "description": "Pre-seed a tenant + user pair for the Playwright suite.\n\nIdempotent: if the user already exists, returns the existing IDs\nrather than creating duplicates. The Playwright fixtures call this\nonce per persona (operator / designer / assignee) and use the\nreturned ``userId`` as the ``X-Test-User-Id`` header value on all\nbackend calls (the `dev_auth_bypass` path in\n``auth/dependencies.py`` resolves the header into an\n``AuthContext``).",
-        "properties": {
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "isPlatformAdmin": {
-            "default": false,
-            "title": "Isplatformadmin",
-            "type": "boolean"
-          },
-          "modules": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "title": "Modules",
-            "type": "array"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "role": {
-            "default": "member",
-            "title": "Role",
-            "type": "string"
-          },
-          "tenantName": {
-            "default": "Acceptance Tenant",
-            "title": "Tenantname",
-            "type": "string"
-          },
-          "tenantSlug": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tenantslug"
-          }
-        },
-        "required": [
-          "email"
-        ],
-        "title": "SeedTestUserRequest",
-        "type": "object"
-      },
-      "SeedTestUserResponse": {
-        "properties": {
-          "created": {
-            "title": "Created",
-            "type": "boolean"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "isPlatformAdmin": {
-            "default": false,
-            "title": "Isplatformadmin",
-            "type": "boolean"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "tenantId": {
-            "title": "Tenantid",
-            "type": "string"
-          },
-          "userId": {
-            "title": "Userid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "userId",
-          "tenantId",
-          "email",
-          "role",
-          "created"
-        ],
-        "title": "SeedTestUserResponse",
         "type": "object"
       },
       "SelectTenantRequest": {
@@ -43078,56 +43384,6 @@
         "title": "SupportAccessResponse",
         "type": "object"
       },
-      "SuspendRunBody": {
-        "description": "Inputs for the synthetic suspend endpoint.",
-        "properties": {
-          "token": {
-            "default": "default",
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Token",
-            "type": "string"
-          },
-          "workflowId": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workflowid"
-          }
-        },
-        "title": "SuspendRunBody",
-        "type": "object"
-      },
-      "SuspendRunResponse": {
-        "properties": {
-          "runId": {
-            "format": "uuid",
-            "title": "Runid",
-            "type": "string"
-          },
-          "stepId": {
-            "title": "Stepid",
-            "type": "string"
-          },
-          "token": {
-            "title": "Token",
-            "type": "string"
-          }
-        },
-        "required": [
-          "runId",
-          "stepId",
-          "token"
-        ],
-        "title": "SuspendRunResponse",
-        "type": "object"
-      },
       "SyncAppsPreviewResponse": {
         "description": "``GET /config/environments/sync/apps`` — what \"only apps\" would do, nothing written.\n\n``problems`` is the refusal the press would give, in the deploy's own words\n(empty when it would go through); ``apps`` stays listed beside it so a\nrefusal says which app it is about.",
         "properties": {
@@ -45807,6 +46063,166 @@
           "factCount"
         ],
         "title": "TopicSummary",
+        "type": "object"
+      },
+      "TransferColumn": {
+        "additionalProperties": false,
+        "description": "A portable column definition, matched by name rather than environment-local id.",
+        "properties": {
+          "choiceOptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 255,
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choiceoptions"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "default": true,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          },
+          "type": {
+            "maxLength": 32,
+            "title": "Type",
+            "type": "string"
+          },
+          "unique": {
+            "default": false,
+            "title": "Unique",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "TransferColumn",
+        "type": "object"
+      },
+      "TransferExample": {
+        "properties": {
+          "after": {
+            "additionalProperties": true,
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "kind": {
+            "enum": [
+              "added",
+              "updated",
+              "unchanged"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "kind",
+          "after"
+        ],
+        "title": "TransferExample",
+        "type": "object"
+      },
+      "TransferTable": {
+        "additionalProperties": false,
+        "properties": {
+          "filledBy": {
+            "default": "author",
+            "enum": [
+              "author",
+              "workflow",
+              "query",
+              "source"
+            ],
+            "title": "Filledby",
+            "type": "string"
+          },
+          "major": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Major"
+          },
+          "name": {
+            "maxLength": 255,
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 120,
+            "title": "Slug",
+            "type": "string"
+          },
+          "versioning": {
+            "default": "live",
+            "enum": [
+              "config",
+              "live"
+            ],
+            "title": "Versioning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug"
+        ],
+        "title": "TransferTable",
         "type": "object"
       },
       "TransitionSchema": {
@@ -51526,80 +51942,6 @@
         "title": "WaitingOnItem",
         "type": "object"
       },
-      "WakeRunBody": {
-        "description": "Inputs for the wake endpoint.\n\n``wake_payload`` lands verbatim on the wake-task's ``payload`` JSONB\nso the resumed Run sees it as the ``[system]`` message body. Default\nempty so the endpoint still works as a bare \"wake this run\" call.\n\n``source_key`` is the discriminating slice of the idempotency key\n(see A.7). Two wake events for the same ``(run, kind)`` with the\nsame ``source_key`` collide at the unique partial idempotency\nindex so duplicate signals do NOT re-fire the wake.",
-        "properties": {
-          "ownerAgentId": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owneragentid"
-          },
-          "sourceKey": {
-            "anyOf": [
-              {
-                "maxLength": 128,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sourcekey"
-          },
-          "wakeEventKind": {
-            "default": "test",
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Wakeeventkind",
-            "type": "string"
-          },
-          "wakePayload": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Wakepayload"
-          }
-        },
-        "title": "WakeRunBody",
-        "type": "object"
-      },
-      "WakeRunResponse": {
-        "properties": {
-          "idempotencyKey": {
-            "title": "Idempotencykey",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "taskId": {
-            "format": "uuid",
-            "title": "Taskid",
-            "type": "string"
-          }
-        },
-        "required": [
-          "taskId",
-          "idempotencyKey",
-          "status"
-        ],
-        "title": "WakeRunResponse",
-        "type": "object"
-      },
       "WakeTaskOperationResponse": {
         "description": "Generic ``{task}`` envelope for the Story 4 operator endpoints.\n\nThe frontend re-renders inspector rows from the returned ``task``\nso the panel reflects the post-operation state without a follow-up\nfetch — same shape as :class:`DismissWakeTaskResponse`.",
         "properties": {
@@ -52970,68 +53312,6 @@
           "kind"
         ],
         "title": "WriteKnowledgeRequest",
-        "type": "object"
-      },
-      "_ResponseShape": {
-        "description": "One queued response for the stub provider.",
-        "properties": {
-          "completionTokens": {
-            "default": 5,
-            "title": "Completiontokens",
-            "type": "integer"
-          },
-          "content": {
-            "default": "",
-            "title": "Content",
-            "type": "string"
-          },
-          "finishReason": {
-            "default": "stop",
-            "title": "Finishreason",
-            "type": "string"
-          },
-          "model": {
-            "default": "stub-model",
-            "title": "Model",
-            "type": "string"
-          },
-          "promptTokens": {
-            "default": 10,
-            "title": "Prompttokens",
-            "type": "integer"
-          },
-          "toolCalls": {
-            "items": {
-              "$ref": "#/components/schemas/_ToolCallShape"
-            },
-            "title": "Toolcalls",
-            "type": "array"
-          }
-        },
-        "title": "_ResponseShape",
-        "type": "object"
-      },
-      "_ToolCallShape": {
-        "properties": {
-          "arguments": {
-            "additionalProperties": true,
-            "title": "Arguments",
-            "type": "object"
-          },
-          "functionName": {
-            "title": "Functionname",
-            "type": "string"
-          },
-          "id": {
-            "default": "stub-call",
-            "title": "Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "functionName"
-        ],
-        "title": "_ToolCallShape",
         "type": "object"
       },
       "src__modules__cortex__schemas__knowledge__TreeNode": {
@@ -63212,7 +63492,7 @@
     },
     "/api/v1/config/environments/promote": {
       "post": {
-        "description": "Fast-forward-promote ``from`` into ``to`` on the connected repo.\n\nAdvances the ``to`` environment's branch to the ``from`` environment's\ncommit iff that move is a fast-forward — a diverged / behind target is a 409\n(\"reconcile upstream; do not force\"), never a force move. The promotion is\naudited. Returns the refreshed environment list. Admin-only; scoped to the\ncaller's own tenant via the F1 binding.",
+        "description": "Fast-forward-promote ``from`` into ``to`` on the connected repo.\n\nAdvances the ``to`` environment's branch to the ``from`` environment's\ncommit iff that move is a fast-forward — a diverged / behind target is a 409\n(\"reconcile upstream; do not force\"), never a force move. The promotion is\naudited. Returns the refreshed environment list. Admin-only; scoped to the\ncaller's own tenant via the F1 binding.\n\n``to`` must be the caller's OWN environment — the branch its workspace is\nlinked to — because the promote then loads that branch into this\nworkspace. Any other target is a 422 before anything in Git moves (#2716).",
         "operationId": "promote_environment_api_v1_config_environments_promote_post",
         "requestBody": {
           "content": {
@@ -64240,7 +64520,7 @@
     },
     "/api/v1/contract": {
       "get": {
-        "description": "What contract this deploy speaks: build, environment, routes, and a hash.\n\nAuthenticated but tenant-agnostic — a service token is enough, because this\ndescribes the DEPLOY, not any tenant's data. A connector calls it once at\nstartup to decide whether the backend has the routes its version needs,\nbefore a user is mid-task on the one call that mattered. ``contractHash``\nlets the client cache: unchanged hash, nothing to re-check.",
+        "description": "What contract this deploy speaks: build, environment, routes, forms, a hash.\n\nAuthenticated but tenant-agnostic — a service token is enough, because this\ndescribes the DEPLOY, not any tenant's data. A connector calls it once at\nstartup to decide whether the backend has the routes its version needs,\nbefore a user is mid-task on the one call that mattered. ``contractHash``\nlets the client cache: unchanged hash, nothing to re-check. ``routeShapes``\nand ``minConnectorVersion`` (#2718) let it check the FORM of each route too,\nand whether its own version is still one this backend supports.",
         "operationId": "read_contract_api_v1_contract_get",
         "responses": {
           "200": {
@@ -67949,7 +68229,7 @@
     },
     "/api/v1/data-tables/{table_id}/discard-draft": {
       "post": {
-        "description": "Discard working-draft edits, reverting to the published table.\n\nThe published content is not touched and the discarded draft is kept\nas a version rather than destroyed, so this is itself undoable.\nRefuses (422) when the table has never been published — its draft is\nthen the only copy of that work, and the refusal says so in words.\n\nDeclared BEFORE ``/{table_id}`` so the literal segment is not swallowed\nby the id path parameter, the same care ``/deleted`` needed above.",
+        "description": "Discard working-draft edits, reverting to the published table.\n\nThe published content is not touched, and no new draft is opened: the\ntable then equals what is live (#2628). A draft that held work is kept\nas a version, so this is itself undoable; an empty draft and the\nnever-published copies of the live version are removed, recoverably.\nRefuses (422) when the table has never been published — its draft is\nthen the only copy of that work, and the refusal says so in words.\n\nDeclared BEFORE ``/{table_id}`` so the literal segment is not swallowed\nby the id path parameter, the same care ``/deleted`` needed above.",
         "operationId": "discard_data_table_draft_api_v1_data_tables__table_id__discard_draft_post",
         "parameters": [
           {
@@ -67968,7 +68248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DiscardDraftResponse"
+                  "$ref": "#/components/schemas/DataTableTidyResponse"
                 }
               }
             },
@@ -68605,7 +68885,7 @@
     },
     "/api/v1/data-tables/{table_id}/rows/clear": {
       "post": {
-        "description": "Empty the table — for a person, never a tool (#2143). Needs the delete grant.",
+        "description": "Empty the table — for a person, never a tool or a token (#2143, item 267).\n\nNeeds the delete grant, except on a table a query fills, which carries none.",
         "operationId": "clear_data_table_rows_api_v1_data_tables__table_id__rows_clear_post",
         "parameters": [
           {
@@ -68768,6 +69048,198 @@
           }
         ],
         "summary": "Delete Data Table Rows",
+        "tags": [
+          "data-tables"
+        ]
+      }
+    },
+    "/api/v1/data-tables/{table_id}/rows/export": {
+      "get": {
+        "operationId": "export_data_table_rows_api_v1_data_tables__table_id__rows_export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportRowsPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Data Table Rows",
+        "tags": [
+          "data-tables"
+        ]
+      }
+    },
+    "/api/v1/data-tables/{table_id}/rows/import": {
+      "post": {
+        "operationId": "import_data_table_rows_api_v1_data_tables__table_id__rows_import_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRowsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRowsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Data Table Rows",
+        "tags": [
+          "data-tables"
+        ]
+      }
+    },
+    "/api/v1/data-tables/{table_id}/rows/import/preview": {
+      "post": {
+        "operationId": "preview_data_table_rows_import_api_v1_data_tables__table_id__rows_import_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRowsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRowsPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Data Table Rows Import",
         "tags": [
           "data-tables"
         ]
@@ -69368,6 +69840,55 @@
           }
         ],
         "summary": "Get Data Table Published Version",
+        "tags": [
+          "data-tables"
+        ]
+      }
+    },
+    "/api/v1/data-tables/{table_id}/versions/tidy": {
+      "post": {
+        "description": "Remove the versions that hold nothing the live version does not (#2628).\n\nThe empty working draft and every never-published copy of the live\nversion — what made a table say \"draft ahead\" while nothing changed. A\ndraft with work in it, and any version that was ever published, stay.\nEach removal is a version delete: back with ``restore-deleted``.",
+        "operationId": "tidy_data_table_versions_api_v1_data_tables__table_id__versions_tidy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Table Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataTableTidyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tidy Data Table Versions",
         "tags": [
           "data-tables"
         ]
@@ -80011,7 +80532,7 @@
         ]
       },
       "patch": {
-        "description": "Write settings. A token of an administrator that patches a setting it may only PROPOSE\n(``token=\"approval\"``, e.g. Mail's mailboxes) gets ``202`` and one request a person approves;\nthe patch is checked first, so a field error is a ``422`` and no request exists.",
+        "description": "Write settings. A token of an administrator that patches a setting it may only PROPOSE\n(``token=\"approval\"``, e.g. Mail's mailboxes) gets ``202`` and one request a person approves;\nthe patch is checked first, so a field error is a ``422`` and no request exists. A module\nthat is switched off answers ``403`` (item 75), also with no request.",
         "operationId": "patch_settings_api_v1_modules__module_id__settings_patch",
         "parameters": [
           {
@@ -86669,7 +87190,7 @@
     },
     "/api/v1/publish-approvals": {
       "get": {
-        "description": "One page of the approvals you may see, newest first (B-NB8).\n\n``view=mine`` (default): your own MCP requests. ``view=all``: the whole\nworkspace's, with each request's ``origin`` — administrators only.\n\nEvery filter narrows the query, and ``total`` counts the whole filter.\nFollow ``nextCursor``; ``offset`` still works for a caller that pages by it.\nAn oversized ``limit`` is capped, not refused.",
+        "description": "One page of the approvals you may see, newest first (B-NB8).\n\n``view=mine`` (default): your own MCP requests. ``view=all``: the whole\nworkspace's, with each request's ``origin`` — administrators only.\n\nEvery filter narrows the query, and ``total`` counts the whole filter.\nFollow ``nextCursor``; ``offset`` still works for a caller that pages by it.\nAn oversized ``limit`` is capped, not refused.\n\nA row carries no current ``readiness`` (``null``): read one request\n(``GET /publish-approvals/{id}``) for it; approving reads it again.",
         "operationId": "list_approvals_api_v1_publish_approvals_get",
         "parameters": [
           {
@@ -87059,8 +87580,26 @@
     },
     "/api/v1/publish-approvals/pending-count": {
       "get": {
-        "description": "How much waits for YOU: your own pending requests plus pending releases.\n\nCOUNTs and nothing else, so the sidebar badge can re-ask on every realtime\nsignal without loading either queue. ``total`` is *My approvals*, for an\nadministrator too.",
+        "description": "How much waits: pending requests plus pending releases, in the view asked.\n\nCOUNTs and nothing else, so the sidebar badge can re-ask on every realtime\nsignal without loading either queue. ``view=mine`` (the default) is the\nbadge: what waits on YOU, for an administrator too. ``view=all`` is what\nwaits in *All approvals*, for an administrator (403 for anyone else): the\nswitch shows all minus mine (B140).",
         "operationId": "pending_count_api_v1_publish_approvals_pending_count_get",
+        "parameters": [
+          {
+            "description": "mine = the requests you sent through one of your own tokens; all = every request of the workspace, whatever it came through (administrators only, 403 otherwise).",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "mine",
+              "description": "mine = the requests you sent through one of your own tokens; all = every request of the workspace, whatever it came through (administrators only, 403 otherwise).",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -87071,6 +87610,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -92448,6 +92997,65 @@
           }
         ],
         "summary": "Restart Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/retry-from-step": {
+      "post": {
+        "description": "Put a failed run back to work from one step — administrators only (#2698).\n\nThe step and every step after it start again; earlier steps keep their\nstored state and are not run again. ``RunService.retry_run_from_step``\nowns the mechanics. A run that is not ``failed`` is a 422 (a second\npress finds it ``running``); an unknown or cross-tenant run a 404.",
+        "operationId": "retry_run_from_step_api_v1_runs__run_id__retry_from_step_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRetryFromStepBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunRetryFromStepResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retry Run From Step",
         "tags": [
           "runs"
         ]
@@ -105934,6 +106542,52 @@
           }
         },
         "summary": "Health Check",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/live": {
+      "get": {
+        "description": "The supervisor's ``/live``, answered by the app it handed ``PORT`` to.\n\nBefore the app runs, the supervisor answers it on the same port; once this\nprocess serves, it is alive by definition. One port, the same probe in\nevery phase.",
+        "operationId": "liveness_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Liveness Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "Whether this install is fully configured — always 200, so it never fails a start.\n\n``degraded`` with the missing settings by variable name when something is not configured\n(today: ``APP_BASE_URL``). It names only which variable is missing, never a value.",
+        "operationId": "readiness_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessSchema"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness",
         "tags": [
           "system"
         ]

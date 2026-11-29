@@ -11,6 +11,22 @@ diff in review.
 
 ## Provenance
 
+- **Contract-form guard #144 M1, 2026-11-29.** Complete OpenAPI pin from
+  Flow `origin/main` at `2dec3991d5a6a5dda531e1e82b410d8845798db8`
+  (after contract-form backend #2750, `bf7f5c581`). Exported in Render sandbox
+  `sbx-18p4gdc668bl6e07s73cuuup0`, from `git archive` of that exact commit,
+  with `scripts.dump_openapi.build_openapi/serialize` and the backend's own
+  `deploy_contract_service.compute_contract(app)`. `ENVIRONMENT=staging`,
+  a disposable test signing secret and sandbox-only database settings; no app
+  lifespan, server, tenant or external database was used. The resulting
+  `backend-contract.snapshot.json` records 957 mounted API routes, their actual
+  backend hashes and contract hash `6c29fe6960aa`. The OpenAPI pin has 963
+  operations; `src/generated/routeShapes.ts` was regenerated in Render from
+  this pin. `backendContractCompatibility.test.ts` exercises the real
+  `registerAll` against the backend-exported fixture: the old pin hid 26 tools
+  (RED), the refreshed pin hides 0 (GREEN). This fixture is not calculated
+  using the MCP's copied hash algorithm.
+
 - **Unpublish a workflow (platform-onderhoud), 2026-11-23, not released.**
   A PARTIAL pin, like the approvals one below: only
   `POST /api/v1/workflows/{workflow_id}/unpublish` (new optional body

@@ -33,7 +33,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "python3 scripts/generate-route-shapes.py && tsc -p tsconfig.json",
     "postbuild": "node scripts/make-bin-executable.mjs",
     "smoke:bin": "node scripts/smoke-packed-bin.mjs",
     "dev": "tsx src/index.ts",
@@ -41,6 +41,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:contract": "node scripts/check-contract-drift.mjs --flow \"${AXONITY_FLOW_PATH:-../axonity-flow}\"",
+    "check:deployed-contracts": "node scripts/check-deployed-contracts.mjs",
     "generate:filters": "node scripts/generate-list-filters.mjs",
     "prepublishOnly": "npm run build"
   },

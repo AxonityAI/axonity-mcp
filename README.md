@@ -965,7 +965,7 @@ These are enforced by the backend, not merely by convention:
   schema; `test/conformance.test.ts` fails if a route or documented enum
   diverges (see `test/fixtures/README.md`).
 - **Every backend route is accounted for, and the build says so.**
-  `test/completeness.test.ts` partitions all 956 operations in the pinned
+  `test/completeness.test.ts` partitions all 963 operations in the pinned
   snapshot using four classifiers. For tenant-API routes it checks for
   *covered by a tool* or *excluded by a rule that carries a
   written reason*, with an explicit temporary exception for the unresolved
@@ -1100,8 +1100,34 @@ serve `/contract`, an unreachable or slow one), every tool is offered, with a
 warning in the instructions and on stderr: an unreadable contract is far more
 often a passing network or token problem than an old backend, and cutting tools
 on a guess would break ones that work. The connector never fails to start over
-it. A clean result is cached on the `contractHash` the route returns, so an
-unchanged deploy costs one request.
+it. Every start checks afresh: a backend hash alone cannot prove that a different
+connector version or snapshot still fits.
+
+The check also compares `routeShapes` with `src/generated/routeShapes.ts`, built
+from the pinned OpenAPI snapshot. A changed request or success response form
+switches off the whole affected tool. Below the backend's `minConnectorVersion`,
+all tools that call the API are switched off, while local help remains. The
+instructions name the minimum version and backend build. A connector ahead of
+the backend loses only tools with missing routes or mismatched forms; the
+backend declares no maximum version, so a newer version alone is no reason to
+reject it. Missing form/version metadata on an older backend warns and keeps
+the existing route-presence check. Every HTTP request carries the package version
+in `X-Axonity-Connector-Version`.
+
+Builds require Python 3 (standard library only) to reproduce the backend's exact
+JSON hashing rules: `npm run build` regenerates the committed shape snapshot
+before TypeScript compilation. Runtime installations need only Node.js.
+
+CI and the release workflow run `npm run check:deployed-contracts` against public
+`/api/v1/contract` endpoints. Sandbox defaults to `https://axonity.onrender.com`;
+set repository variables `AXONITY_STAGING_URL` and `AXONITY_PRODUCTION_URL` to
+the public base URLs when available. No token is sent and no tenant is touched.
+Unset URLs, authentication, timeouts and unavailable or incomplete contracts
+produce warnings, not a failed release. A readable incompatible contract blocks
+release. JSON results in the Actions logs and job summary bind the verdict to
+the candidate connector version, backend build and contract hash. **A warning
+does not prove compatibility for a tenant version upgrade.** The release checks
+its computed candidate version before committing or publishing that version.
 
 **Not here: a scheduled job.** Watching for drift on a timer belongs in
 `axonity-flow`, not in this repository. The schema lives there, its CI already

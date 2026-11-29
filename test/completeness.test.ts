@@ -60,7 +60,7 @@ function allOperations(): string[] {
  * state, because they are not part of the tenant API at all: the liveness
  * probes and the login flow a service token never walks.
  */
-const NOT_THE_API = [/^(GET) \/(health)?$/, /^\w+ \/api\/v1\/auth\//];
+const NOT_THE_API = [/^(GET) \/(health|live|ready)?$/, /^\w+ \/api\/v1\/auth\//];
 
 function isOutsideTheApi(operation: string): boolean {
   return NOT_THE_API.some((pattern) => pattern.test(operation));
@@ -137,6 +137,10 @@ function isExcluded(operation: string): boolean {
  * admin-request inbox brought the same badge, `GET /action-approvals/pending-count`
  * (token-approval design, mcp #1): the list says what is pending, so it stays
  * open here too.
+ *
+ * The #144 M1 refresh from Flow `2dec3991d` brings version tidy and retry
+ * from a step into the pin. The coordinator explicitly left these two open
+ * for a product decision; refreshing the pin does not add either tool.
  */
 const OPEN_FOR_DECISION_79: readonly string[] = [
   "DELETE /api/v1/audiences/{audience_id}",
@@ -191,10 +195,12 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "POST /api/v1/data-sources/{source_id}/explore",
   "POST /api/v1/data-tables/{table_id}/rows/clear",
   "POST /api/v1/data-tables/{table_id}/rows/delete",
+  "POST /api/v1/data-tables/{table_id}/versions/tidy",
   "POST /api/v1/findings/{finding_id}/handled",
   "POST /api/v1/invoices/generate",
   "POST /api/v1/knowledge/source-types",
   "POST /api/v1/roles",
+  "POST /api/v1/runs/{run_id}/retry-from-step",
   "POST /api/v1/webhook-triggers/{webhook_id}/reveal",
   "PUT /api/v1/audiences/{audience_id}",
   "PUT /api/v1/briefs/profiles",

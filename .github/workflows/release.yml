@@ -104,6 +104,16 @@ jobs:
         run: |
           node scripts/next-version.mjs | tee -a "$GITHUB_OUTPUT"
 
+      # Check the candidate, not the version package.json still has. Public
+      # endpoints only; unavailable/authenticated contracts warn, not fail.
+      - name: Deployed backend contracts voor deze release
+        if: steps.fresh.outputs.latest == 'true'
+        run: npm run check:deployed-contracts -- --version "$CANDIDATE_VERSION"
+        env:
+          CANDIDATE_VERSION: ${{ steps.next.outputs.version || steps.next.outputs.previous }}
+          AXONITY_STAGING_URL: ${{ vars.AXONITY_STAGING_URL }}
+          AXONITY_PRODUCTION_URL: ${{ vars.AXONITY_PRODUCTION_URL }}
+
       - name: Versiecommit en tag
         if: steps.next.outputs.bump != '' && steps.next.outputs.bump != 'none'
         env:

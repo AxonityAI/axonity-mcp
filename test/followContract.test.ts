@@ -120,7 +120,7 @@ describe("the connector follows the backend's contract", () => {
     for (const [, missing] of plan.hidden) expect(missing).toEqual([templateRoutes[0]]);
   });
 
-  it("a current backend gets every tool and the instructions unchanged", async () => {
+  it("a route-only backend gets every available tool with a form-check warning", async () => {
     const log = vi.fn();
     const plan = await followBackendContract(contractClient(await newContract()), register, {
       ...opts,
@@ -128,13 +128,14 @@ describe("the connector follows the backend's contract", () => {
     });
     expect(plan.status).toBe("ok");
     expect(plan.hidden.size).toBe(0);
-    expect(plan.notice).toBeUndefined();
+    expect(plan.notice).toMatch(/could not fully check route forms/);
 
     const full = await served({});
     const following = await served(plan);
     expect(following.names).toEqual(full.names);
-    expect(following.instructions).toBe(SERVER_INSTRUCTIONS);
-    expect(log).not.toHaveBeenCalled();
+    expect(following.instructions.startsWith(SERVER_INSTRUCTIONS)).toBe(true);
+    expect(following.instructions).toContain(plan.notice);
+    expect(log).toHaveBeenCalledTimes(1);
   });
 
   it.each([

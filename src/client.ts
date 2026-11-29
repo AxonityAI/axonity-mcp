@@ -10,6 +10,7 @@
 import type { AxonityConfig } from "./config.js";
 import { forbids } from "./denyList.js";
 import { AxonityApiError, errorForStatus, skewErrorFor } from "./errors.js";
+import { CONNECTOR_VERSION } from "./version.js";
 
 export type Json = Record<string, unknown>;
 
@@ -92,6 +93,7 @@ export class AxonityClient {
         method,
         headers: {
           Authorization: `Bearer ${this.config.token}`,
+          "X-Axonity-Connector-Version": CONNECTOR_VERSION,
           ...(body !== undefined && !form ? { "Content-Type": "application/json" } : {}),
         },
         body: body === undefined ? undefined : form ? body : JSON.stringify(body),
