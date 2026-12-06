@@ -146,7 +146,8 @@ export function summarizeMutation(
  *   - `name` / `description` PERSIST — the service syncs them from the document
  *     onto their authoritative columns. An omitted key leaves the stored value
  *     alone; an explicit "" clears it.
- *   - `stageId` / `capabilityId` / `valueStreamId` / `onFailure` are PATCH-only.
+ *   - `stageId` / `capabilityId` / `valueStreamId` are PATCH-only (`onFailure` was too;
+ *     since R10 it is the start's own).
  *     Changing one is refused with a 422 naming the field; round-tripping it
  *     unchanged passes, which is what a read-edit-write caller does.
  *
@@ -420,9 +421,10 @@ export function registerWorkflowMutations(
       "\n\nDOCUMENT METADATA: name and description in the document ARE stored — " +
       "they sync onto the workflow's own columns, an omitted key leaves the " +
       "stored value alone, and an explicit \"\" clears it. stageId, " +
-      "capabilityId, valueStreamId and onFailure are PATCH-only: changing one " +
+      "capabilityId and valueStreamId are PATCH-only: changing one " +
       "here is REFUSED with a 422 naming the field, while round-tripping it " +
-      "unchanged passes. So read, edit, write is safe, and re-linking a " +
+      "unchanged passes. The failure policy is on each start (onFailure on a " +
+      "schedule or conditional start), not on the workflow. So read, edit, write is safe, and re-linking a " +
       "workflow is a separate call.",
     {
       id: pathId.describe("The workflow's id."),

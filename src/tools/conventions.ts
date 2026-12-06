@@ -772,7 +772,7 @@ the new tenant too, and a human fills the real value there.
 - \`replace_workflow_document\` stores the document's \`name\` and
   \`description\` — they sync onto the workflow's own columns, an omitted key
   leaves the stored value alone, and an explicit \`""\` clears it. \`stageId\`,
-  \`capabilityId\`, \`valueStreamId\` and \`onFailure\` are PATCH-only: changing
+  \`capabilityId\` and \`valueStreamId\` are PATCH-only: changing
   one through this route is REFUSED with a 422 naming the field, and
   round-tripping it unchanged passes. Read, edit, write is therefore safe;
   re-linking a workflow to another stage or capability is its own call.
@@ -942,6 +942,54 @@ a document to find out what the platform did.
   \`update_conditional_trigger({ enabled: false })\` lasts until the next
   publish of that workflow.
 
+## If a step fails, and what a start gives
+
+**One choice on every step: "If this step fails".** It is
+\`contract.errorStrategy\` and nothing else — a key under \`config\` is refused
+at publication. The words are \`retry\`, \`skip\` and \`fail-run\` ("Retry",
+"Skip and continue", "Stop the run" on screen); the old \`fail\` and
+\`continue\` are still read. What a step offers is what the run does for that
+kind of step, and nothing more:
+- **agent** and **automation**: \`retry\`, \`skip\`, \`fail-run\`. An agent step
+  repeats once after a platform fault that came before it did anything; an
+  automation runs its plan again. Unstated, an agent step stops the run and an
+  automation retries.
+- **connector** and **Run a workflow**: \`skip\` or \`fail-run\`. They never retry,
+  so \`retry\` is refused for them.
+- **decision**: \`fail-run\` only — it has no retry loop.
+
+**The settings of Retry** are \`contract.retry\`, only read when
+\`errorStrategy\` is \`retry\` on an agent or automation step:
+\`{ maxAttempts, backoffMs, then }\` — all attempts including the first (1 to 5),
+the wait between attempts in milliseconds (0 to 10000), and \`then\`: what
+happens after the last attempt fails, \`skip\` or \`fail-run\`. These are the
+platform's own bounds for every repeat; a value outside them is refused with a
+sentence that names the bound. Absent is what the step did before: an
+automation runs its plan twice with no wait, a step that runs once stops the
+run, and a step that runs per item skips the item. Per CALL of an automation
+plan the same \`retry { maxAttempts, backoffMs }\` sits on the plan step.
+
+**What a failed run of a START does belongs to that start.** The failure policy
+is \`onFailure\` on each schedule and conditional start — \`requeue\` (it carries
+on at its next moment), \`pause\` (it stops until someone switches it on) or
+\`fail\` (a terminal failure is recorded). Write it with \`update_trigger\` and
+publish; the row follows the document. A webhook, a manual start and the others
+have none. The workflow has none: \`PATCH\` with \`onFailure\` on the workflow
+answers 422 and says so. A failed run under \`pause\` pauses only that start
+(\`list_all_cron_schedules\` and \`list_conditional_triggers\` show \`pausedAt\`
+and \`pauseReason\`); the workflow's other starts go on. To resume, switch the
+start on (\`set_cron_schedule_enabled\` with \`true\`, or
+\`update_conditional_trigger\` with \`enabled: true\`) — a publish never resumes one.
+
+**A schedule or a conditional start may give its own values** to the run:
+\`values\` on the start, \`{ inputName: value }\`, one entry per input of the
+workflow. Only those two kinds have it — whoever starts a manual start, a
+webhook or a call supplies the values there. A constant cannot be given another
+value, an input the workflow does not declare is refused, and the value must
+fit the input's kind (the sentence names the input). When a run starts:
+constants first, then what the caller gives, then the values of the start, then
+the defaults of the workflow.
+
 ## Evaluating what you built
 - There is no findings endpoint and no evaluator entity. To judge a run, read it:
   \`read_run\` (its \`validatorVerdicts\` and \`agentInvocations\`) and
@@ -1025,9 +1073,11 @@ Both halves live in the workflow DOCUMENT, so both are ordinary
   after this one already means "after", so waiting is implied. The one thing the
   graph cannot say is fire-and-forget: \`config.fireAndForget: true\`, and then
   nothing downstream may depend on the result.
-- \`config.errorStrategy\` ("fail" | "skip") is only honoured when the step
-  ITERATES (\`config.iteration.enabled\`). On a single call "skip" would report
-  a failed child as success, so it is forced to fail-fast.
+- What happens when the called workflow fails is the step's \`contract.errorStrategy\`
+  (see "If a step fails, and what a start gives" below): \`fail-run\` stops the
+  run, \`skip\` carries on. A Run a workflow step never retries. On a single call
+  there is nothing to skip past, so \`skip\` only changes the outcome when the
+  step runs per item.
 - **A workflow cannot call itself** — every run would spawn a child that reaches
   the same step again. Pass \`exclude: <the workflow you are editing>\` to
   \`list_callable_workflows\` and it is kept out of the list.
