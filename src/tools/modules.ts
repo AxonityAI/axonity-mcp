@@ -83,11 +83,11 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "{moduleId, fields, rights}. fields is a list of {key, kind, label, description, " +
       "group, levels, right, lockable, perEnvironment, staysHome, token, " +
       "agentReadsText, to, rolesCombine, default, hasDefault, choiceOptions, " +
-      "choiceLabels, fields, item}. kind and " +
+      "choiceLabels, fields, item, itemSelectedBy}. kind and " +
       "label describe the value type and human name; hasDefault distinguishes an " +
       "absent default from JSON null. group is the heading a screen shows the " +
       "setting under, and choiceLabels the label it shows for an option (the " +
-      "stored value is always the option, never the label). token says what a token " +
+      "stored value is always the option, never the label). itemSelectedBy, on a list, names the start-input key whose value picks the one item a run reads. token says what a token " +
       "may do with that setting when it writes it: `allow` (the default) — the " +
       "token writes it, within its owner's rights and its scope; `approval` — the " +
       "token only PROPOSES the write: update_module_settings answers 202 and a " +
@@ -96,8 +96,8 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "an administrator included, and a person changes it in Axonity. Reading it " +
       "is unchanged in all three. fields and item describe " +
       "nested object/list " +
-      "values with {name, kind, label, description, required, choiceOptions, " +
-      "choiceLabels, to, fields, item}. rights is a list of {id, role}. The server filters what " +
+      "values with {name, kind, label, description, required, agentReadsText, " +
+      "choiceOptions, choiceLabels, to, fields, item}. rights is a list of {id, role}. The server filters what " +
       "this caller may discover; this " +
       "reads the schema, not personal setting values. Use its field definitions to " +
       "choose valid values instead of assuming module-specific keys.",
