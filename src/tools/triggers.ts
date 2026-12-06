@@ -315,8 +315,11 @@ export function registerTriggerTools(
       "schedule FORKED and the workflow is starting several times an interval " +
       "— a fault that otherwise shows up only as a surprising number of runs. " +
       "`nextScheduledFor` says when the next beat is due, and " +
-      "`schedulePausedAt` is set when the whole workflow's schedule is paused, " +
-      "which makes a trigger that looks enabled do nothing. " +
+      "`pausedAt` (with `pauseReason`) is set when THIS start is paused, because a " +
+      "failed run of it was set to pause it: it then does nothing although it " +
+      "looks enabled, and switching it on again lifts the pause. `onFailure` " +
+      "(requeue, pause or fail) is what a failed run of this start does; the " +
+      "other starts of the workflow are not affected. " +
       "\n\nRicher rows than list_conditional_triggers, which answers with the " +
       "trigger records themselves — use that one when you are editing a " +
       "specific workflow's starts.",
