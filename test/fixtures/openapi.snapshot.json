@@ -4248,6 +4248,18 @@
       "BriefItem": {
         "description": "One brief, as its member reads it.",
         "properties": {
+          "brief": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the brief definition it was made for, if any.",
+            "title": "Brief"
+          },
           "content": {
             "additionalProperties": true,
             "description": "The brief: title, subtitle, sections [{id, title, items}], notRead, counts.",
@@ -4311,131 +4323,6 @@
           "mail"
         ],
         "title": "BriefItem",
-        "type": "object"
-      },
-      "BriefProfile": {
-        "additionalProperties": false,
-        "description": "What one role in the company wants in its brief: that role's Briefing settings.",
-        "properties": {
-          "assignment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "What the brief should do for this role.",
-            "title": "Assignment"
-          },
-          "at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "HH:MM on a 24-hour clock.",
-            "title": "At"
-          },
-          "day": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "monday … sunday, or daily.",
-            "title": "Day"
-          },
-          "depth": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "headlines, standard or full.",
-            "title": "Depth"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "A language code, such as nl.",
-            "title": "Language"
-          },
-          "profile": {
-            "description": "The name of the role, such as CEO.",
-            "title": "Profile",
-            "type": "string"
-          },
-          "questions": {
-            "description": "The questions it answers every time.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Questions",
-            "type": "array"
-          },
-          "timezone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "An IANA time zone.",
-            "title": "Timezone"
-          },
-          "topics": {
-            "description": "Measure names; each with everything under it. Empty: every watched one.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Topics",
-            "type": "array"
-          }
-        },
-        "required": [
-          "profile"
-        ],
-        "title": "BriefProfile",
-        "type": "object"
-      },
-      "BriefRecipient": {
-        "additionalProperties": false,
-        "description": "One row of the recipients table: who receives the brief, and whether by itself.\n\nWhat their brief holds and when it comes are their Briefing settings\n(#1826 R1 G), set by the recipient themself.",
-        "properties": {
-          "on": {
-            "default": false,
-            "title": "On",
-            "type": "boolean"
-          },
-          "recipient": {
-            "maxLength": 320,
-            "title": "Recipient",
-            "type": "string"
-          }
-        },
-        "required": [
-          "recipient"
-        ],
-        "title": "BriefRecipient",
         "type": "object"
       },
       "BulkApprovalRequest": {
@@ -5222,6 +5109,22 @@
               }
             ],
             "title": "Files"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "changes",
+                  "everything",
+                  "apps"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
           },
           "ref": {
             "anyOf": [
@@ -7008,6 +6911,22 @@
             ],
             "title": "Files"
           },
+          "mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "changes",
+                  "everything",
+                  "apps"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
           "ref": {
             "anyOf": [
               {
@@ -8350,6 +8269,14 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "placementWarnings": {
+            "description": "Where the persona's content belongs, when it does not belong in a persona. Empty when the persona is only who the agent is. Present when this write set the persona.",
+            "items": {
+              "$ref": "#/components/schemas/PlacementWarning"
+            },
+            "title": "Placementwarnings",
+            "type": "array"
           },
           "publishedMajorVersion": {
             "anyOf": [
@@ -10983,7 +10910,7 @@
         "type": "object"
       },
       "DashboardResponse": {
-        "description": "One dashboard with its layout.",
+        "description": "One dashboard with its layout.\n\n``setting_usages``: after a rename, the module settings that name this dashboard (B85,\n``services/setting_usages``); empty otherwise.",
         "properties": {
           "archivedAt": {
             "anyOf": [
@@ -11049,6 +10976,13 @@
               }
             ],
             "title": "Ownerid"
+          },
+          "settingUsages": {
+            "items": {
+              "$ref": "#/components/schemas/SettingUsageResponse"
+            },
+            "title": "Settingusages",
+            "type": "array"
           },
           "tileCount": {
             "title": "Tilecount",
@@ -13197,7 +13131,15 @@
         "type": "object"
       },
       "DeleteDashboardResponse": {
+        "description": "After a delete: the module settings that named the dashboard (B85).",
         "properties": {
+          "settingUsages": {
+            "items": {
+              "$ref": "#/components/schemas/SettingUsageResponse"
+            },
+            "title": "Settingusages",
+            "type": "array"
+          },
           "success": {
             "default": true,
             "title": "Success",
@@ -14984,6 +14926,50 @@
             "title": "Checkedat",
             "type": "string"
           },
+          "currentDeployedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currentdeployedat"
+          },
+          "defaultAheadBy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultaheadby"
+          },
+          "defaultBehindBy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultbehindby"
+          },
+          "defaultBranch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defaultbranch"
+          },
           "detail": {
             "anyOf": [
               {
@@ -15073,14 +15059,26 @@
             "title": "Runningconfigversion"
           },
           "sourceAheadBy": {
-            "default": 0,
-            "title": "Sourceaheadby",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourceaheadby"
           },
           "sourceBehindBy": {
-            "default": 0,
-            "title": "Sourcebehindby",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcebehindby"
           },
           "sourceBranch": {
             "anyOf": [
@@ -15545,7 +15543,7 @@
         "type": "object"
       },
       "ExecuteConnectorRequest": {
-        "description": "POST /api/v1/tools/execute-connector — request body.\n\nSupports both REST and GraphQL connectors. GraphQL uses the\n``query`` and ``variables`` fields; REST uses ``method``, ``path``,\n``query_params``, and ``body``.",
+        "description": "POST /api/v1/tools/execute-connector — request body.\n\nSupports REST, GraphQL and MCP connectors. GraphQL uses the\n``query`` and ``variables`` fields; REST uses ``method``, ``path``,\n``query_params``, and ``body``; MCP uses ``mcp_tool`` (always ``tools/call``: the\nlist of a server's tools is read from its toolbox, not by this route).",
         "properties": {
           "authConfig": {
             "anyOf": [
@@ -15582,7 +15580,8 @@
             "default": "rest",
             "enum": [
               "rest",
-              "graphql"
+              "graphql",
+              "mcp"
             ],
             "title": "Connectortype",
             "type": "string"
@@ -15600,6 +15599,11 @@
             "default": {},
             "title": "Inputparams",
             "type": "object"
+          },
+          "mcpTool": {
+            "default": "",
+            "title": "Mcptool",
+            "type": "string"
           },
           "method": {
             "default": "GET",
@@ -15710,7 +15714,11 @@
                   "timeout",
                   "auth",
                   "mapping",
-                  "validation"
+                  "validation",
+                  "runtime",
+                  "client",
+                  "server",
+                  "request_transform"
                 ],
                 "type": "string"
               },
@@ -18875,6 +18883,7 @@
               "validator",
               "evaluator",
               "table",
+              "query",
               "executor",
               "application"
             ],
@@ -19309,6 +19318,18 @@
               }
             ]
           },
+          "itemSelectedBy": {
+            "anyOf": [
+              {
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Itemselectedby"
+          },
           "key": {
             "pattern": "\\S",
             "title": "Key",
@@ -19428,6 +19449,11 @@
         "additionalProperties": false,
         "description": "Recursive aliases of canonical value metadata, without a second schema.",
         "properties": {
+          "agentReadsText": {
+            "default": false,
+            "title": "Agentreadstext",
+            "type": "boolean"
+          },
           "choiceLabels": {
             "anyOf": [
               {
@@ -19860,6 +19886,20 @@
           "operation"
         ],
         "title": "InheritSetting",
+        "type": "object"
+      },
+      "InstallStubRequest": {
+        "description": "POST /api/v1/_test/install-stub-provider — install a fresh\n``ProviderRegistry`` containing a ``MockProvider`` keyed under\n``stub`` and remap every model-router tier to that provider.\n\nCaller queues a list of responses; the framework consumes them\nin order over the run.",
+        "properties": {
+          "responses": {
+            "items": {
+              "$ref": "#/components/schemas/_ResponseShape"
+            },
+            "title": "Responses",
+            "type": "array"
+          }
+        },
+        "title": "InstallStubRequest",
         "type": "object"
       },
       "InstallUrlResponse": {
@@ -22647,6 +22687,95 @@
         "title": "McpAccessResponse",
         "type": "object"
       },
+      "McpCatalogResponse": {
+        "description": "GET /api/v1/toolboxes/{id}/mcp/tools — what the toolbox's MCP server offers.",
+        "properties": {
+          "tools": {
+            "description": "Every tool the server lists, whole: the server's own list, not a page of ours. Nothing is kept; the list is read from the server on every request.",
+            "items": {
+              "$ref": "#/components/schemas/McpCatalogTool"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tools"
+        ],
+        "title": "McpCatalogResponse",
+        "type": "object"
+      },
+      "McpCatalogTool": {
+        "description": "One tool an MCP server offers, as the server describes it.",
+        "properties": {
+          "annotations": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The server's hints (readOnlyHint, destructiveHint, ...). Claims of the server, shown beside the choice of what the Flow tool does; never acted on.",
+            "title": "Annotations"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the server says it does.",
+            "title": "Description"
+          },
+          "inputSchema": {
+            "additionalProperties": true,
+            "description": "The server's JSON schema of the tool's arguments. A Flow tool made from this tool takes exactly the fields this declares.",
+            "title": "Inputschema",
+            "type": "object"
+          },
+          "name": {
+            "description": "The server's name for the tool; what a Flow tool calls.",
+            "title": "Name",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The server's display title, if any.",
+            "title": "Title"
+          },
+          "toolId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Flow tool in this toolbox that already calls this tool, or null.",
+            "title": "Toolid"
+          }
+        },
+        "required": [
+          "name",
+          "inputSchema"
+        ],
+        "title": "McpCatalogTool",
+        "type": "object"
+      },
       "MeasureCounts": {
         "properties": {
           "base": {
@@ -22855,6 +22984,19 @@
               }
             ],
             "description": "How the expected range is worked out: {method, grain, periods}. Omit for no expected range — there is no default. A range says what is NORMAL for the number and never changes its status; a status is a measure and its limits."
+          },
+          "references": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The measures this number is held against: {budget: <measure name>, plan: <measure name>}, each optional. Each must exist, be another measure, and count the same quantity in the same unit and currency. While named here it cannot be renamed, removed or archived. Refused with bad_monitor.",
+            "title": "References"
           },
           "target": {
             "description": "Removed (#1783). Refused with legacy_field: a target is a measure, and a status is a measure and its limits.",
@@ -24201,6 +24343,36 @@
             ],
             "title": "Comparisontotal"
           },
+          "complete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the period is complete: every dated part's rows reach the end of its own window (in its table's grain) and were written after that end, or come from a live source. False when one part is not; null when it cannot be said (see completeReason). Not derived from freshAsOf.",
+            "title": "Complete"
+          },
+          "completeReason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_time_axis",
+                  "no_rows",
+                  "not_covered",
+                  "loaded_before_end"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why complete is not true: no_time_axis (no part has a date), no_rows (a part read no row), not_covered (a part's rows stop before its window ends), loaded_before_end (a part was last written before its window ended). Null when complete is true or the period has no end.",
+            "title": "Completereason"
+          },
           "delta": {
             "anyOf": [
               {
@@ -24418,7 +24590,7 @@
           },
           "series": {
             "default": [],
-            "description": "One point per bucket (and group): {bucket, group, value}. With `expected` and a series in the range's grain, each point also carries {expectedLow, expectedHigh, partial}: the band read from the periods before it, and partial true — with no band — for a period that is not whole inside the question or not over yet. A point without a band also says why in expectedReason (partial, not_enough_history). A point with a band carries expectedBasis {from, to, values, spread}, the same history description as expected.basis on the total.",
+            "description": "One point per bucket (and group): {bucket, group, value, complete, completeReason} — complete judged on that bucket, as on the total. With `expected` and a series in the range's grain, each point also carries {expectedLow, expectedHigh, partial}: the band read from the periods before it, and partial true — with no band — for a period that is not whole inside the question or not over yet. A point without a band also says why in expectedReason (partial, not_enough_history). A point with a band carries expectedBasis {from, to, values, spread}, the same history description as expected.basis on the total.",
             "items": {
               "additionalProperties": true,
               "type": "object"
@@ -26977,88 +27149,41 @@
         "type": "object"
       },
       "MyBrief": {
-        "description": "When YOUR brief comes, and what it follows (C1, #1826 R1 G).\n\n``listed`` is false when the published recipients table has no row for\nyou; the other fields are then empty. The schedule and the brief's\nsettings are your Briefing settings: your own, over your roles', over\nthe workspace's. ``table_id`` is where an administrator changes who\nreceives it — the recipients table, or none before there is one.",
+        "description": "When YOUR briefs come (#2907): one line per brief you get, directly or through a role.\n\n``manageable`` is whether you may change the briefs (an administrator): the screen\nthen offers the Briefing settings, where they are kept.",
         "properties": {
-          "assignment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Your assignment for the brief: yours, else your roles', else the workspace's.",
-            "title": "Assignment"
+          "briefs": {
+            "description": "The briefs you get, in the order of the setting.",
+            "items": {
+              "$ref": "#/components/schemas/MyBriefLine"
+            },
+            "title": "Briefs",
+            "type": "array"
           },
-          "at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "HH:MM on a 24-hour clock.",
-            "title": "At"
-          },
-          "day": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "monday … sunday.",
-            "title": "Day"
-          },
-          "depth": {
-            "default": "full",
-            "description": "headlines, standard or full.",
-            "title": "Depth",
-            "type": "string"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Yours, else your roles', else the workspace's.",
-            "title": "Language"
-          },
-          "listed": {
-            "description": "Whether the published recipients table has a row for you.",
-            "title": "Listed",
+          "manageable": {
+            "default": false,
+            "description": "Whether you may change the briefs of this workspace.",
+            "title": "Manageable",
             "type": "boolean"
-          },
+          }
+        },
+        "title": "MyBrief",
+        "type": "object"
+      },
+      "MyBriefLine": {
+        "description": "One brief you are in: what it is called, when it comes and whether it is mailed.",
+        "properties": {
           "mail": {
             "default": false,
             "description": "Whether it is also sent by e-mail.",
             "title": "Mail",
             "type": "boolean"
           },
-          "on": {
-            "default": false,
-            "description": "Whether your brief is made on its schedule.",
-            "title": "On",
-            "type": "boolean"
+          "name": {
+            "description": "The brief's name, as the Briefing setting Briefs has it.",
+            "title": "Name",
+            "type": "string"
           },
-          "questions": {
-            "description": "Your questions: yours, else your roles' together, else the workspace's.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Questions",
-            "type": "array"
-          },
-          "tableId": {
+          "next": {
             "anyOf": [
               {
                 "type": "string"
@@ -27067,10 +27192,10 @@
                 "type": "null"
               }
             ],
-            "description": "The recipients table, where an administrator changes it.",
-            "title": "Tableid"
+            "description": "The next time it comes, as an ISO instant in the brief's own time zone; none without one.",
+            "title": "Next"
           },
-          "timezone": {
+          "rhythm": {
             "anyOf": [
               {
                 "type": "string"
@@ -27079,22 +27204,14 @@
                 "type": "null"
               }
             ],
-            "description": "The time zone of day and at.",
-            "title": "Timezone"
-          },
-          "topics": {
-            "description": "Your topics: yours, else your roles' together, else the workspace's.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Topics",
-            "type": "array"
+            "description": "When it comes, in words (\"Mondays at 08:00 (Europe/Brussels)\"); none when it has no whole schedule and is started by hand.",
+            "title": "Rhythm"
           }
         },
         "required": [
-          "listed"
+          "name"
         ],
-        "title": "MyBrief",
+        "title": "MyBriefLine",
         "type": "object"
       },
       "NavigationItemResponse": {
@@ -30644,6 +30761,23 @@
             "description": "The agent that owns this process (#1376). Every agent step that names no owner of its own runs on it, so naming it once replaces naming the same agent on every step. An empty string clears it, and clearing it does not reassign anything — steps that named their own agent keep it, and steps that inherited go back to having no actor.",
             "title": "Orchestratoragentid"
           },
+          "priorityClass": {
+            "anyOf": [
+              {
+                "enum": [
+                  "P2",
+                  "P3",
+                  "P4"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How urgent this process's runs are when they wait for a place (#2959): 'P2' a reply is expected within minutes, 'P3' ordinary work, 'P4' upkeep nobody waits for. 'P1' is for a person looking at the screen and is decided by the platform, never chosen. A run this process's parent waits for takes the parent's class when that is higher.",
+            "title": "Priorityclass"
+          },
           "stageId": {
             "anyOf": [
               {
@@ -30933,6 +31067,66 @@
           "status"
         ],
         "title": "PersonalTokenItem",
+        "type": "object"
+      },
+      "PlacementWarning": {
+        "description": "One thing about where a persona's sentences belong (``domain/persona_placement``).\n\nThe write succeeded; this says what to move and where. ``blocks_publish``\nfindings also stop the agent's publication (they are blockers in its\nreadiness); the others only advise.",
+        "properties": {
+          "blocksPublish": {
+            "description": "True: the agent cannot be published until it is fixed.",
+            "title": "Blockspublish",
+            "type": "boolean"
+          },
+          "code": {
+            "description": "Stable code, for example persona_too_long.",
+            "title": "Code",
+            "type": "string"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name that was found, if the finding is about a name.",
+            "title": "Excerpt"
+          },
+          "homes": {
+            "description": "Where the content belongs: policy, reference_doc or step_instructions.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Homes",
+            "type": "array"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First line of the persona it was found on (1-based).",
+            "title": "Line"
+          },
+          "message": {
+            "description": "What was found and where the content belongs.",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "blocksPublish",
+          "message",
+          "homes"
+        ],
+        "title": "PlacementWarning",
         "type": "object"
       },
       "PlanAftercareItemSchema": {
@@ -31393,6 +31587,11 @@
           },
           "deleted": {
             "title": "Deleted",
+            "type": "integer"
+          },
+          "settings": {
+            "default": 0,
+            "title": "Settings",
             "type": "integer"
           },
           "unchanged": {
@@ -32623,6 +32822,19 @@
             "minLength": 1,
             "title": "From",
             "type": "string"
+          },
+          "planId": {
+            "anyOf": [
+              {
+                "maxLength": 71,
+                "minLength": 71,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planid"
           },
           "to": {
             "maxLength": 255,
@@ -34515,6 +34727,118 @@
         "title": "QuestionFilterPayload",
         "type": "object"
       },
+      "QueueClassLoad": {
+        "description": "One priority class, as the queue sees it (#2959).\n\n**Two scopes in one row, by role — a tenant-isolation boundary.** The\nworkspace fields are this workspace's own runs and rows, served to every\nmember. The process fields describe the executor's run queue, which holds\nevery workspace's work: they are ``None`` for anyone who is not an\nadministrator, for the reason :class:`QueueDispatchHealth` gives.",
+        "properties": {
+          "claimWaitSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimwaitseconds"
+          },
+          "dueTasks": {
+            "default": 0,
+            "title": "Duetasks",
+            "type": "integer"
+          },
+          "heldByMemory": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heldbymemory"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "occupied": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupied"
+          },
+          "oldestWaitSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldestwaitseconds"
+          },
+          "priorityClass": {
+            "enum": [
+              "P1",
+              "P2",
+              "P3",
+              "P4"
+            ],
+            "title": "Priorityclass",
+            "type": "string"
+          },
+          "queued": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queued"
+          },
+          "queuedOldestWaitSeconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queuedoldestwaitseconds"
+          },
+          "running": {
+            "default": 0,
+            "title": "Running",
+            "type": "integer"
+          },
+          "waiting": {
+            "default": 0,
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "priorityClass"
+        ],
+        "title": "QueueClassLoad",
+        "type": "object"
+      },
       "QueueDispatchHealth": {
         "description": "Dispatch liveness — \"is anything actually moving?\".\n\n``run_queue_depth`` is process-local (see module docstring). It is\npaired with the last observed worker heartbeat so the screen can say\n\"work is queued but not being processed\" instead of showing a\nsilently growing pending count.\n\n**Two shapes, by role — this is a tenant-isolation boundary.** The\nthree numeric fields describe the backend PROCESS, not the caller's\ntenant: polled every few seconds by any authenticated member they\ncompose into a platform-wide load-and-throughput timeseries that\nincludes every other tenant's activity. So:\n\n  * **administrator** — the full block: ``run_queue_depth``,\n    ``last_tick_at``, ``seconds_since_tick``, ``healthy``,\n    ``unhealthy_reason``.\n  * **member (anything that is not ``role == \"admin\"``)** — the three\n    numeric fields are ``None``; ``healthy`` and ``unhealthy_reason``\n    are unchanged.\n\n``healthy`` / ``unhealthy_reason`` are never degraded: they are the\noperational signal (\"dispatch is down\") a member needs to stop\nwaiting on a run, and they carry no volume information. The split is\napplied in ``QueueOverviewService.overview``; the frontend mirror\n(``frontend/src/lib/workflow/types/queues.ts``) must type the three\nnumeric fields as nullable for every caller.",
         "properties": {
@@ -34575,6 +34899,13 @@
       "QueueOverview": {
         "description": "Single payload behind the health tiles.",
         "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/QueueClassLoad"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
           "dispatch": {
             "$ref": "#/components/schemas/QueueDispatchHealth"
           },
@@ -34602,6 +34933,17 @@
           },
           "runs": {
             "$ref": "#/components/schemas/QueueRunCounts"
+          },
+          "sharedSlots": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharedslots"
           },
           "tasks": {
             "$ref": "#/components/schemas/QueueTaskCounts"
@@ -37073,6 +37415,13 @@
             ],
             "title": "Readmaxlevel"
           },
+          "settingUsages": {
+            "items": {
+              "$ref": "#/components/schemas/SettingUsageResponse"
+            },
+            "title": "Settingusages",
+            "type": "array"
+          },
           "updatedAt": {
             "title": "Updatedat",
             "type": "string"
@@ -37777,6 +38126,17 @@
             "title": "Notachievedsteps",
             "type": "integer"
           },
+          "ownerAgentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owneragentid"
+          },
           "pinnedVersions": {
             "anyOf": [
               {
@@ -37965,6 +38325,80 @@
           "sha256"
         ],
         "title": "RunInputFileResponse",
+        "type": "object"
+      },
+      "RunInputUploadIntentResponse": {
+        "description": "Where to PUT the bytes. ``upload_path`` is relative: the caller adds its own base URL.",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "const": "PUT",
+            "default": "PUT",
+            "title": "Method",
+            "type": "string"
+          },
+          "uploadId": {
+            "title": "Uploadid",
+            "type": "string"
+          },
+          "uploadPath": {
+            "title": "Uploadpath",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadId",
+          "uploadPath",
+          "expiresAt",
+          "headers"
+        ],
+        "title": "RunInputUploadIntentResponse",
+        "type": "object"
+      },
+      "RunInputUploadRequest": {
+        "additionalProperties": false,
+        "description": "What an upload is asked for (item 393 f): all four say what the bytes will be.\n\nThe hash is required so the URL is bound to these bytes and no others, not to a size alone.",
+        "properties": {
+          "contentType": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Contenttype",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "sha256": {
+            "maxLength": 64,
+            "title": "Sha256",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "contentType",
+          "sizeBytes",
+          "sha256"
+        ],
+        "title": "RunInputUploadRequest",
         "type": "object"
       },
       "RunItemResult": {
@@ -40266,6 +40700,18 @@
             "title": "Name",
             "type": "string"
           },
+          "signedIn": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an OAuth2 refresh-token secret: whether somebody has signed it in to the service, so that it holds a refresh token. Null for every other kind. One fact, never a value.",
+            "title": "Signedin"
+          },
           "updatedAt": {
             "title": "Updatedat",
             "type": "string"
@@ -40297,6 +40743,137 @@
           "updatedAt"
         ],
         "title": "SecretListItem",
+        "type": "object"
+      },
+      "SecretOAuthCallbackRequest": {
+        "description": "POST /api/v1/secrets/oauth/callback: what the service returned the browser with.",
+        "properties": {
+          "code": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "state"
+        ],
+        "title": "SecretOAuthCallbackRequest",
+        "type": "object"
+      },
+      "SecretOAuthCallbackResponse": {
+        "description": "The secret that is now signed in. No token, no value.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "secretId": {
+            "title": "Secretid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secretId",
+          "name"
+        ],
+        "title": "SecretOAuthCallbackResponse",
+        "type": "object"
+      },
+      "SecretOAuthDiscoverRequest": {
+        "description": "POST /api/v1/secrets/oauth/discover: the MCP server to sign in to.",
+        "properties": {
+          "serverUrl": {
+            "description": "The address of the MCP server, e.g. https://mcp.example.com/mcp.",
+            "maxLength": 2048,
+            "title": "Serverurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "serverUrl"
+        ],
+        "title": "SecretOAuthDiscoverRequest",
+        "type": "object"
+      },
+      "SecretOAuthDiscoverResponse": {
+        "description": "What the service published about signing in. Nothing is stored by asking.",
+        "properties": {
+          "authorizeUrl": {
+            "title": "Authorizeurl",
+            "type": "string"
+          },
+          "issuer": {
+            "title": "Issuer",
+            "type": "string"
+          },
+          "registrationUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where Flow can register itself as a client; null when the service has none.",
+            "title": "Registrationurl"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The resource indicator (RFC 8707) sent while signing in, when set.",
+            "title": "Resource"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "tokenUrl": {
+            "title": "Tokenurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "authorizeUrl",
+          "tokenUrl"
+        ],
+        "title": "SecretOAuthDiscoverResponse",
+        "type": "object"
+      },
+      "SecretOAuthStartResponse": {
+        "description": "POST /api/v1/secrets/{id}/oauth/start: where to send the browser.",
+        "properties": {
+          "authorizeUrl": {
+            "title": "Authorizeurl",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizeUrl"
+        ],
+        "title": "SecretOAuthStartResponse",
         "type": "object"
       },
       "SecretPreflightResponse": {
@@ -40568,6 +41145,355 @@
           "name"
         ],
         "title": "SecretUserSchema",
+        "type": "object"
+      },
+      "SeedAgentRequest": {
+        "description": "Insert a published Agent row directly so Playwright specs can\nreference it from a workflow's agent step. Mirrors\n`_seed_process_owner_agent` from the in-process suite.",
+        "properties": {
+          "capabilityTier": {
+            "default": "standard",
+            "title": "Capabilitytier",
+            "type": "string"
+          },
+          "name": {
+            "default": "Acceptance Agent",
+            "title": "Name",
+            "type": "string"
+          },
+          "tenantId": {
+            "title": "Tenantid",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "userId"
+        ],
+        "title": "SeedAgentRequest",
+        "type": "object"
+      },
+      "SeedAgentResponse": {
+        "properties": {
+          "agentId": {
+            "title": "Agentid",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "name"
+        ],
+        "title": "SeedAgentResponse",
+        "type": "object"
+      },
+      "SeedFlowAppRequest": {
+        "description": "Leave a Flow-App live in a workspace, for the browser specs of the frame.\n\nThe files are given, base64, by path: a spec reads the test app of\n``backend/tests/fixtures/flow_apps/hello`` and posts it. What this does is what\na deploy, the executor, Axonity and the workspace's administrator do, through\nthe same services in the same order: declare the version, store its files,\napprove it, accept the rights it asks for, switch the app on for the Staff audience. Tied to\n``is_development``; never exposed in production.",
+        "properties": {
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 200,
+            "title": "Files",
+            "type": "object"
+          },
+          "manifestYaml": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manifestyaml"
+          },
+          "name": {
+            "default": "Hello app",
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "default": "hello",
+            "title": "Slug",
+            "type": "string"
+          },
+          "tenantId": {
+            "title": "Tenantid",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "userId",
+          "files"
+        ],
+        "title": "SeedFlowAppRequest",
+        "type": "object"
+      },
+      "SeedFlowAppResponse": {
+        "properties": {
+          "appId": {
+            "title": "Appid",
+            "type": "string"
+          },
+          "bundleSha256": {
+            "title": "Bundlesha256",
+            "type": "string"
+          },
+          "entryPath": {
+            "title": "Entrypath",
+            "type": "string"
+          }
+        },
+        "required": [
+          "appId",
+          "bundleSha256",
+          "entryPath"
+        ],
+        "title": "SeedFlowAppResponse",
+        "type": "object"
+      },
+      "SeedFlowRequest": {
+        "description": "Insert a tenant-scoped Flow + one FlowStep so a Playwright spec\ncan reference a custom exit-tool contract from a workflow's agent\nstep (e.g. `submit_plan` as the exit tool to exercise V7 §6.3\nplan persistence). Mirrors the in-process\n``make_single_step_method`` helper.",
+        "properties": {
+          "description": {
+            "default": "Acceptance-test single-step flow",
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "default": "Acceptance flow",
+            "title": "Name",
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/SeedFlowStepRequest"
+          },
+          "tenantId": {
+            "title": "Tenantid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId"
+        ],
+        "title": "SeedFlowRequest",
+        "type": "object"
+      },
+      "SeedFlowResponse": {
+        "properties": {
+          "firstStepId": {
+            "title": "Firststepid",
+            "type": "string"
+          },
+          "methodId": {
+            "title": "Methodid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "methodId",
+          "firstStepId"
+        ],
+        "title": "SeedFlowResponse",
+        "type": "object"
+      },
+      "SeedFlowStepRequest": {
+        "properties": {
+          "exitToolName": {
+            "default": "submit_output",
+            "title": "Exittoolname",
+            "type": "string"
+          },
+          "exitToolSchema": {
+            "additionalProperties": true,
+            "title": "Exittoolschema",
+            "type": "object"
+          },
+          "name": {
+            "default": "work",
+            "title": "Name",
+            "type": "string"
+          },
+          "promptSlot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promptslot"
+          },
+          "toolsPolicy": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Toolspolicy"
+          }
+        },
+        "title": "SeedFlowStepRequest",
+        "type": "object"
+      },
+      "SeedPublishedWorkflowRequest": {
+        "description": "Mirror of the backend acceptance fixture\n``make_published_workflow``: stamps a ``published_document`` onto\nthe Workflow row directly without going through the publish\nvalidator. Lets Playwright specs seed contract-violating-but-\nrunnable workflow shapes (e.g. trigger → end with no order field\non edges) the same way the in-process test suite does.\n\nTied to `is_development`; never exposed in production.",
+        "properties": {
+          "document": {
+            "additionalProperties": true,
+            "title": "Document",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tenantId": {
+            "title": "Tenantid",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantId",
+          "userId",
+          "name",
+          "document"
+        ],
+        "title": "SeedPublishedWorkflowRequest",
+        "type": "object"
+      },
+      "SeedPublishedWorkflowResponse": {
+        "properties": {
+          "workflowId": {
+            "title": "Workflowid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflowId"
+        ],
+        "title": "SeedPublishedWorkflowResponse",
+        "type": "object"
+      },
+      "SeedTestUserRequest": {
+        "description": "Pre-seed a tenant + user pair for the Playwright suite.\n\nIdempotent: if the user already exists, returns the existing IDs\nrather than creating duplicates. The Playwright fixtures call this\nonce per persona (operator / designer / assignee) and use the\nreturned ``userId`` as the ``X-Test-User-Id`` header value on all\nbackend calls (the `dev_auth_bypass` path in\n``auth/dependencies.py`` resolves the header into an\n``AuthContext``).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "isPlatformAdmin": {
+            "default": false,
+            "title": "Isplatformadmin",
+            "type": "boolean"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Modules",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role": {
+            "default": "member",
+            "title": "Role",
+            "type": "string"
+          },
+          "tenantName": {
+            "default": "Acceptance Tenant",
+            "title": "Tenantname",
+            "type": "string"
+          },
+          "tenantSlug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenantslug"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "SeedTestUserRequest",
+        "type": "object"
+      },
+      "SeedTestUserResponse": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "isPlatformAdmin": {
+            "default": false,
+            "title": "Isplatformadmin",
+            "type": "boolean"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "tenantId": {
+            "title": "Tenantid",
+            "type": "string"
+          },
+          "userId": {
+            "title": "Userid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userId",
+          "tenantId",
+          "email",
+          "role",
+          "created"
+        ],
+        "title": "SeedTestUserResponse",
         "type": "object"
       },
       "SelectTenantRequest": {
@@ -41187,6 +42113,30 @@
           "authConfig"
         ],
         "title": "SetToolboxAuthRequest",
+        "type": "object"
+      },
+      "SetToolboxMcpServerRequest": {
+        "additionalProperties": false,
+        "description": "PUT /api/v1/toolboxes/{id}/mcp-server — the address of the MCP server this toolbox is.",
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The https address of the MCP server this toolbox is, like https://host/mcp. Only an administrator sets it. A toolbox with an address holds MCP tools only, and its credential is a stored secret (`secretId`). Null clears it, which is refused while the toolbox holds MCP tools.",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "SetToolboxMcpServerRequest",
         "type": "object"
       },
       "SetToolboxMembershipRequest": {
@@ -43384,6 +44334,56 @@
         "title": "SupportAccessResponse",
         "type": "object"
       },
+      "SuspendRunBody": {
+        "description": "Inputs for the synthetic suspend endpoint.",
+        "properties": {
+          "token": {
+            "default": "default",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          },
+          "workflowId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflowid"
+          }
+        },
+        "title": "SuspendRunBody",
+        "type": "object"
+      },
+      "SuspendRunResponse": {
+        "properties": {
+          "runId": {
+            "format": "uuid",
+            "title": "Runid",
+            "type": "string"
+          },
+          "stepId": {
+            "title": "Stepid",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "stepId",
+          "token"
+        ],
+        "title": "SuspendRunResponse",
+        "type": "object"
+      },
       "SyncAppsPreviewResponse": {
         "description": "``GET /config/environments/sync/apps`` — what \"only apps\" would do, nothing written.\n\n``problems`` is the refusal the press would give, in the deploy's own words\n(empty when it would go through); ``apps`` stays listed beside it so a\nrefusal says which app it is about.",
         "properties": {
@@ -43437,6 +44437,19 @@
             "default": false,
             "title": "Full",
             "type": "boolean"
+          },
+          "planId": {
+            "anyOf": [
+              {
+                "maxLength": 71,
+                "minLength": 71,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planid"
           }
         },
         "title": "SyncEnvironmentRequest",
@@ -43699,7 +44712,7 @@
           },
           "unique": {
             "default": false,
-            "description": "Whether no two rows may hold the same value in this column — a case id, an invoice number. An add or update that would repeat a value is refused, naming the column and the value. Compared the way find compares, so 'C-17' and 'c-17' are the same value; empty cells do not count. Only for text, number, date, datetime, time, email, url and choice columns. Making a column unique while rows repeat a value is refused, naming those values.",
+            "description": "Whether no two rows may hold the same value in this column — a case id, an invoice number. An add or update that would repeat a value is refused, naming the column and the value. Compared the way find compares: text exactly, case included, so 'C-17' and 'c-17' are two values; spaces at either end are ignored and empty cells do not count. Only for text, number, date, datetime, time, email, url and choice columns. Making a column unique while rows repeat a value is refused, naming those values.",
             "title": "Unique",
             "type": "boolean"
           }
@@ -45478,6 +46491,7 @@
               "validator",
               "evaluator",
               "table",
+              "query",
               "executor",
               "application"
             ],
@@ -45808,6 +46822,18 @@
             "description": "Whether the platform ships this box (read-only to a workspace).",
             "title": "Isplatform",
             "type": "boolean"
+          },
+          "mcpServerUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The address of the MCP server this toolbox is (#2724). When set, every tool in the box calls one tool of that server, with the toolbox's stored secret; the box holds MCP tools only. Null for a toolbox that is not an MCP server.",
+            "title": "Mcpserverurl"
           },
           "name": {
             "title": "Name",
@@ -47476,6 +48502,14 @@
             ],
             "description": "Who the agent is, in its own words: the character text every prompt of this agent opens with. Publishes with the agent.",
             "title": "Persona"
+          },
+          "placementWarnings": {
+            "description": "Where the persona's content belongs, when it does not belong in a persona. Empty when the persona is only who the agent is. Present when this write set the persona.",
+            "items": {
+              "$ref": "#/components/schemas/PlacementWarning"
+            },
+            "title": "Placementwarnings",
+            "type": "array"
           },
           "publishedMajorVersion": {
             "anyOf": [
@@ -50085,6 +51119,7 @@
               "validator",
               "evaluator",
               "table",
+              "query",
               "executor",
               "application"
             ],
@@ -51942,6 +52977,80 @@
         "title": "WaitingOnItem",
         "type": "object"
       },
+      "WakeRunBody": {
+        "description": "Inputs for the wake endpoint.\n\n``wake_payload`` lands verbatim on the wake-task's ``payload`` JSONB\nso the resumed Run sees it as the ``[system]`` message body. Default\nempty so the endpoint still works as a bare \"wake this run\" call.\n\n``source_key`` is the discriminating slice of the idempotency key\n(see A.7). Two wake events for the same ``(run, kind)`` with the\nsame ``source_key`` collide at the unique partial idempotency\nindex so duplicate signals do NOT re-fire the wake.",
+        "properties": {
+          "ownerAgentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owneragentid"
+          },
+          "sourceKey": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcekey"
+          },
+          "wakeEventKind": {
+            "default": "test",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Wakeeventkind",
+            "type": "string"
+          },
+          "wakePayload": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wakepayload"
+          }
+        },
+        "title": "WakeRunBody",
+        "type": "object"
+      },
+      "WakeRunResponse": {
+        "properties": {
+          "idempotencyKey": {
+            "title": "Idempotencykey",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "taskId": {
+            "format": "uuid",
+            "title": "Taskid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taskId",
+          "idempotencyKey",
+          "status"
+        ],
+        "title": "WakeRunResponse",
+        "type": "object"
+      },
       "WakeTaskOperationResponse": {
         "description": "Generic ``{task}`` envelope for the Story 4 operator endpoints.\n\nThe frontend re-renders inspector rows from the returned ``task``\nso the panel reflects the post-operation state without a follow-up\nfetch — same shape as :class:`DismissWakeTaskResponse`.",
         "properties": {
@@ -52335,6 +53444,17 @@
             "title": "Name",
             "type": "string"
           },
+          "ownerAgent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowListOwnerAgent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The agent the workflow runs on: the Owner of the published version, or of the draft while nothing is published (workflows.live_agent_id) - the same fact the Agents screen lists it under. None for a workflow without one and for a platform workflow."
+          },
           "owners": {
             "items": {
               "$ref": "#/components/schemas/OwnerSchema"
@@ -52352,6 +53472,12 @@
               }
             ],
             "title": "Publishedmajorversion"
+          },
+          "runs7D": {
+            "default": 0,
+            "description": "Runs created in the last 7 days, counted as the Agents screen counts them: without the items of a round and without hidden workflows. Zero for a workflow without an Owner.",
+            "title": "Runs7D",
+            "type": "integer"
           },
           "stageId": {
             "anyOf": [
@@ -52374,6 +53500,17 @@
               }
             ],
             "title": "Stagename"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkflowListTrigger"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What wakes the workflow, one line, as the agent card says it. None when only a person starts it."
           },
           "updatedAt": {
             "anyOf": [
@@ -52437,6 +53574,76 @@
           "version"
         ],
         "title": "WorkflowListItem",
+        "type": "object"
+      },
+      "WorkflowListOwnerAgent": {
+        "description": "The agent a workflow runs on, as the list names it (#2833).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "WorkflowListOwnerAgent",
+        "type": "object"
+      },
+      "WorkflowListTrigger": {
+        "description": "What wakes a workflow, in one line - the agent card's own answer (#2833).\n\nOne per workflow, read by ``summarise_deployed_starts``: a deployed\nschedule, webhook or condition, or a workflow another one calls. A start\nby hand is no trigger, so a workflow only a person starts has none.",
+        "properties": {
+          "armed": {
+            "description": "Would it fire now? False when switched off, paused, or never set up.",
+            "title": "Armed",
+            "type": "boolean"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The clock time a schedule fires at, \"06:00\"; none for anything else.",
+            "title": "At"
+          },
+          "kind": {
+            "description": "Which start it is. The screen picks an icon from it.",
+            "enum": [
+              "schedule",
+              "webhook",
+              "condition",
+              "called"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "The line: \"Every day at 06:00\", \"Webhook\".",
+            "title": "Label",
+            "type": "string"
+          },
+          "paused": {
+            "default": false,
+            "description": "A failed run paused it; nobody switched it off.",
+            "title": "Paused",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "armed"
+        ],
+        "title": "WorkflowListTrigger",
         "type": "object"
       },
       "WorkflowMutationRequest": {
@@ -53312,6 +54519,68 @@
           "kind"
         ],
         "title": "WriteKnowledgeRequest",
+        "type": "object"
+      },
+      "_ResponseShape": {
+        "description": "One queued response for the stub provider.",
+        "properties": {
+          "completionTokens": {
+            "default": 5,
+            "title": "Completiontokens",
+            "type": "integer"
+          },
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "finishReason": {
+            "default": "stop",
+            "title": "Finishreason",
+            "type": "string"
+          },
+          "model": {
+            "default": "stub-model",
+            "title": "Model",
+            "type": "string"
+          },
+          "promptTokens": {
+            "default": 10,
+            "title": "Prompttokens",
+            "type": "integer"
+          },
+          "toolCalls": {
+            "items": {
+              "$ref": "#/components/schemas/_ToolCallShape"
+            },
+            "title": "Toolcalls",
+            "type": "array"
+          }
+        },
+        "title": "_ResponseShape",
+        "type": "object"
+      },
+      "_ToolCallShape": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "title": "Arguments",
+            "type": "object"
+          },
+          "functionName": {
+            "title": "Functionname",
+            "type": "string"
+          },
+          "id": {
+            "default": "stub-call",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "functionName"
+        ],
+        "title": "_ToolCallShape",
         "type": "object"
       },
       "src__modules__cortex__schemas__knowledge__TreeNode": {
@@ -61419,7 +62688,7 @@
     },
     "/api/v1/briefs/me": {
       "get": {
-        "description": "When your brief comes: your published row and your Briefing settings.",
+        "description": "When your briefs come: one line per brief you are in.",
         "operationId": "my_brief_api_v1_briefs_me_get",
         "responses": {
           "200": {
@@ -61439,100 +62708,6 @@
           }
         ],
         "summary": "My Brief",
-        "tags": [
-          "briefs"
-        ]
-      }
-    },
-    "/api/v1/briefs/profiles": {
-      "put": {
-        "description": "Set the Briefing settings of the role this profile names, directly and audited.",
-        "operationId": "write_brief_profile_api_v1_briefs_profiles_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BriefProfile"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BriefProfile"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Write Brief Profile",
-        "tags": [
-          "briefs"
-        ]
-      }
-    },
-    "/api/v1/briefs/recipients": {
-      "put": {
-        "description": "Write one recipient into the draft; publish it through the table's gate.",
-        "operationId": "write_brief_recipient_api_v1_briefs_recipients_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BriefRecipient"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BriefRecipient"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Write Brief Recipient",
         "tags": [
           "briefs"
         ]
@@ -91442,6 +92617,145 @@
         ]
       }
     },
+    "/api/v1/run-input-files/uploads": {
+      "post": {
+        "description": "Ask for a signed, single-use URL to PUT a big file to (valid 15 minutes).\n\nFor a file too big to write as base64. The answer says where to PUT and with which headers;\n``GET /uploads/{uploadId}`` then gives the reference. Nothing is stored yet, so nothing is\naudited yet.",
+        "operationId": "request_run_input_upload_api_v1_run_input_files_uploads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunInputUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunInputUploadIntentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Request Run Input Upload",
+        "tags": [
+          "run_input_files"
+        ]
+      }
+    },
+    "/api/v1/run-input-files/uploads/{token}": {
+      "put": {
+        "description": "Receive the bytes of an upload. No session: the signed token in the path is the credential.\n\nBefore a byte of the body is read the signature, the expiry, Content-Length and Content-Type\nare checked, none of it with the database; the body is read with no query run and so no\ntransaction open (a slow upload must not hold a pooled connection). After it: the SHA-256,\nthen in one short transaction the intent (it exists, is the person's, is not expired and not\nspent), the file and the spending of the URL. At most ``size`` bytes are ever read.",
+        "operationId": "put_run_input_upload_api_v1_run_input_files_uploads__token__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunInputFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Run Input Upload",
+        "tags": [
+          "run_input_files"
+        ]
+      }
+    },
+    "/api/v1/run-input-files/uploads/{upload_id}": {
+      "get": {
+        "description": "The reference of an upload this person asked for, once its bytes have arrived.",
+        "operationId": "confirm_run_input_upload_api_v1_run_input_files_uploads__upload_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunInputFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Run Input Upload",
+        "tags": [
+          "run_input_files"
+        ]
+      }
+    },
     "/api/v1/runs": {
       "get": {
         "description": "One page of the tenant's runs across every workflow (#811 S5).\n\nThe cross-workflow sibling of ``GET /workflows/{id}/runs``, in the\nsame envelope and on the same keyset cursor — follow ``nextCursor``,\nnever an offset (see :mod:`src.repositories.paging`). Item results a\nFOR EACH produced never appear here; they belong inside their launch.\n\nOptional filters, all applied in the QUERY ahead of the page cut:\n- status: comma-separated, e.g. ?status=running,pending\n- created_after / created_before: ISO date strings, e.g. ?created_after=2026-04-14\n- include_archived: bool, default false\n- include_platform: bool, default false — the platform's labelled work (#2274)\n\nCost is flat in page size: one query for the page plus a bounded set\nof name lookups — not the per-row pair this list used to do.",
@@ -93953,6 +95267,100 @@
         ]
       }
     },
+    "/api/v1/secrets/oauth/callback": {
+      "post": {
+        "description": "Finish signing in: trade the code for tokens and keep them in the secret.\n\nAudited as ``secret_oauth_signed_in``, with the secret's name and never a\ntoken.",
+        "operationId": "complete_oauth_api_v1_secrets_oauth_callback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretOAuthCallbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretOAuthCallbackResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Complete Oauth",
+        "tags": [
+          "secrets"
+        ]
+      }
+    },
+    "/api/v1/secrets/oauth/discover": {
+      "post": {
+        "description": "Find the sign-in addresses of an MCP server. Reads only; nothing is stored.",
+        "operationId": "discover_oauth_api_v1_secrets_oauth_discover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretOAuthDiscoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretOAuthDiscoverResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Discover Oauth",
+        "tags": [
+          "secrets"
+        ]
+      }
+    },
     "/api/v1/secrets/transfer": {
       "get": {
         "description": "Elk secret van deze werkruimte, ONTSLEUTELD, als één bestand.\n\nDe configuratie-tak draagt een secret als verklaring zonder waarde, want\neen tak is iets dat mensen lezen. Een omgeving opzetten of herstellen\nvraagt de waarden wél — en twintig ervan overtypen is hoe er een verkeerd\ntoken in productie belandt.\n\n**Alleen een platformbeheerder.** Een werkruimtebeheerder krijgt 403,\nook al mag hij elk van deze waarden los inzien: dit is de enige plek waar\nze allemaal tegelijk in één bestand staan, en dat verdient de hogere\npoort. Een servicetoken kan deze poort nooit halen\n(``require_platform_admin``).\n\nGeaudit met namen en aantallen, nooit met een waarde — het auditspoor is\nleesbaar voor meer mensen dan deze route.",
@@ -94241,6 +95649,55 @@
           }
         ],
         "summary": "Duplicate Secret",
+        "tags": [
+          "secrets"
+        ]
+      }
+    },
+    "/api/v1/secrets/{secret_id}/oauth/start": {
+      "post": {
+        "description": "Begin signing this secret in: the address the browser goes to.\n\nRegisters Flow as a client at the service first when the secret has none\n(audited as ``secret_oauth_client_registered``).",
+        "operationId": "start_oauth_api_v1_secrets__secret_id__oauth_start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "secret_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Secret Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretOAuthStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Oauth",
         "tags": [
           "secrets"
         ]
@@ -99771,6 +101228,114 @@
         ]
       }
     },
+    "/api/v1/toolboxes/{toolbox_id}/mcp-server": {
+      "put": {
+        "description": "Make this toolbox the MCP server at an address, or null to take it back.\n\nOnly an administrator: the address is where the toolbox's credential goes.\nA toolbox with an address holds MCP tools only (#2724).",
+        "operationId": "set_toolbox_mcp_server_api_v1_toolboxes__toolbox_id__mcp_server_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "toolbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Toolbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetToolboxMcpServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolboxSchema"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Toolbox Mcp Server",
+        "tags": [
+          "toolboxes"
+        ]
+      }
+    },
+    "/api/v1/toolboxes/{toolbox_id}/mcp/tools": {
+      "get": {
+        "description": "What the MCP server of this toolbox offers: names, descriptions and schemas.\n\nExploring, not using: nothing is stored, no tool of the server is called, and\nthe list never becomes a tool of a run. Pick the tools that should become Flow\ntools and create them in this toolbox; each goes live only when an\nadministrator approves it.",
+        "operationId": "list_mcp_catalog_api_v1_toolboxes__toolbox_id__mcp_tools_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "toolbox_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Toolbox Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpCatalogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Mcp Catalog",
+        "tags": [
+          "toolboxes"
+        ]
+      }
+    },
     "/api/v1/toolboxes/{toolbox_id}/restore": {
       "post": {
         "description": "Bring a box back from the Trash, with the tools it held.\n\nIdempotent; takes no expected version. ``name`` brings it back under a new\nname when its own was taken while it sat in the Trash.",
@@ -100796,7 +102361,7 @@
     },
     "/api/v1/tools/execute-connector": {
       "post": {
-        "description": "Execute a connector REST or GraphQL API call.\n\nBuilds an HTTP request from the connector configuration, executes it,\nand optionally applies JMESPath response mapping.\n\nIf auth_config contains a secretId, resolves the stored secret\nbefore passing to the connector execution service.\n\nStays ADMIN-only, deliberately, while ``/execute`` opened up (#678 B5).\nThis route leaves the sandbox: the caller supplies the target URL AND the\nauth config, and the backend decrypts a stored tenant secret into that\nrequest. Opening it to a write-scoped token would let a machine credential\npoint a tenant secret at a host of its choosing — credential exfiltration,\nnot a test-run. The safe way to give agents connector testing is a route\nthat executes a STORED connector by id, with the URL and credentials taken\nfrom the tenant's own row rather than from the request body.",
+        "description": "Execute a connector REST, GraphQL or MCP call.\n\nBuilds an HTTP request from the connector configuration, executes it,\nand optionally applies JMESPath response mapping.\n\nIf auth_config contains a secretId, resolves the stored secret\nbefore passing to the connector execution service.\n\nStays ADMIN-only, deliberately, while ``/execute`` opened up (#678 B5).\nThis route leaves the sandbox: the caller supplies the target URL AND the\nauth config, and the backend decrypts a stored tenant secret into that\nrequest. Opening it to a write-scoped token would let a machine credential\npoint a tenant secret at a host of its choosing — credential exfiltration,\nnot a test-run. The safe way to give agents connector testing is a route\nthat executes a STORED connector by id, with the URL and credentials taken\nfrom the tenant's own row rather than from the request body.",
         "operationId": "execute_connector_endpoint_api_v1_tools_execute_connector_post",
         "requestBody": {
           "content": {

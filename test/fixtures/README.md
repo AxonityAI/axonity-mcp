@@ -27,6 +27,17 @@ diff in review.
   (RED), the refreshed pin hides 0 (GREEN). This fixture is not calculated
   using the MCP's copied hash algorithm.
 
+- **Contract refresh to Flow `cc30e0274` (axonity-mcp#393), 2026-12-06.**
+  The pin was 253 commits behind: 34 route forms differed and 37 tools were
+  hidden at startup. Everything was regenerated from a checkout of Flow
+  `origin/main` (`cc30e0274`) with its own `scripts/dump_openapi.py` and
+  `deploy_contract_service.compute_contract(app)` (`ENVIRONMENT=development`):
+  `openapi.snapshot.json` (969 operations), `backend-contract.snapshot.json`
+  (985 mounted routes, contract hash `d368d5ece85e`), `routeShapes.ts`.
+  `tokenRouteClasses.ts` and `listFilters.ts` came out unchanged. No tool needed
+  a new form: `backendContractCompatibility.test.ts` hides 0 tools, and
+  `npm run check:contract` against that checkout reports no drift.
+
 - **Unpublish a workflow (platform-onderhoud), 2026-11-23, not released.**
   A PARTIAL pin, like the approvals one below: only
   `POST /api/v1/workflows/{workflow_id}/unpublish` (new optional body

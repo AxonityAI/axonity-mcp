@@ -141,6 +141,13 @@ function isExcluded(operation: string): boolean {
  * The #144 M1 refresh from Flow `2dec3991d` brings version tidy and retry
  * from a step into the pin. The coordinator explicitly left these two open
  * for a product decision; refreshing the pin does not add either tool.
+ *
+ * The refresh to Flow `cc30e0274` (axonity-mcp#393) brought five routes in that
+ * no tool covers and no rule excludes: the run-input-file upload trio (start,
+ * read, and the token PUT) and a toolbox's MCP server (its tool list, and the
+ * PUT that registers the server). Whether an agent needs them is a product
+ * decision; the refresh adds no tool. `PUT /briefs/profiles` and
+ * `PUT /briefs/recipients` left Flow and left this list.
  */
 const OPEN_FOR_DECISION_79: readonly string[] = [
   "DELETE /api/v1/audiences/{audience_id}",
@@ -170,12 +177,14 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "GET /api/v1/knowledge/source-types",
   "GET /api/v1/library/summary",
   "GET /api/v1/publish-approvals/pending-count",
+  "GET /api/v1/run-input-files/uploads/{upload_id}",
   "GET /api/v1/runs/{run_id}/action-verdicts",
   "GET /api/v1/runs/{run_id}/application-actions",
   "GET /api/v1/runs/{run_id}/trace/export",
   "GET /api/v1/screen-state/{screen}",
   "GET /api/v1/secrets/transfer",
   "GET /api/v1/system-tools/functions",
+  "GET /api/v1/toolboxes/{toolbox_id}/mcp/tools",
   "GET /api/v1/tenant-settings/system-agent-models",
   "GET /api/v1/usage/days",
   "GET /api/v1/usage/runs",
@@ -200,15 +209,16 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "POST /api/v1/invoices/generate",
   "POST /api/v1/knowledge/source-types",
   "POST /api/v1/roles",
+  "POST /api/v1/run-input-files/uploads",
   "POST /api/v1/runs/{run_id}/retry-from-step",
   "POST /api/v1/webhook-triggers/{webhook_id}/reveal",
   "PUT /api/v1/audiences/{audience_id}",
-  "PUT /api/v1/briefs/profiles",
-  "PUT /api/v1/briefs/recipients",
   "PUT /api/v1/consultant/settings",
   "PUT /api/v1/knowledge/settings",
   "PUT /api/v1/roles/{role_id}",
+  "PUT /api/v1/run-input-files/uploads/{token}",
   "PUT /api/v1/screen-state/{screen}",
+  "PUT /api/v1/toolboxes/{toolbox_id}/mcp-server",
 ];
 
 describe("the route surface is fully decided (#59)", () => {
