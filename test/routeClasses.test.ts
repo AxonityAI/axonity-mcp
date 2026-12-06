@@ -107,6 +107,18 @@ describe("every hosted tool says what a personal token needs, before the call", 
     expect(byName.get("list_workflows")!.description).toBe(listWorkflows.description);
   });
 
+  it("attaching and detaching policies, references and skills on an agent is open to a personal token", () => {
+    for (const kind of ["policy", "reference", "skill"]) {
+      for (const verb of ["attach", "detach"]) {
+        const name = `${verb}_${kind}_${verb === "attach" ? "to" : "from"}_agent`;
+        const tool = byName.get(name);
+        expect(tool, name).toBeDefined();
+        expect(tool!.description, name).not.toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+        expect(reachOf(routes.get(name) ?? [], lookup).closed, name).toEqual([]);
+      }
+    }
+  });
+
   it("the local connector's texts are untouched", () => {
     const local = recordTools((s, c) => registerAll(s as never, c), {} as AxonityClient);
     for (const tool of local) expect(tool.description, tool.name).not.toMatch(/PERSONAL TOKEN/);
