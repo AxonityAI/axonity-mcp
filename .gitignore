@@ -9,3 +9,5 @@ dist/
 # changes to YOUR tree, which is alarming and completely untrue.
 .worktrees/
 .claude/worktrees/
+
+__pycache__/
