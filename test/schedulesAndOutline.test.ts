@@ -473,3 +473,13 @@ describe("whose an item is, as the SQL decides it (review of 4347f84)", () => {
     expect(CONVENTIONS).not.toMatch(/or, without `agentId`,\s+shorter/);
   });
 });
+
+describe("list_tenant_conditional_triggers describes the pause of a start", () => {
+  it("does not name schedulePausedAt, which no longer exists, and names the per-start fields", () => {
+    const d = setup().descriptions.get("list_tenant_conditional_triggers")!;
+    expect(d).not.toContain("schedulePausedAt");
+    expect(d).toContain("`pausedAt`");
+    expect(d).toContain("`pauseReason`");
+    expect(d).toContain("`onFailure`");
+  });
+});

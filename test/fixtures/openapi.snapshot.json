@@ -3813,6 +3813,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3827,6 +3828,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3853,6 +3855,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -6457,15 +6460,23 @@
             ],
             "title": "Nextscheduledfor"
           },
-          "pendingTasks": {
-            "title": "Pendingtasks",
-            "type": "integer"
+          "onFailure": {
+            "default": "requeue",
+            "title": "Onfailure",
+            "type": "string"
           },
-          "repeatIntervalMinutes": {
-            "title": "Repeatintervalminutes",
-            "type": "integer"
+          "pauseReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pausereason"
           },
-          "schedulePausedAt": {
+          "pausedAt": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -6475,7 +6486,15 @@
                 "type": "null"
               }
             ],
-            "title": "Schedulepausedat"
+            "title": "Pausedat"
+          },
+          "pendingTasks": {
+            "title": "Pendingtasks",
+            "type": "integer"
+          },
+          "repeatIntervalMinutes": {
+            "title": "Repeatintervalminutes",
+            "type": "integer"
           },
           "triggerId": {
             "format": "uuid",
@@ -6501,8 +6520,7 @@
           "repeatIntervalMinutes",
           "enabled",
           "pendingTasks",
-          "nextScheduledFor",
-          "schedulePausedAt"
+          "nextScheduledFor"
         ],
         "title": "ConditionalScheduleRow",
         "type": "object"
@@ -6723,6 +6741,34 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "onFailure": {
+            "default": "requeue",
+            "title": "Onfailure",
+            "type": "string"
+          },
+          "pauseReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pausereason"
+          },
+          "pausedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pausedat"
           },
           "repeatIntervalMinutes": {
             "title": "Repeatintervalminutes",
@@ -10838,6 +10884,33 @@
             ],
             "title": "Nextfireat"
           },
+          "onFailure": {
+            "default": "requeue",
+            "title": "Onfailure",
+            "type": "string"
+          },
+          "pauseReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pausereason"
+          },
+          "pausedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pausedat"
+          },
           "rules": {
             "anyOf": [
               {
@@ -10875,28 +10948,6 @@
               }
             ],
             "title": "Workflowname"
-          },
-          "workflowPauseReason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workflowpausereason"
-          },
-          "workflowPausedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Workflowpausedat"
           }
         },
         "required": [
@@ -19029,6 +19080,17 @@
               }
             ],
             "title": "Publishedmajorversion"
+          },
+          "publishedOrchestratorAgentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publishedorchestratoragentid"
           },
           "stageId": {
             "anyOf": [
@@ -47839,6 +47901,23 @@
             "title": "Name",
             "type": "string"
           },
+          "onFailure": {
+            "anyOf": [
+              {
+                "enum": [
+                  "requeue",
+                  "pause",
+                  "fail"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a failed run of THIS start does: 'requeue' (it carries on), 'pause' (it stops until someone switches it on) or 'fail' (a terminal failure is recorded). Only a schedule or a conditional start has one; publishing copies it to the start's row. Not stated: the start keeps the policy it has.",
+            "title": "Onfailure"
+          },
           "outputs": {
             "anyOf": [
               {
@@ -47879,6 +47958,19 @@
               }
             ],
             "title": "Typeid"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Values this start gives to the run, per input of the workflow: `{inputName: value}`. Only a schedule or a conditional start may carry them; a constant cannot be overridden. At the start of a run: constants, then what the caller gives, then these, then the defaults of the workflow.",
+            "title": "Values"
           }
         },
         "required": [
