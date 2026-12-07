@@ -3816,7 +3816,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3831,7 +3830,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3858,7 +3856,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -38458,6 +38455,7 @@
             "type": "string"
           },
           "sizeBytes": {
+            "minimum": 0.0,
             "title": "Sizebytes",
             "type": "integer"
           }
