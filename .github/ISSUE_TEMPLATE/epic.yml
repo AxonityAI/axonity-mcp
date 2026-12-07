@@ -1,0 +1,57 @@
+name: Epic
+description: Een groot stuk van het product met één doel. Soms is het het hele project.
+title: "Epic: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Een epic vul je samen in met de business analyst en de architect: één vraag tegelijk.
+        Wat nog niet geweten is, zet je bij Open vragen. Raden hoeft niet.
+        De epic is volledig als doel, gebruikers en succes ingevuld en bevestigd zijn,
+        de grenzen erbij staan, de features opgelijst zijn en de rol van Flow gekozen is.
+  - type: textarea
+    id: doel
+    attributes:
+      label: Doel
+      description: Wat er bereikt is als deze epic af is, in één zin.
+      placeholder: De klant beheert zijn facturen online.
+    validations:
+      required: true
+  - type: textarea
+    id: voor-wie
+    attributes:
+      label: Voor wie
+      description: De gebruikers, en wat ze vandaag missen.
+  - type: textarea
+    id: succes
+    attributes:
+      label: Succes
+      description: Hoe we meten dat het werkt.
+      placeholder: 60% van de facturen wordt online betaald binnen 30 dagen.
+  - type: textarea
+    id: grenzen
+    attributes:
+      label: Wat er wel en niet bij hoort
+      value: |
+        Wel:
+        Niet:
+  - type: textarea
+    id: features
+    attributes:
+      label: Features
+      description: De lijst stellen we samen op. Elke feature wordt een sub-issue van deze epic.
+  - type: textarea
+    id: architectuur
+    attributes:
+      label: Architectuur
+      description: Een schets in gewone woorden, de rol van Flow (op, met of zonder Flow) en de beslissingen die nodig zijn.
+  - type: textarea
+    id: open-vragen
+    attributes:
+      label: Open vragen
+      description: Wat nog niet geweten is.
+  - type: textarea
+    id: klaar-als
+    attributes:
+      label: Klaar als
+      value: Alle features zijn aanvaard en de criteria van de epic zijn gehaald.

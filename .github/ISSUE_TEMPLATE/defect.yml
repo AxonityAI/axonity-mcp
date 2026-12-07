@@ -1,0 +1,38 @@
+name: Defect
+description: Iets werkt niet zoals een criterium van een story zegt.
+title: "Defect: "
+labels: [defect]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Beschrijf wat je zag. De team leader geeft het defect een vaste code en zet de ernst als label.
+  - type: textarea
+    id: wat-zag-je
+    attributes:
+      label: Wat zag je?
+      description: Wat gebeurde er, en wat had je verwacht?
+    validations:
+      required: true
+  - type: textarea
+    id: criterium
+    attributes:
+      label: Welk criterium klopt niet?
+      description: De story en het criterium, bijvoorbeeld "#12, AC3".
+  - type: textarea
+    id: stappen
+    attributes:
+      label: Hoe zie je het opnieuw?
+      description: De stappen, zo dat iemand anders het ook ziet.
+  - type: dropdown
+    id: ernst
+    attributes:
+      label: Ernst
+      description: Hoe erg is het? Rang 1 is het zwaarst.
+      options:
+        - "Blocker: iets gaat naar de verkeerde persoon, of gegevens van een ander lekken."
+        - "Major: een fout of onbewezen antwoord gaat toch door."
+        - "Minor: bruikbaar, maar fout of onvolledig; iemand moet bijsturen."
+        - "Klein: vorm, toon of formulering."
+    validations:
+      required: true

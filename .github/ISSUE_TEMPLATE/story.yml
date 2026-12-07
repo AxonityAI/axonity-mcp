@@ -1,0 +1,64 @@
+name: Story
+description: Een stuk van een feature dat je kunt zien en testen, hoogstens één dag werk, test en review inbegrepen.
+title: "Story: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Een story werk je uit met de business analyst. De builder leest alleen deze story en wat ze linkt, dus alles staat erin.
+        Ze is klaar om te plannen als ze in één zin zegt wie wat wil en waarom, elk criterium de vorm Gegeven, als, dan heeft
+        (met minstens één fout), per criterium de tests erbij staan en er geen open vraag meer is.
+  - type: textarea
+    id: story
+    attributes:
+      label: Story
+      description: Wie wil wat, en waarom.
+      value: Als [gebruiker] wil ik [actie], zodat [waarde].
+    validations:
+      required: true
+  - type: textarea
+    id: acceptatiecriteria
+    attributes:
+      label: Acceptatiecriteria
+      description: Elk criterium is waar of niet waar. Zet er minstens één bij voor als het misloopt. Meer dan vijf? Dan splitsen we de story beter.
+      value: |
+        - AC1 Gegeven [...], als [...], dan [...].
+        - AC2 Gegeven [...], als [...], dan [...].
+        - AC3 (fout) Gegeven [...], als [...], dan [...].
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests (per criterium)
+      description: Per criterium welke tests nodig zijn. Unit test één stukje, integratie test delen samen, end-to-end test zoals de gebruiker het doet.
+      value: |
+        AC1: unit · integratie · end-to-end
+  - type: textarea
+    id: hoort-bij
+    attributes:
+      label: Hoort bij
+      value: Feature [#..] · mockup [link] · regels [..]
+  - type: textarea
+    id: raakt
+    attributes:
+      label: Raakt
+      description: Welke bestanden of mappen deze story wijzigt. Twee stories die dezelfde bestanden raken, bouwen we na elkaar, niet tegelijk.
+      placeholder: src/facturen/, docs/architectuur/overzicht.md
+  - type: textarea
+    id: taken
+    attributes:
+      label: Taken (voor de builder)
+      description: Technisch werk binnen deze story. Alleen voor de builder; jij hoeft hier niets te kiezen.
+  - type: textarea
+    id: open-vragen
+    attributes:
+      label: Open vragen
+      value: geen
+  - type: textarea
+    id: definition-of-done
+    attributes:
+      label: Definition of Done
+      value: |
+        - [ ] elk criterium heeft tests die eerst faalden
+        - [ ] alle tests zijn groen in de CI
+        - [ ] review en UI-review zonder blokkerend punt
+        - [ ] door jou aanvaard, en gemerged
