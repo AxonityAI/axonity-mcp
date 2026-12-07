@@ -1,0 +1,48 @@
+name: Feature
+description: Iets wat de gebruiker herkent en wat je los kunt tonen, binnen een epic.
+title: "Feature: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Een feature vul je samen in met de business analyst, de UI designer (de schermen) en de architect (de toets).
+        Ze is volledig als de stappen van de gebruiker er staan, ook wat er misloopt,
+        je de mockup goedkeurde, de architect ze toetste en de stories opgelijst zijn.
+  - type: textarea
+    id: functionaliteit
+    attributes:
+      label: Functionaliteit
+      description: Wat de gebruiker hiermee kan.
+      placeholder: De klant betaalt een openstaande factuur online en krijgt een bevestiging.
+    validations:
+      required: true
+  - type: textarea
+    id: waarom
+    attributes:
+      label: Waarom
+      description: Welk deel van het doel van de epic dit dient.
+  - type: textarea
+    id: gebruikersflow
+    attributes:
+      label: Gebruikersflow
+      description: De stappen van begin tot einde. Zet er ook bij wat er gebeurt als iets misloopt.
+  - type: textarea
+    id: schermen
+    attributes:
+      label: Schermen
+      description: Een link naar de mockups, voor en na.
+  - type: textarea
+    id: architectuurtoets
+    attributes:
+      label: Architectuurtoets
+      description: Past dit in hoe het product gebouwd is, of is er een nieuwe beslissing nodig?
+  - type: textarea
+    id: stories
+    attributes:
+      label: Stories
+      description: De lijst stellen we samen op. Elke story is hoogstens één dag werk en wordt een sub-issue van deze feature.
+  - type: textarea
+    id: klaar-als
+    attributes:
+      label: Klaar als
+      value: De criteria van de feature zijn gehaald en alle stories zijn aanvaard.

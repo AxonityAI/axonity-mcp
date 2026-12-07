@@ -1,0 +1,25 @@
+name: Idee
+description: Een wens of een probleem, in je eigen woorden. Uitwerken doen we later samen.
+title: "Idee: "
+labels: [idee]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Schrijf je idee op zoals het in je hoofd zit. Het hoeft nog niet af te zijn.
+        Wie het idee gaf en wanneer, onthoudt GitHub zelf.
+        Daarna bekijken we het samen: het wordt een epic, een feature of een story, of we sluiten het met de reden.
+  - type: textarea
+    id: idee
+    attributes:
+      label: Het idee
+      description: Wat wil je, of wat loopt er mis?
+    validations:
+      required: true
+  - type: textarea
+    id: voor-wie
+    attributes:
+      label: Voor wie is het, of wat lost het op?
+      description: Wie heeft er iets aan? Of welk probleem verdwijnt?
+    validations:
+      required: true
