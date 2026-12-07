@@ -11,6 +11,13 @@ diff in review.
 
 ## Provenance
 
+- **Contract re-taken on Flow `ac5e38fc8` (axonity-mcp#393), 2026-12-07.**
+  After Flow #2986 (an empty upload, `sizeBytes` 0, is allowed): `openapi.snapshot.json`
+  and `backend-contract.snapshot.json` regenerated from a clean checkout of
+  `origin/main` (971 operations, 987 routes, contract hash `38c35ee73f3e`).
+  `request_run_input_upload` now takes `sizeBytes` 0 (its route form changed, so
+  `routeShapes.ts` follows). `check:contract`: no drift; the real-contract test hides 0 tools.
+
 - **Contract re-taken on Flow `b833a0d96` (axonity-mcp#149), 2026-12-07.**
   After Flow #2984 (`uploadUrl` in the answer of `POST /run-input-files/uploads`;
   a release with blockers is refused): all four pins regenerated from a clean

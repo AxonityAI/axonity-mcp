@@ -106,6 +106,23 @@ describe("request_run_input_upload / confirm_run_input_upload (393 f)", () => {
     expect(snapshot.paths["/api/v1/run-input-files/uploads"]).toHaveProperty("post");
   });
 
+  it("lets an empty file ask for an upload (sizeBytes 0, the SHA-256 of nothing) and still refuses a negative size", async () => {
+    const EMPTY_SHA = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    const { client, call } = setup({ post: INTENT });
+    const ok = await call("request_run_input_upload", {
+      filename: "empty.txt", contentType: "text/plain", sizeBytes: 0, sha256: EMPTY_SHA,
+    });
+    expect(ok.isError).toBeFalsy();
+    expect(client.post).toHaveBeenCalledWith("/api/v1/run-input-files/uploads", {
+      filename: "empty.txt", contentType: "text/plain", sizeBytes: 0, sha256: EMPTY_SHA,
+    });
+    expect(() =>
+      call("request_run_input_upload", {
+        filename: "a.txt", contentType: "text/plain", sizeBytes: -1, sha256: EMPTY_SHA,
+      }),
+    ).toThrow();
+  });
+
   it("the pinned backend answers `uploadUrl`, the field this tool hands on", () => {
     const props = snapshot.components.schemas.RunInputUploadIntentResponse!.properties!;
     expect(props).toHaveProperty("uploadUrl");

@@ -387,8 +387,11 @@ export function registerRunInputFileTools(
       sizeBytes: z
         .number()
         .int()
-        .positive()
-        .describe("The exact size of the file in bytes. The PUT must send this as Content-Length."),
+        .min(0)
+        .describe(
+          "The exact size of the file in bytes. The PUT must send this as Content-Length. " +
+            "0 is allowed: an empty file, with the SHA-256 of empty content.",
+        ),
       sha256: z
         .string()
         .describe("The hex SHA-256 of the file's bytes (64 hexadecimal characters)."),
