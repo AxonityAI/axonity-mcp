@@ -106,6 +106,11 @@ describe("request_run_input_upload / confirm_run_input_upload (393 f)", () => {
     expect(snapshot.paths["/api/v1/run-input-files/uploads"]).toHaveProperty("post");
   });
 
+  it("the pinned backend answers `uploadUrl`, the field this tool hands on", () => {
+    const props = snapshot.components.schemas.RunInputUploadIntentResponse!.properties!;
+    expect(props).toHaveProperty("uploadUrl");
+  });
+
   it("refuses a hash that is not a SHA-256 and a type that is not a media type, before any call", async () => {
     const { client, call } = setup({ post: INTENT });
     const badHash = await call("request_run_input_upload", {

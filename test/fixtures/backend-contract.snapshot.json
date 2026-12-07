@@ -1,6 +1,6 @@
 {
-  "buildVersion": "ddf70a05001accdb420bebf8ea2f8481a47660f4",
-  "contractHash": "5afbc5578c26",
+  "buildVersion": "b833a0d967570b9bcbfa07febe1f9885b4a3b318",
+  "contractHash": "1cd6d502239c",
   "environment": "staging-export",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -814,7 +814,7 @@
     "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore-deleted": "36f9e2e4713d",
     "POST /api/v1/roles": "16ee89cb3b67",
     "POST /api/v1/run-input-files": "bfab05901aea",
-    "POST /api/v1/run-input-files/uploads": "f3ef0e0baa48",
+    "POST /api/v1/run-input-files/uploads": "9632b53c703b",
     "POST /api/v1/runs/bulk/archive": "041ac9d6dd55",
     "POST /api/v1/runs/bulk/delete": "041ac9d6dd55",
     "POST /api/v1/runs/bulk/stop": "3279fcfea052",

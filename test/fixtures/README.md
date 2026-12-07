@@ -11,6 +11,15 @@ diff in review.
 
 ## Provenance
 
+- **Contract re-taken on Flow `b833a0d96` (axonity-mcp#149), 2026-12-07.**
+  After Flow #2984 (`uploadUrl` in the answer of `POST /run-input-files/uploads`;
+  a release with blockers is refused): all four pins regenerated from a clean
+  checkout of `origin/main` as below (971 operations, 987 routes, contract hash
+  `1cd6d502239c`). `check:contract`: no drift; the real-contract test hides 0
+  tools (`list_system_tools`, `unpublish_workflow`, `update_module_settings` and
+  `set_application_executors` included). `GET/PUT /tenant-settings/token-self-publish`
+  stay without a tool on purpose: a token may not set that switch (deny rule).
+
 - **Contract refresh to Flow `ddf70a050` (axonity-mcp#393, item 393 b, d, f, h, i),
   2026-12-07.** Taken from a clean checkout of Flow `origin/main` `ddf70a050`
   (PR #2980 merged; #2971, #2972, #2973 and R10 #2953 before it), with its own

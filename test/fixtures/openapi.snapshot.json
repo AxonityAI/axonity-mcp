@@ -38390,7 +38390,7 @@
         "type": "object"
       },
       "RunInputUploadIntentResponse": {
-        "description": "Where to PUT the bytes. ``upload_path`` is relative: the caller adds its own base URL.",
+        "description": "Where to PUT the bytes.\n\n``upload_path`` is relative. ``upload_url`` is the same address in full, on the\nenvironment's public address (``app_base_url``): a caller that runs beside the API on\nloopback, such as the hosted MCP, cannot build a public address itself.",
         "properties": {
           "expiresAt": {
             "format": "date-time",
@@ -38417,11 +38417,16 @@
           "uploadPath": {
             "title": "Uploadpath",
             "type": "string"
+          },
+          "uploadUrl": {
+            "title": "Uploadurl",
+            "type": "string"
           }
         },
         "required": [
           "uploadId",
           "uploadPath",
+          "uploadUrl",
           "expiresAt",
           "headers"
         ],

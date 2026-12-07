@@ -797,7 +797,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore-deleted": "36f9e2e4713d",
   "POST /api/v1/roles": "16ee89cb3b67",
   "POST /api/v1/run-input-files": "bfab05901aea",
-  "POST /api/v1/run-input-files/uploads": "f3ef0e0baa48",
+  "POST /api/v1/run-input-files/uploads": "9632b53c703b",
   "POST /api/v1/runs/bulk/archive": "041ac9d6dd55",
   "POST /api/v1/runs/bulk/delete": "041ac9d6dd55",
   "POST /api/v1/runs/bulk/stop": "3279fcfea052",
