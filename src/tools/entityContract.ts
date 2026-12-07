@@ -34,6 +34,7 @@ import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
 import { AxonityApiError } from "../errors.js";
+import { PERSONA_RULE } from "./personaRule.js";
 import { errorResult, jsonResult } from "./result.js";
 
 /** Where this deploy serves its per-kind create contracts (axonity-flow#2103). */
@@ -86,6 +87,9 @@ export function registerEntityContractTools(server: McpServer, client: AxonityCl
       "`implementation.effect`). Generated from the schemas and checks that " +
       "enforce it. `rulesVersion` covers the whole catalogue: while it is " +
       "unchanged there is nothing to re-read. " +
+      "\n\nTHE PERSONA RULE (kind `agent`): " + PERSONA_RULE + " Its `publish.rules` " +
+      "say which findings stop the agent's publication; create_agent and " +
+      "update_agent answer with `placementWarnings` for the one you wrote. " +
       "\n\nREAD IT BEFORE YOU CREATE an entity whose rules you have not checked " +
       "this session. Where it disagrees with `axonity_conventions` or a tool " +
       "description, it is right and they are behind. The workflow document's " +

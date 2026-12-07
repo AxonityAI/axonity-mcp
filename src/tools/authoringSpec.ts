@@ -62,6 +62,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
+import { PERSONA_RULE } from "./personaRule.js";
 import { guard, jsonResult } from "./result.js";
 
 interface OperationRow {
@@ -185,6 +186,7 @@ export function registerAuthoringSpecTools(
       "the commands you are about to write — the full catalogue with every " +
       "schema is ~20 KB, which is rarely what you need. The other lists " +
       "are always returned complete. " +
+      "\n\nBEFORE YOU WRITE AN AGENT INTO A WORKFLOW: " + PERSONA_RULE +
       "\n\n`rulesVersion` is a content hash over all of them: while it is " +
       "unchanged there is nothing to re-fetch. Re-read the spec when it changes, " +
       "or when a mutation fails with a 422 that suggests your idea of a command " +

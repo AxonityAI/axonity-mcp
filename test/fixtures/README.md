@@ -11,6 +11,22 @@ diff in review.
 
 ## Provenance
 
+- **Contract refresh to Flow `ddf70a050` (axonity-mcp#393, item 393 b, d, f, h, i),
+  2026-12-07.** Taken from a clean checkout of Flow `origin/main` `ddf70a050`
+  (PR #2980 merged; #2971, #2972, #2973 and R10 #2953 before it), with its own
+  `scripts/dump_openapi.py`, `scripts/dump_token_route_classes.py` (through
+  `generate-token-route-classes.mjs --flow`) and
+  `deploy_contract_service.compute_contract(app)`, all `ENVIRONMENT=development`:
+  `openapi.snapshot.json` (971 operations), `token-route-classes.snapshot.json`,
+  `backend-contract.snapshot.json` (987 mounted routes, contract hash
+  `5afbc5578c26`), `routeShapes.ts`, `tokenRouteClasses.ts`. New routes:
+  `POST/GET/PUT /run-input-files/uploads` (tools `request_run_input_upload` and
+  `confirm_run_input_upload`; the PUT is the agent's, on purpose),
+  `GET/PUT /tenant-settings/token-self-publish` (closed to tokens, excluded by
+  rule), and `PUT /modules/{id}/enabled` is now a token request
+  (`request_module_enable`; its deny rule is gone).
+  `npm run check:contract` reports no drift and the real-contract test hides 0 tools.
+
 - **Contract-form guard #144 M1, 2026-11-29.** Complete OpenAPI pin from
   Flow `origin/main` at `2dec3991d5a6a5dda531e1e82b410d8845798db8`
   (after contract-form backend #2750, `bf7f5c581`). Exported in Render sandbox

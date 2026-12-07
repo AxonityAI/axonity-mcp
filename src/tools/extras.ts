@@ -16,6 +16,8 @@ import { assertPlaceholderCredentials } from "./credentials.js";
 import { defineTool } from "./aliases.js";
 import { detachResult, guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { PERSONA_RULE, PLACEMENT_WARNINGS_NOTE } from "./personaRule.js";
+import { rememberPlacementWarnings } from "./warningGate.js";
 
 /**
  * The persona is the agent's `persona` field (axonity-flow#2176): the
@@ -67,7 +69,8 @@ export function registerPersonaTools(
       "`{ persona }`) and goes live with the agent (`request_publish_agent`). " +
       "Setting it again replaces it. Read the agent first (`read_agent` or " +
       "`read_agent_persona`) for `expectedVersion`; on a 409, re-read and retry. " +
-      "There is no separate name or status: a persona is only its text. To " +
+      "There is no separate name or status: a persona is only its text. " +
+      PERSONA_RULE + " " + PLACEMENT_WARNINGS_NOTE + " To " +
       "remove it, send `\"\"`; on update_agent `null` changes nothing. Replaces " +
       "`update_persona`, `delete_persona`, `restore_persona`, " +
       "`discard_persona_draft`, `create_persona_major_version`, " +
@@ -86,9 +89,11 @@ export function registerPersonaTools(
     },
     async ({ agentId, expectedVersion, persona }) =>
       guard(async () =>
-        jsonResult(
-          await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona }),
-        ),
+        {
+          const answer = await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona });
+          rememberPlacementWarnings(client, agentId, answer);
+          return jsonResult(answer);
+        },
       ),
   );
 }
@@ -342,9 +347,14 @@ export function registerAttachTools(
     server.tool(
       `attach_${subject}_to_${target}`,
       `Scope a ${subject.replace("_", " ")} to a ${target} so the ${target} uses it.` +
+        (target === "agent"
+          ? ` The link is a change to the agent's DRAFT: it takes effect when the ` +
+            `agent is published, so it travels in that publication request. A ` +
+            `locked platform agent has no draft and is not linked with a token.`
+          : ` The link takes effect at once.`) +
         (readBack
           ? ` Verify it landed with \`${readBack}\` before request_publish_${target} — ` +
-            `the link lives outside the entity body, so re-reading the ${target} will ` +
+            `a link is not a field of the ${target}, so re-reading the ${target} will ` +
             `not show it.`
           : ""),
       shape,

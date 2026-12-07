@@ -231,6 +231,16 @@ export const FORBIDDEN: Rule[] = [
   // says what `capabilityTier` actually resolves to, and the concurrency pair
   // explains a run that queued. WRITING them changes how the whole tenant
   // behaves and is an operator's decision, not an author's.
+  // The switch that lets a token publish for its person (`token_self_publish`,
+  // axonity-flow 393 i) is an administrator's act in the browser, and Flow
+  // keeps both routes closed to a token. A token learns whether it is on from
+  // the `status` of its own request (`approved`), not by reading its authority.
+  {
+    label: "the self-publish switch (an administrator in the browser)",
+    path: /\/tenant-settings\/token-self-publish$/,
+    methods: ["GET", "PUT"],
+  },
+  // Every other tenant-setting write is an operator's act, never a token's.
   { label: "tenant settings writes (operator act)", path: /\/tenant-settings\//, methods: ["POST", "PUT", "PATCH", "DELETE"] },
 
   // Export/import of a whole tenant configuration. This is not a gap, it is a
@@ -394,16 +404,13 @@ export const FORBIDDEN: Rule[] = [
     methods: ["DELETE"],
   },
 
-  // The four module lifecycle operations are deliberately closed in Flow's
+  // The module LIFECYCLE operations below are deliberately closed in Flow's
   // token table: they operate the Installation screen, rather than a draft an
-  // author owns. Enabling a module, choosing whether its data survives, the
-  // preflight that makes that choice intelligible, and the resulting history
-  // each require a person at a screen.
-  {
-    label: "enable or disable a module (a person at a screen)",
-    path: /^\/api\/v1\/modules\/[^/]+\/enabled$/,
-    methods: ["PUT"],
-  },
+  // author owns. Choosing whether a module's data survives, the preflight that
+  // makes that choice intelligible, and the resulting history each require a
+  // person at a screen. (Switching a module ON is not on this list any more:
+  // Flow answers a token's `PUT /modules/{id}/enabled` with a request a person
+  // approves, and `request_module_enable` is that request.)
   // A person chooses whether installed module data is preserved or deleted.
   {
     label: "choose module deletion (a person at a screen)",

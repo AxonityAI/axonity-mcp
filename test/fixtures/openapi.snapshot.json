@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "ActionApprovalAccepted": {
-        "description": "The answer to a route of category 2 that a token called: asked, not done.",
+        "description": "The answer to a route of category 2 that a token called: asked, not done.\n\n``approved`` when the person's own token was allowed to do it at once (item 393 i):\nthe workspace switched ``token_self_publish`` on and is not a protected environment.",
         "properties": {
           "approval": {
             "$ref": "#/components/schemas/ActionApprovalItem"
@@ -12,8 +12,11 @@
             "type": "string"
           },
           "status": {
-            "const": "pending_approval",
             "default": "pending_approval",
+            "enum": [
+              "pending_approval",
+              "approved"
+            ],
             "title": "Status",
             "type": "string"
           }
@@ -3813,7 +3816,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -3828,7 +3830,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           },
@@ -3855,7 +3856,6 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
-            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -44627,6 +44627,17 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "moduleOff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moduleoff"
           }
         },
         "required": [
@@ -46327,6 +46338,20 @@
           }
         },
         "title": "TokenRestrictionSchema",
+        "type": "object"
+      },
+      "TokenSelfPublishBody": {
+        "description": "The switch: whether a person's own token publishes what it requests.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "TokenSelfPublishBody",
         "type": "object"
       },
       "ToolCodeBody": {
@@ -81657,7 +81682,7 @@
     },
     "/api/v1/modules/{module_id}/enabled": {
       "put": {
-        "description": "Switch a PLUG-IN of the caller's workspace on or off: the workspace administrator's (C48).\n\nA plug-in is deployed from the workspace's repository and starts off; this is\nthe one switch that makes it available. A platform module is not switched\nhere (``PUT /api/v1/platform/modules/{id}``, a platform administrator), and\nthe installation's emergency stop is not lifted here either. The service\ndecides who may, again, so no route can be wired to the wrong rule.\n\nA token (its owner an administrator) gets ``202`` for a plug-in and a request a person approves\n(flow #1); for a platform module it gets ``403``.",
+        "description": "Switch a PLUG-IN of the caller's workspace on or off: the workspace administrator's (C48).\n\nA plug-in is deployed from the workspace's repository and starts off; this is\nthe one switch that makes it available. A platform module is not switched\nhere (``PUT /api/v1/platform/modules/{id}``, a platform administrator), and\nthe installation's emergency stop is not lifted here either. The service\ndecides who may, again, so no route can be wired to the wrong rule.\n\nA token (its owner an administrator) gets ``202`` for a plug-in and a request a person approves\n(flow #1); for a platform module it may ask to switch it ON (item 393 h), and only a platform\nadministrator decides that.",
         "operationId": "switch_plugin_api_v1_modules__module_id__enabled_put",
         "parameters": [
           {
@@ -97366,7 +97391,7 @@
     },
     "/api/v1/system-tools": {
       "get": {
-        "description": "Return the catalogue of opt-in system tools.\n\nA capability of a module that is off is not offered (#1842): Document\nReading belongs to Reader.",
+        "description": "Return the catalogue of opt-in system tools.\n\nA capability of a module that is off is listed with ``moduleOff`` naming the\nmodule (#1842: Document Reading belongs to Reader), not hidden: the answer says\nwhat is missing instead of acting as if the capability did not exist.",
         "operationId": "list_system_tools_api_v1_system_tools_get",
         "responses": {
           "200": {
@@ -100540,6 +100565,78 @@
           }
         ],
         "summary": "Set System Agent Model",
+        "tags": [
+          "tenant-settings"
+        ]
+      }
+    },
+    "/api/v1/tenant-settings/token-self-publish": {
+      "get": {
+        "description": "Whether a person's own token publishes what it requests here (off by default).",
+        "operationId": "get_token_self_publish_api_v1_tenant_settings_token_self_publish_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenSelfPublishBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Token Self Publish",
+        "tags": [
+          "tenant-settings"
+        ]
+      },
+      "put": {
+        "description": "Switch it. An administrator at a screen only (never a token); refused when\nswitching on in a protected environment.",
+        "operationId": "put_token_self_publish_api_v1_tenant_settings_token_self_publish_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenSelfPublishBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenSelfPublishBody"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Token Self Publish",
         "tags": [
           "tenant-settings"
         ]

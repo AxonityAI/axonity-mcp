@@ -177,7 +177,6 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "GET /api/v1/knowledge/source-types",
   "GET /api/v1/library/summary",
   "GET /api/v1/publish-approvals/pending-count",
-  "GET /api/v1/run-input-files/uploads/{upload_id}",
   "GET /api/v1/runs/{run_id}/action-verdicts",
   "GET /api/v1/runs/{run_id}/application-actions",
   "GET /api/v1/runs/{run_id}/trace/export",
@@ -209,13 +208,15 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "POST /api/v1/invoices/generate",
   "POST /api/v1/knowledge/source-types",
   "POST /api/v1/roles",
-  "POST /api/v1/run-input-files/uploads",
   "POST /api/v1/runs/{run_id}/retry-from-step",
   "POST /api/v1/webhook-triggers/{webhook_id}/reveal",
   "PUT /api/v1/audiences/{audience_id}",
   "PUT /api/v1/consultant/settings",
   "PUT /api/v1/knowledge/settings",
   "PUT /api/v1/roles/{role_id}",
+  // Not a tool, on purpose: the AGENT makes this PUT, straight to the signed
+  // URL `request_run_input_upload` hands it. The connector never carries the
+  // bytes, and the URL's token is the only credential.
   "PUT /api/v1/run-input-files/uploads/{token}",
   "PUT /api/v1/screen-state/{screen}",
   "PUT /api/v1/toolboxes/{toolbox_id}/mcp-server",

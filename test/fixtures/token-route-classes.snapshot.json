@@ -232,7 +232,7 @@
   },
   "DELETE /api/v1/test-api/echo": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "DELETE /api/v1/toolboxes/{toolbox_id}": {
     "class": "dicht",
@@ -259,7 +259,7 @@
   },
   "DELETE /api/v1/webhook-triggers/{webhook_id}": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/workflows/{workflow_id}": {
     "class": "dicht",
@@ -279,31 +279,31 @@
   },
   "DELETE /mcp": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /.well-known/oauth-authorization-server": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /.well-known/oauth-protected-resource": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /.well-known/oauth-protected-resource/mcp": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /.well-known/{rest:path}": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/_test/stub-stats": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/action-approvals": {
     "class": "lezen"
@@ -452,11 +452,11 @@
   },
   "GET /api/v1/auth/sso/config": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/auth/sso/entra/authorize-url": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/authoring/entity-contracts": {
     "class": "lezen"
@@ -1016,7 +1016,7 @@
   },
   "GET /api/v1/platform/trash-retention": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/platform/workspaces": {
     "class": "dicht",
@@ -1243,7 +1243,7 @@
   },
   "GET /api/v1/service-tokens": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/skills": {
     "class": "lezen"
@@ -1341,29 +1341,33 @@
   "GET /api/v1/tenant-settings/system-agent-models": {
     "class": "lezen"
   },
+  "GET /api/v1/tenant-settings/token-self-publish": {
+    "class": "dicht",
+    "why": "the switch that lets a token publish for its person: a person at a screen sets it"
+  },
   "GET /api/v1/tenant/config": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/tenant/export": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/test-api/auth/oauth2/resource": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/test-api/echo": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/test-api/users": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/test-api/users/{user_id}": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /api/v1/tool-templates": {
     "class": "lezen"
@@ -1454,7 +1458,7 @@
   },
   "GET /api/v1/webhook-triggers/environment": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/wildcard-prompts": {
     "class": "lezen"
@@ -1535,15 +1539,15 @@
   },
   "GET /health": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /live": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /mcp": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /modules/{module_id}/settings": {
     "class": "dicht",
@@ -1551,11 +1555,11 @@
   },
   "GET /oauth/authorize": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "GET /ready": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "PATCH /api/v1/admin/wake-tasks/{task_id}": {
     "class": "dicht",
@@ -1674,7 +1678,7 @@
   },
   "PATCH /api/v1/platform/trash-retention": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "PATCH /api/v1/platform/workspaces/{workspace_id}": {
     "class": "dicht",
@@ -1732,31 +1736,31 @@
   },
   "POST /api/v1/_test/install-stub-provider": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/reset-stub-provider": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/seed-agent": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/seed-flow": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/seed-flow-app": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/seed-published-workflow": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/seed-test-user": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/_test/suspend-run": {
     "class": "dicht",
@@ -1941,7 +1945,7 @@
   },
   "POST /api/v1/auth/admin-login": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/change-password": {
     "class": "dicht",
@@ -1949,35 +1953,35 @@
   },
   "POST /api/v1/auth/forgot-password": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/fork": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/login": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/login/select-tenant": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/login/select-tenant/workspace": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/logout": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/refresh": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/reset-password": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/session": {
     "class": "dicht",
@@ -1985,19 +1989,19 @@
   },
   "POST /api/v1/auth/setup": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/setup/claim": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/signup": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/auth/sso/entra/callback": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/company/discard-draft": {
     "class": "configuratie"
@@ -2266,11 +2270,11 @@
   },
   "POST /api/v1/deployment/ci/deploy": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/deployment/ci/plan": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/deployment/commit": {
     "class": "dicht",
@@ -2322,7 +2326,7 @@
   },
   "POST /api/v1/deployment/github/webhook": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/deployment/repos/adopt": {
     "class": "dicht",
@@ -2893,7 +2897,7 @@
   },
   "POST /api/v1/runs/{run_id}/channel-reply": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/runs/{run_id}/end-conversation": {
     "class": "actie"
@@ -2937,31 +2941,31 @@
   },
   "POST /api/v1/secrets/{secret_id}/duplicate": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/secrets/{secret_id}/oauth/start": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/secrets/{secret_id}/reveal": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/service-tokens": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/service-tokens/dismiss-expired": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/service-tokens/{token_id}/dismiss": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/service-tokens/{token_id}/revoke": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/skills": {
     "class": "configuratie"
@@ -3085,39 +3089,39 @@
   },
   "POST /api/v1/templates": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/tenant/config": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/tenant/import": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/test-api/auth/api-key": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/test-api/auth/basic": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/test-api/auth/bearer": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/test-api/auth/oauth2/token": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/test-api/echo": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/test-api/graphql": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/toolboxes": {
     "class": "dicht",
@@ -3224,11 +3228,11 @@
   },
   "POST /api/v1/triggers": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/triggers/{token}": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/users": {
     "class": "configuratie"
@@ -3239,11 +3243,11 @@
   },
   "POST /api/v1/webhook-triggers/{webhook_id}/reveal": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/webhook-triggers/{webhook_id}/rotate": {
     "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/workflows": {
     "class": "configuratie"
@@ -3328,11 +3332,11 @@
   },
   "POST /mcp": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /oauth/token": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "PUT /api/v1/agents/{agent_id}": {
     "class": "configuratie"
@@ -3454,7 +3458,7 @@
   },
   "PUT /api/v1/run-input-files/uploads/{token}": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "the signed token in the path is its credential; its class was decided at POST .../uploads"
   },
   "PUT /api/v1/screen-state/{screen}": {
     "class": "dicht",
@@ -3477,9 +3481,13 @@
   "PUT /api/v1/tenant-settings/system-agent-models/{slug}": {
     "class": "configuratie"
   },
+  "PUT /api/v1/tenant-settings/token-self-publish": {
+    "class": "dicht",
+    "why": "the switch that lets a token publish for its person: a person at a screen sets it"
+  },
   "PUT /api/v1/test-api/echo": {
     "class": "dicht",
-    "why": "its class was decided when the URL was asked for (POST .../uploads, an action)"
+    "why": "no authentication of its own: a token never reaches the gate"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}": {
     "class": "dicht",

@@ -75,7 +75,7 @@ export const PROBE_ARGS: Record<string, unknown> = {
   message: "x", templateId: "x", releaseId: "x", payload: {},
   toolboxId: "x", toolIds: ["t-1"], authConfig: null, description: "x",
   digest: "d", invocationId: "x", itemCap: 50, enabled: true, rules: [{}],
-  fileId: "x",
+  fileId: "x", uploadId: "x", sizeBytes: 3, sha256: "a".repeat(64),
   changes: [{ key: "example", operation: "set", value: null, expectedRevision: null }],
   // upload_run_input_file: the bytes as base64, never a `path` — the replay
   // runs at startup and must not read the disk.

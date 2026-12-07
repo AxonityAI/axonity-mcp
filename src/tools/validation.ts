@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
 import { guard, jsonResult } from "./result.js";
-import { refuseWhileWorkflowWarns } from "./warningGate.js";
+import { READ_THE_STATUS, refuseWhileAgentPersonaWarns, refuseWhileWorkflowWarns } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
 
 export function registerValidationTools(
@@ -400,8 +400,14 @@ export function registerApprovalTools(
       "whole tenant live means hundreds of individual requests otherwise, which " +
       "turns the human review it exists for into clicking through. This does NOT " +
       "publish and does NOT approve: a human still decides, in Axonity. " +
-      "\n\nNOT TRANSACTIONAL: each entry carries its own outcome and one failure " +
-      "does not undo the entries before it. The response is " +
+      "\n\n" + READ_THE_STATUS + " In a bulk, a blocker that only says a " +
+      "dependency is unpublished counts as SOLVED when that dependency is in " +
+      "the same bulk (a new agent and the workflow that uses it: one bulk). Any " +
+      "other blocker REFUSES THE WHOLE BULK with 422 `publish_not_ready`, one " +
+      "entry per entity with its blockers, and nothing is recorded; so is an " +
+      "agent whose last write still has persona findings (`placementWarnings`)." +
+      "\n\nNOT TRANSACTIONAL for failures other than blockers (an unknown id, " +
+      "an unsupported kind): those are per entry and do not undo the others. The response is " +
       "`{ results: [{ id, success, status, error }], succeededCount, " +
       "failedCount }`. Read the per-entry results — retrying the whole list " +
       "because failedCount is non-zero double-requests everything that worked." +
@@ -465,6 +471,7 @@ export function registerApprovalTools(
           if (r.entityType === "workflow" && r.entityId) {
             await refuseWhileWorkflowWarns(client, r.entityId);
           }
+          if (r.entityType === "agent" && r.entityId) refuseWhileAgentPersonaWarns(client, r.entityId);
         }
         // `flow` is what a method was called: the platform's kinds have `method`.
         const current = requests.map((r) =>
@@ -489,6 +496,8 @@ export function registerApprovalTools(
       "in dependency order, all-or-nothing: unlike request_publish_bulk, a " +
       "failure on any member leaves NOTHING published, so a workflow can never " +
       "go live calling a tool that did not. " +
+      "\n\n" + READ_THE_STATUS + " Here a release with blockers is refused " +
+      "whole: nothing is recorded, and the blockers name the member in the way." +
       "\n\nThe response is the bundle's verdict: `ready` for the whole release, " +
       "`changedCount` of `totalCount` (only members that actually differ from " +
       "what is live get published — the rest are already live and ride along), " +

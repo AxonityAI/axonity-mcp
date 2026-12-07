@@ -75,6 +75,7 @@ import { SERVER_INSTRUCTIONS } from "./instructions.js";
 import { registerNewFlowAppPrompt } from "./prompts/newFlowApp.js";
 import { registerActionApprovalTools } from "./tools/actionApprovals.js";
 import { registerFlowAppResources } from "./resources/flowApp.js";
+import { PERSONA_RULE, PLACEMENT_WARNINGS_NOTE } from "./tools/personaRule.js";
 import { registerRunInputFileTools } from "./tools/runInputFiles.js";
 import { registerSecretTools } from "./tools/secrets.js";
 import { registerSubworkflowTools } from "./tools/subworkflows.js";
@@ -453,6 +454,8 @@ const AGENT_CLEARANCE_NOTE =
  * `AgentService._validate_toolbox_ids` (refused by name) and
  * `AgentService.archived_box_blockers` (an archived box blocks the publish).
  */
+const PERSONA_NOTE = "THE PERSONA. " + PERSONA_RULE + " " + PLACEMENT_WARNINGS_NOTE;
+
 const AGENT_TOOLBOX_NOTE =
   "WHOLE TOOLBOXES. `toolboxIds` gives the agent every tool a toolbox holds, " +
   "without naming each one in `toolIds`. What it gets is the published " +
@@ -623,8 +626,9 @@ export const ENTITIES: EntityDef[] = [
     label: "agents",
     createExample: ["name", "persona"],
     deleteVersionParam: "expectedVersion",
-    createNote: AGENT_CLEARANCE_NOTE + "\n\n" + AGENT_TOOLBOX_NOTE,
-    updateWarning: AGENT_CLEARANCE_NOTE + "\n\n" + AGENT_TOOLBOX_NOTE,
+    createNote: AGENT_CLEARANCE_NOTE + "\n\n" + AGENT_TOOLBOX_NOTE + "\n\n" + PERSONA_NOTE,
+    updateWarning: AGENT_CLEARANCE_NOTE + "\n\n" + AGENT_TOOLBOX_NOTE + "\n\n" + PERSONA_NOTE,
+    publishNote: PLACEMENT_WARNINGS_NOTE,
   },
   {
     singular: "tool",

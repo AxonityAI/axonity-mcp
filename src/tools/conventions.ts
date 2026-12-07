@@ -85,7 +85,8 @@ Read this before creating or updating anything.
    this and \`request_publish_tool\` will sit blocked forever.
 7. \`request_publish_*\` — this only QUEUES a human approval. Publishing many
    entities at once (taking a tenant live) is \`request_publish_bulk\`, up to 200
-   in one call; it is not transactional, so read the per-entry results.
+   in one call; blockers refuse the whole bulk, any other failure is per entry,
+   so read the per-entry results.
 8. \`list_publish_approvals\` / \`get_publish_approval\` to see whether it was
    approved or rejected. The list carries no readiness (\`readiness\` and
    \`readinessChanged\` are null on a row); open the request with
@@ -127,7 +128,35 @@ has run cleanly once, at its current version.
   your human for a write-scoped token rather than retrying.
 - \`request_publish_*\` does NOT publish — it creates a pending approval a human
   approves in Axonity. Use it when a draft is ready; then tell the user to
-  approve it in their Axonity approvals inbox.
+  approve it in their Axonity approvals inbox. READ THE ANSWER'S \`status\`:
+  \`approved\` means it already went live (see "Asking, and publishing for
+  yourself" below).
+
+## Asking, and publishing for yourself
+- **A request with blockers is REFUSED, and nothing is recorded.** The
+  platform answers 422 \`publish_not_ready\` with the blockers of each entity
+  (\`entities[].blockers\`); it no longer queues a request a person can only
+  reject. Fix what each blocker names, then ask again. \`validate_workflow\`
+  and the entity's publish rules (\`get_entity_authoring_contract\`) tell you
+  before you ask.
+- **In a bulk, what is in the same bulk counts as solved.**
+  \`request_publish_bulk\` resolves a \`…_unpublished\` blocker (a new agent, tool
+  or schema the workflow uses) when that dependency is itself in the bulk. Put
+  the workflow and what it needs in ONE bulk, or use \`request_publish_release\`
+  for a workflow and its whole closure. One refused entry fails the whole bulk.
+- **Self-publishing (\`token_self_publish\`) is an environment setting, off by
+  default, set by an administrator in the browser.** When it is on, a request
+  from a personal or OAuth token is approved at once, in the name of the token's
+  owner, and the answer says \`status: approved\`. It never works in a protected
+  environment (production, or one with no linked repository): the code refuses
+  it there whatever the setting says. It does not lift the blockers above, and
+  it is no reason to skip your own checks: ask as if a person were going to read
+  it, and say to your human what went live.
+- A module that is off is asked for with \`request_module_enable\`: a person
+  (for a platform module such as Reader, a platform administrator) approves it,
+  unless the environment lets its tokens do that themselves.
+- A persona with placement findings is not queued (see the persona rule under
+  agent): fix \`placementWarnings\`, then ask.
 
 ## Optimistic locking (always read-then-write)
 - Before \`update_*\`, call \`read_*\` and use the \`version\` you get as
@@ -196,10 +225,9 @@ has run cleanly once, at its current version.
   the entity after a mutation and diff it against your intent — a partial update
   only changes what you sent, and on the lenient (non-tool/agent) entities an
   unknown key can be dropped silently rather than rejected.
-- Re-reading the ENTITY is not enough for an \`attach_*\`: those links are stored
-  outside the entity body and never appear in \`read_agent\`. Read them back with
-  \`list_agent_skills\` / \`list_agent_policies\` / \`list_agent_reference_docs\`
-  (see Wiring, mechanism B).
+- Re-reading the ENTITY is not enough for an \`attach_*\`: the links are not
+  fields of \`read_agent\`. Read them back with \`list_agent_skills\` /
+  \`list_agent_policies\` / \`list_agent_reference_docs\` (see Wiring, mechanism B).
 - "Complete" is your job, not the backend's. A create succeeds with only the
   required fields set; it does not tell you the entity is USABLE. An agent with
   no \`toolIds\` or \`toolboxIds\` runs with no tools; a connector tool with an empty
@@ -379,7 +407,13 @@ made any time before you attach them.
   every prompt of this agent opens with. It is a field of the agent and
   publishes with it (axonity-flow#2176); there is no separate persona to
   create, version or publish. To remove it send \`""\`: on an update \`null\`
-  leaves it as it is.
+  leaves it as it is. THE PERSONA RULE: it is only WHO THE AGENT IS, at most
+  1,500 characters, with no steps and no tool or field names. A hard rule that
+  holds in every workflow is a POLICY, reference material a REFERENCE DOC, the
+  working instructions of one step the step's ACTIVITIES (or a SKILL), and you
+  link them with \`attach_policy_to_agent\`, \`attach_reference_to_agent\` and
+  \`attach_skill_to_agent\` — a token may do that now. What a write answers
+  about the persona is under "persona" below.
 - \`slug\` (its handle, set once at creation; left out: taken from the name),
   \`avatar\`, \`conversational\` (bool: may people talk to it),
   \`delegationBudgetEur\` (what one delegation to it may cost; empty: no
@@ -439,6 +473,16 @@ made any time before you attach them.
   expectedVersion, persona); read it with \`read_agent\` or
   \`read_agent_persona\`. Its history is the agent's versions, and it goes live
   with \`request_publish_agent\`.
+- \`create_agent\`, \`update_agent\` and \`create_agent_persona\` answer with
+  \`placementWarnings\` when the write set the persona: a list of
+  \`{ code, blocksPublish, message, homes, excerpt, line }\` saying what belongs
+  elsewhere and where (\`homes\`: policy, reference_doc or step_instructions).
+  Read it on every such write; an empty list is clean. A finding with
+  \`blocksPublish: true\` stops the agent's publication, and the connector does
+  not queue an agent whose last write still has a finding.
+- Keep it to who the agent is (see the persona rule under agent). Before you
+  write one ask: would this sentence still be true if the agent were invoked
+  for a different step or task? If not, it is not persona material.
 
 ### output_schema
 - A reusable output contract, versioned and publishable. Referenced BY id from a
@@ -448,6 +492,8 @@ made any time before you attach them.
   \`required\`) PLUS one key that is not JSON Schema: \`validators\`, the gates
   run against a submitted output. This is the place a validator can be STEERED
   at part of the output — see Validators.
+- A schema WITHOUT validators blocks the publication of the workflow that uses
+  it: give every schema at least one validator before you ask to publish.
 
 ### skill / policy / reference_doc
 - Memory entities attached to agents (and skills also to workflows). Create them,
@@ -593,6 +639,37 @@ from every row in \`units\`, the \`key\` field.
 
 Writing a NEW validator: take the standard call and leave \`inputs\` out.
 
+## Giving an agent a PDF
+A run reads a document only through a chain; every link is needed, and
+\`validate_workflow\` warns (\`file_input_is_not_digitized\`) when one is missing.
+1. The module Reader is ON in this workspace (\`list_modules\`: \`enabled\`). If it
+   is off, ask for it with \`request_module_enable\` and wait for a person.
+2. The agent holds \`document_reading\` in \`systemToolIds\` (\`list_system_tools\`
+   shows it, and \`moduleOff\` when the module is off).
+3. The workflow takes the file as an INPUT:
+   \`{ "type": "list", "itemType": "file" }\` (one file: \`type: "file"\`), set
+   with \`set_workflow_inputs\`.
+4. A Digitize step turns the file into text the agent can read, with
+   \`inputMapping\` \`{"files":{"source":"predecessor","stepId":"workflow","outputId":"<the input's id>"}}\`.
+5. The upload goes through \`request_run_input_upload\` → you PUT the bytes →
+   \`confirm_run_input_upload\`. Never base64 for a PDF: it fails already at
+   about 20 KB. \`upload_run_input_file\` is for a small text or data file.
+6. \`start_workflow_run\` with the reference in \`triggerInput\` under the
+   input's name: \`{ "<input>": [ref] }\`, the reference exactly as
+   \`confirm_run_input_upload\` returned it.
+
+## An object as a step's output
+- The right shape is \`kind: "object"\` WITH \`expectedOutputSchemaId\` — the
+  id of an output_schema. An object output with no schema has no shape for a
+  downstream step to bind or a validator to judge.
+- A whole-object validator (\`has_keys\`, with \`required_keys\`) sits on the
+  SCHEMA with NO \`target\`: it judges the object as a whole.
+- Any other validator's \`target\` must be a field that is in the schema's
+  \`properties\`; a name that is not there is refused (and would never match).
+- A schema with no validators blocks publication (see output_schema), and a
+  step whose output kind does not fit its schema is a publication blocker
+  (\`output_schema_kind_mismatch\`).
+
 ## Wiring — how the pieces connect
 There are THREE mechanisms, and using the wrong one silently no-ops. Know which
 each link uses.
@@ -617,18 +694,23 @@ lives in the entity body:
   are keeping — then \`update_agent\` with \`expectedVersion\`.
 
 **B) Call an attach route (a link, not a field).** \`attach_*\`/\`detach_*\` POST/
-DELETE a link and do NOT touch the entity body:
+DELETE a link; the link is not a field of the entity. A link to an AGENT is a
+change to the agent's DRAFT: it takes effect when the agent is published, so it
+travels in the publication request a person approves (a locked platform agent
+has no draft and is not linked by a token). A link to a WORKFLOW is live at
+once. Both are open to a token for an agent; the workflow-scoped links stay
+closed to a personal token (the tool says so in its description):
 - skill → agent: \`attach_skill_to_agent\`; skill → workflow:
   \`attach_skill_to_workflow\`.
 - policy → agent: \`attach_policy_to_agent\`.
-- reference_doc → agent: \`attach_reference_to_agent\` (agents only — there is no
-  workflow-scoped reference-doc route).
+- reference_doc → agent: \`attach_reference_to_agent\`; reference_doc → workflow:
+  \`attach_reference_to_workflow\`.
 - VERIFY every one of these with the read-back before \`request_publish_*\`:
   \`list_agent_skills\`, \`list_agent_policies\`, \`list_agent_reference_docs\`,
   and \`list_workflow_skills\` for the workflow-scoped variant. This is not
-  optional politeness — because a link lives OUTSIDE the entity body,
-  \`read_agent\` / \`read_workflow\` will not show it, so the read-back is the
-  only way to tell an attach that landed from one that silently did nothing.
+  optional politeness — a link is not a field of \`read_agent\` /
+  \`read_workflow\`, so the read-back is the only way to tell an attach that
+  landed from one that silently did nothing.
   (Mechanism A is different: those ids ARE in the body, so re-reading the agent
   proves them.)
 - The three agent read-backs also take \`workflowId\`. With it you get the
@@ -649,6 +731,9 @@ get "into" a workflow — there is no attach route for it):
 - Every id you place in a document must be a REAL id in THIS tenant. The workflow
   validator flags a step whose owner agent or referenced tool no longer exists —
   \`validate_workflow\` is how you catch a bad reference before publishing.
+- The OWNER of a workflow is \`orchestratorAgentId\`. There is no
+  \`ownerAgentId\` on a workflow: sending one is refused, and a token that does
+  so reads the refusal as a rights problem when the name is simply wrong.
 - Prefer \`apply_workflow_mutations\` (e.g. \`add_step\`, \`update_step\`,
   \`add_edge\`) over hand-building this JSON: the backend fills defaults and
   validates each edit. Read the returned document to see the exact shape it
@@ -1100,8 +1185,10 @@ Use \`list_modules\` to discover modules in this workspace, then
 These tools are generic: take field rules from the live schema, not from a
 module-specific recipe. Their descriptions define paging and change operations.
 Workspace setting saves take effect immediately and have no publication gate.
-They do not switch modules on or off or select installation, role or personal
-settings. A service token writes with the author scope; a personal token writes
+They do not select installation, role or personal settings. Switching a module
+ON is a request, \`request_module_enable\`: it never takes effect by itself, a
+person approves it (unless the environment lets tokens do that themselves);
+switching one off is a person's act in Axonity. A service token writes with the author scope; a personal token writes
 as its owner and needs an administrator owner. The backend checks the token's
 authority and the rights the field requires.
 

@@ -29,7 +29,12 @@ import { z } from "zod";
 import type { AxonityClient } from "../client.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
-import { refuseWhileWorkflowWarns } from "./warningGate.js";
+import {
+  refuseWhileAgentPersonaWarns,
+  refuseWhileWorkflowWarns,
+  READ_THE_STATUS,
+  rememberPlacementWarnings,
+} from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
@@ -405,7 +410,11 @@ export function registerEntityTools(
         guard(async () => {
           const body = currentSpelling(fields, def.formerFields);
           guardFields?.(body);
-          return jsonResult(await client.post(basePath, body));
+          const created = await client.post(basePath, body);
+          if (singular === "agent") {
+            rememberPlacementWarnings(client, (created as { id?: unknown } | null)?.id, created);
+          }
+          return jsonResult(created);
         }),
     );
   }
@@ -447,6 +456,7 @@ export function registerEntityTools(
           updateMethod === "PUT"
             ? await client.put(path, body)
             : await client.patch(path, body);
+        if (singular === "agent") rememberPlacementWarnings(client, id, data);
         return jsonResult(data);
       }),
   );
@@ -572,6 +582,7 @@ export function registerEntityTools(
     `Request that a ${singular} be published. This does NOT publish it — it ` +
       `creates a pending approval a human approves in Axonity. Returns the ` +
       `pending approval (with its readiness).` +
+      `\n\n${READ_THE_STATUS}` +
       (def.publishNote ? `\n\n${def.publishNote}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
@@ -583,6 +594,7 @@ export function registerEntityTools(
     async ({ id, changeSummary }) =>
       guard(async () => {
         if (singular === "workflow") await refuseWhileWorkflowWarns(client, id);
+        if (singular === "agent") refuseWhileAgentPersonaWarns(client, id);
         return jsonResult(
           await client.post("/api/v1/publish-approvals", {
             entityType: singular,
