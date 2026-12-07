@@ -34,6 +34,8 @@ let maxInFlight = 0;
 let held: Promise<void> | undefined;
 /** Bytes of padding the API adds to its answer (a big answer for a small call). */
 let padBytes = 0;
+/** When set, the API answers this body instead of the generic one. */
+let answerBody: unknown;
 
 beforeAll(async () => {
   api = createServer(async (req: IncomingMessage, res) => {
@@ -50,7 +52,7 @@ beforeAll(async () => {
     inFlight -= 1;
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(
-      JSON.stringify({
+      answerBody !== undefined ? JSON.stringify(answerBody) : JSON.stringify({
         items: [],
         total: 0,
         sawBearer: req.headers.authorization ?? null,
@@ -76,6 +78,7 @@ afterEach(async () => {
   maxInFlight = 0;
   held = undefined;
   padBytes = 0;
+  answerBody = undefined;
 });
 
 async function start(
@@ -934,6 +937,72 @@ describe("the hosted connector reads no file on the server", () => {
     expect(res.json!.result.isError).toBeFalsy();
     expect(seen).toEqual([
       { method: "POST", url: "/api/v1/run-input-files", authorization: "Bearer axp_uploader" },
+    ]);
+  });
+
+  // axonity-mcp#149 review M1: the hosted connector reaches the API on
+  // loopback, so an address built from `apiUrl` is one the agent cannot use.
+  const textOf = (res: Awaited<ReturnType<typeof post>>) =>
+    (res.json!.result.content as { text: string }[]).map((c) => c.text).join("");
+  const askUpload = {
+    filename: "tender.pdf", contentType: "application/pdf", sizeBytes: 3, sha256: "ab".repeat(32),
+  };
+
+  it("request_run_input_upload hands on the platform's uploadUrl, never an address of its own", async () => {
+    const base = await start();
+    expect(apiUrl).toContain("127.0.0.1"); // the setup really is loopback
+    const publicUrl = "https://flow.example.com/api/v1/run-input-files/uploads/tok.sig";
+    answerBody = {
+      uploadId: "u-1", uploadUrl: publicUrl, uploadPath: "/api/v1/run-input-files/uploads/tok.sig",
+      expiresAt: new Date(Date.now() + 900_000).toISOString(),
+      headers: { "Content-Type": "application/pdf", "Content-Length": "3" }, method: "PUT",
+    };
+    const res = await post(base, call("request_run_input_upload", askUpload), bearer("axp_a"));
+    expect(res.json!.result.isError).toBeFalsy();
+    const out = JSON.parse(textOf(res));
+    expect(out.uploadUrl).toBe(publicUrl);
+    expect(textOf(res)).not.toMatch(/127\.0\.0\.1|localhost/);
+  });
+
+  it("an older backend with no uploadUrl gives a clear error and no loopback address", async () => {
+    const base = await start();
+    answerBody = {
+      uploadId: "u-1", uploadPath: "/api/v1/run-input-files/uploads/tok.sig",
+      expiresAt: new Date(Date.now() + 900_000).toISOString(), headers: {}, method: "PUT",
+    };
+    const res = await post(base, call("request_run_input_upload", askUpload), bearer("axp_a"));
+    expect(res.json!.result.isError).toBe(true);
+    expect(textOf(res)).toMatch(/did not give an upload URL/);
+    expect(textOf(res)).toMatch(/updated/);
+    expect(textOf(res)).not.toMatch(/127\.0\.0\.1|localhost/);
+  });
+
+  it("a loopback uploadUrl from the platform is refused too", async () => {
+    const base = await start();
+    answerBody = {
+      uploadId: "u-1", uploadUrl: "http://127.0.0.1:8000/api/v1/run-input-files/uploads/t",
+      expiresAt: new Date(Date.now() + 900_000).toISOString(), headers: {}, method: "PUT",
+    };
+    const res = await post(base, call("request_run_input_upload", askUpload), bearer("axp_a"));
+    expect(res.json!.result.isError).toBe(true);
+    expect(textOf(res)).toMatch(/loopback/);
+  });
+
+  // review M2: nothing is kept between calls or tokens.
+  it("what token A wrote about an agent does not touch token B's request", async () => {
+    const base = await start();
+    answerBody = {
+      id: "agent-1", version: 1,
+      placementWarnings: [{ code: "persona_too_long", blocksPublish: true, message: "m", homes: ["policy"] }],
+    };
+    const wrote = await post(base, call("create_agent", { fields: { name: "A", persona: "x" } }), bearer("axp_a"));
+    expect(JSON.parse(textOf(wrote)).placementWarnings).toHaveLength(1); // passed on as it is
+    seen = [];
+    answerBody = { id: "approval-1", status: "pending" };
+    const asked = await post(base, call("request_publish_agent", { id: "agent-1" }), bearer("axp_b"));
+    expect(asked.json!.result.isError).toBeFalsy();
+    expect(seen).toEqual([
+      { method: "POST", url: "/api/v1/publish-approvals", authorization: "Bearer axp_b" },
     ]);
   });
 });

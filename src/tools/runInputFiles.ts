@@ -42,6 +42,7 @@ import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
 import { AxonityApiError } from "../errors.js";
+import { pathId, seg } from "../ids.js";
 import { guard, jsonResult } from "./result.js";
 
 export const RUN_INPUT_FILES_ROUTE = "/api/v1/run-input-files";
@@ -168,7 +169,12 @@ const descriptionWith = (howToGive: string): string =>
   "its bytes), and refuses a type it does not read or an empty file in " +
   "words. A file over its size limit is refused with a 413; this tool then " +
   "names the file's size in bytes. Send a smaller file, or the part that " +
-  "matters.";
+  "matters." +
+  "\n\nA PDF, AND ANY FILE TOO BIG TO WRITE OUT AS BASE64, GOES THE OTHER " +
+  "WAY: request_run_input_upload, then you PUT the bytes to the URL it gives, " +
+  "then confirm_run_input_upload returns this same reference. Base64 passes " +
+  "through your own output and does not hold up for a PDF; use this tool " +
+  "for a small text or data file only.";
 
 /** How a local connector takes the file: `path` on this machine, or base64. */
 const LOCAL_HOW_TO_GIVE =
@@ -201,6 +207,68 @@ export const HOSTED_PATH_REFUSAL =
   "`path` is not available on the connector Axonity hosts: it runs on the " +
   "Axonity server, so a path would name a file there, not on your machine. " +
   "Send the file's bytes as `contentBase64` with `filename`.";
+
+/** The address upload intents and confirmations live under. */
+export const RUN_INPUT_UPLOADS_ROUTE = `${RUN_INPUT_FILES_ROUTE}/uploads`;
+
+/** `a`–`f` and digits, 64 of them: a SHA-256 as hex. The platform binds the URL to it. */
+const SHA256_HEX = /^[0-9a-fA-F]{64}$/;
+
+/** Whole seconds from now to `expiresAt`, never negative; undefined if not a date. */
+function secondsUntil(expiresAt: unknown): number | undefined {
+  if (typeof expiresAt !== "string") return undefined;
+  const at = Date.parse(expiresAt);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.round((at - Date.now()) / 1000));
+}
+
+/** A URL an agent elsewhere cannot reach: this machine's own address. */
+function isLoopback(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    return (
+      host === "localhost" || host.endsWith(".localhost") || host === "::1" ||
+      host === "0.0.0.0" || /^127\./.test(host)
+    );
+  } catch {
+    return true; // not a URL at all: nothing an agent can PUT to
+  }
+}
+
+const REQUEST_UPLOAD_DESCRIPTION =
+  "Ask for a signed, single-use URL to PUT a file's bytes to — the way in for " +
+  "a PDF and for any file too big to write out as base64 (upload_run_input_file " +
+  "base64 does not hold up for a PDF). Nothing is stored by this call. " +
+  "You must know the bytes before you ask: give the file's `filename`, " +
+  "`contentType`, `sizeBytes` and `sha256` (hex SHA-256 of the bytes, 64 " +
+  "characters). The URL is bound to exactly those bytes: another size, " +
+  "another type or another hash is refused." +
+  "\n\nTHE ANSWER is `{ uploadId, uploadUrl, method: \"PUT\", headers, " +
+  "expiresAt, validForSeconds, howTo }`. `uploadUrl` is the COMPLETE address " +
+  "as the platform gave it (its public address plus the signed path); the signed token " +
+  "in it is the credential, so keep it to yourself and send no Authorization " +
+  "header with the PUT. Do the PUT yourself, with exactly the `headers` given " +
+  "(Content-Type, and Content-Length = `sizeBytes`) and the raw bytes as the " +
+  "body — not base64, not multipart. For example `curl -X PUT -H " +
+  "'Content-Type: <contentType>' --data-binary @file '<uploadUrl>'`. The URL " +
+  "works ONCE and only until `expiresAt` (`validForSeconds` from now); a " +
+  "second PUT is refused, and so is a late one — ask again." +
+  "\n\nTHEN call confirm_run_input_upload with `uploadId`: it returns the " +
+  "reference `{ fileId, filename, contentType, sizeBytes, sha256 }` that goes " +
+  "into start_workflow_run's `triggerInput`, like the one upload_run_input_file " +
+  "gives. This needs a client that can make an HTTP PUT (a shell or an HTTP " +
+  "tool); an agent that cannot cannot use this route." +
+  "\n\nNeeds a token with the `author` scope, like upload_run_input_file.";
+
+const CONFIRM_UPLOAD_DESCRIPTION =
+  "Confirm an upload asked for with request_run_input_upload, after you PUT " +
+  "the bytes, and get the file's reference `{ fileId, filename, contentType, " +
+  "sizeBytes, sha256 }` — forwarded as the platform stored it. Put it in " +
+  "start_workflow_run's `triggerInput` under a parameter the start declares " +
+  "as a file (or inside a list of files), as upload_run_input_file's " +
+  "reference. One upload serves one run, and an upload no run takes within 24 " +
+  "hours is deleted. Only the person who asked for the upload can confirm it. " +
+  "If the bytes have not arrived (the PUT failed, was refused or expired) the " +
+  "platform says so: ask again with request_run_input_upload and PUT again.";
 
 export function registerRunInputFileTools(
   server: McpServer,
@@ -297,5 +365,106 @@ export function registerRunInputFileTools(
           throw tooLarge(err, name, bytes.length) ?? err;
         }
       }),
+  );
+
+  server.tool(
+    "request_run_input_upload",
+    REQUEST_UPLOAD_DESCRIPTION,
+    {
+      filename: z
+        .string()
+        .min(1)
+        .max(1024)
+        .describe("The file's name as the run should see it, e.g. `tender.pdf`."),
+      contentType: z
+        .string()
+        .min(1)
+        .max(255)
+        .describe(
+          "The file's media type, e.g. `application/pdf`. The PUT must send " +
+            "this exact Content-Type.",
+        ),
+      sizeBytes: z
+        .number()
+        .int()
+        .positive()
+        .describe("The exact size of the file in bytes. The PUT must send this as Content-Length."),
+      sha256: z
+        .string()
+        .describe("The hex SHA-256 of the file's bytes (64 hexadecimal characters)."),
+    },
+    async ({ filename, contentType, sizeBytes, sha256 }) =>
+      guard(async () => {
+        const type = contentType.trim();
+        if (!MEDIA_TYPE.test(type)) {
+          throw new Error(
+            `\`contentType\` must be a media type such as \`application/pdf\`; ` +
+              `got ${JSON.stringify(contentType)}.`,
+          );
+        }
+        if (!SHA256_HEX.test(sha256)) {
+          throw new Error(
+            "`sha256` must be the hex SHA-256 of the file's bytes: 64 " +
+              "hexadecimal characters (e.g. `shasum -a 256 file`).",
+          );
+        }
+        const intent = (await client.post(RUN_INPUT_UPLOADS_ROUTE, {
+          filename,
+          contentType: type,
+          sizeBytes,
+          sha256: sha256.toLowerCase(),
+        })) as {
+          uploadId: string;
+          uploadUrl?: unknown;
+          expiresAt: string;
+          headers: Record<string, string>;
+          method?: string;
+        };
+        // The platform says where its own public address is; this connector
+        // only knows the address it reaches the API on, which on the hosted
+        // connector is loopback. So the URL is the platform's, as given, and
+        // none is ever built here.
+        const uploadUrl = intent.uploadUrl;
+        if (typeof uploadUrl !== "string" || uploadUrl === "") {
+          throw new Error(
+            "This backend did not give an upload URL (`uploadUrl`): it is an " +
+              "older version than this tool needs. Tell your human the " +
+              "environment has to be updated. No address is guessed, because " +
+              "this connector does not know the public one.",
+          );
+        }
+        if (isLoopback(uploadUrl)) {
+          throw new Error(
+            `The platform gave an upload URL on a loopback address (${uploadUrl}) ` +
+              "that you cannot reach. Tell your human the environment's public " +
+              "address (`app_base_url`) is not set right.",
+          );
+        }
+        const validForSeconds = secondsUntil(intent.expiresAt);
+        return jsonResult({
+          uploadId: intent.uploadId,
+          uploadUrl,
+          method: intent.method ?? "PUT",
+          headers: intent.headers,
+          expiresAt: intent.expiresAt,
+          ...(validForSeconds === undefined ? {} : { validForSeconds }),
+          howTo:
+            "PUT the raw bytes to uploadUrl with exactly these headers and no " +
+            "Authorization header, once, before expiresAt; then call " +
+            `confirm_run_input_upload with uploadId "${intent.uploadId}".`,
+        });
+      }),
+  );
+
+  server.tool(
+    "confirm_run_input_upload",
+    CONFIRM_UPLOAD_DESCRIPTION,
+    {
+      uploadId: pathId.describe("The `uploadId` request_run_input_upload returned."),
+    },
+    async ({ uploadId }) =>
+      guard(async () =>
+        jsonResult(await client.get(`${RUN_INPUT_UPLOADS_ROUTE}/${seg(uploadId)}`)),
+      ),
   );
 }

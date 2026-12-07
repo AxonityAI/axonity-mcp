@@ -78,8 +78,10 @@ describe("registered surface stays inside its authority boundary", () => {
   });
 
   it("records the module operations that require a person at a screen", () => {
+    // Switching a module ON is asked for with `request_module_enable`; Flow
+    // answers a token with a request a person approves.
+    expect(forbids("PUT", "/api/v1/modules/m-1/enabled")).toBe(false);
     for (const operation of [
-      "PUT /api/v1/modules/m-1/enabled",
       "POST /api/v1/modules/m-1/deletion",
       "GET /api/v1/modules/m-1/deletion-preflight",
       "GET /api/v1/modules/m-1/versions",
@@ -89,7 +91,7 @@ describe("registered surface stays inside its authority boundary", () => {
     }
 
     // Workspace module settings are token-safe authoring data, not the
-    // human-operated lifecycle screen the four routes above belong to.
+    // human-operated lifecycle screen the remaining routes above belong to.
     expect(forbids("GET", "/api/v1/modules/m-1/settings")).toBe(false);
   });
 

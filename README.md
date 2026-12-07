@@ -639,6 +639,23 @@ machine). One upload serves one run, and only a start by hand
 (`start_workflow_run` or Run in Axonity) takes it. An upload no run takes within
 24 hours is deleted; a file a run took is kept as long as that run exists.
 
+**A PDF, or a file too big for base64.** Base64 passes through the model's own
+output and does not hold up for a PDF, so a PDF always takes the other
+route: `request_run_input_upload` (`filename`, `contentType`, `sizeBytes`,
+`sha256`) answers the complete upload URL, exactly as the platform gives it
+(its public address plus a signed, single-use path, valid 15 minutes; this
+connector builds none, because on the hosted connector its own API address is
+loopback) and the headers; the agent PUTs the
+raw bytes there itself (it needs a shell or an HTTP tool), and
+`confirm_run_input_upload` (`uploadId`) answers the same reference as
+`upload_run_input_file`. The connector never carries the bytes.
+
+**Asking for a module.** `request_module_enable` asks for a module to be switched
+on (only on): a person approves it, a platform administrator for a platform
+module such as Reader, unless the environment lets its tokens do that themselves
+(`token_self_publish`, off by default, never in a protected environment), in
+which case the answer says `status: approved`.
+
 **`read_run` omits the workflow snapshot by default.** It is immutable, it is
 never the answer to a question about the run, and it measured 81% of one real
 response — an oversized response turns a call that succeeded into an error.
@@ -850,7 +867,8 @@ What differs in hosted mode:
   table (`src/generated/tokenRouteClasses.ts`, pinned from
   `backend/scripts/dump_token_route_classes.py` in axonity-flow). A tool on a
   closed route keeps its name and says why it is closed.
-- **No local files.** `upload_run_input_file` takes `contentBase64` only, and
+- **No local files.** `upload_run_input_file` takes `contentBase64` only (a PDF
+  goes through `request_run_input_upload`), and
   `start_workflow_run` takes `triggerInput` only: the process runs on the
   Axonity server, so a `path` or `triggerInputPath` would name a file there, and
   it is refused before anything is read.
@@ -965,7 +983,7 @@ These are enforced by the backend, not merely by convention:
   schema; `test/conformance.test.ts` fails if a route or documented enum
   diverges (see `test/fixtures/README.md`).
 - **Every backend route is accounted for, and the build says so.**
-  `test/completeness.test.ts` partitions all 969 operations in the pinned
+  `test/completeness.test.ts` partitions all 971 operations in the pinned
   snapshot using four classifiers. For tenant-API routes it checks for
   *covered by a tool* or *excluded by a rule that carries a
   written reason*, with an explicit temporary exception for the unresolved

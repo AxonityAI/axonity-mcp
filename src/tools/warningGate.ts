@@ -18,6 +18,41 @@
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
 
+/**
+ * What a request's answer says, per kind of request. Said in each tool's
+ * description, because the three ways to ask do not behave the same.
+ *
+ * `request_publish_<kind>` and `request_publish_bulk`: Flow REFUSES an entity
+ * with blockers (422 `publish_not_ready`, one entry per entity with its
+ * blockers) and records nothing; a persona's blocking findings are among them.
+ * `request_publish_release`: Flow refuses a release with blockers the same way,
+ * and what is in the same release counts as solved. The connector keeps no
+ * state between calls: what it shows on a refusal is what Flow answered.
+ */
+const STATUS =
+  "READ THE ANSWER'S `status`: `pending` means a person has still to approve it " +
+  "in Axonity; `approved` means it was approved and published at once, in the " +
+  "name of your token's owner, because this environment lets its tokens do " +
+  "that (`token_self_publish`; never in a protected environment) — say so to " +
+  "your human.";
+const REFUSED =
+  " A request with blockers is REFUSED with them (422 `publish_not_ready`, " +
+  "per entity, with each blocker's code and message) and nothing is recorded: " +
+  "fix what they name and ask again.";
+
+/** `request_publish_<kind>`. */
+export const READ_THE_STATUS = STATUS + REFUSED;
+/** `request_publish_bulk`: what is in the same bulk counts as solved. */
+export const READ_THE_STATUS_BULK =
+  STATUS + REFUSED + " In a bulk, a blocker that only says a dependency is " +
+  "unpublished counts as solved when that dependency is in the same bulk; any " +
+  "other blocker refuses the whole bulk.";
+/** `request_publish_release`: the same rule, for the members of one release. */
+export const READ_THE_STATUS_RELEASE =
+  STATUS + REFUSED + " In a release, a blocker that only says a member is " +
+  "unpublished counts as solved when that member is in the same release (the " +
+  "release publishes its members together, in dependency order).";
+
 interface ValidationIssue {
   code?: string;
   message?: string;

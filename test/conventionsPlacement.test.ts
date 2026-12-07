@@ -135,6 +135,11 @@ describe("CONVENTIONS states no placement rules of its own", () => {
   });
 
   it("states no size budget for a prompt element", () => {
-    expect(CONVENTIONS).not.toMatch(/\b\d[\d,]*\s*(characters|chars|words|tokens)\b/i);
+    // ONE number is stated, on purpose: the persona's 1,500 characters
+    // (axonity-mcp#393 d). The agent has to know it before its first write, and
+    // Flow checks it (`PERSONA_MAX_CHARS`, `placementWarnings`); no other budget.
+    const withoutPersonaLimit = CONVENTIONS.replace(/at most\s+1,500\s+characters/g, "");
+    expect(withoutPersonaLimit).not.toMatch(/\b\d[\d,]*\s*(characters|chars|words|tokens)\b/i);
+    expect(CONVENTIONS).toMatch(/at most\s+1,500\s+characters/);
   });
 });

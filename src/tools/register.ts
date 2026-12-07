@@ -29,7 +29,7 @@ import { z } from "zod";
 import type { AxonityClient } from "../client.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
-import { refuseWhileWorkflowWarns } from "./warningGate.js";
+import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
@@ -572,6 +572,7 @@ export function registerEntityTools(
     `Request that a ${singular} be published. This does NOT publish it — it ` +
       `creates a pending approval a human approves in Axonity. Returns the ` +
       `pending approval (with its readiness).` +
+      `\n\n${READ_THE_STATUS}` +
       (def.publishNote ? `\n\n${def.publishNote}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),

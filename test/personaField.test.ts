@@ -143,7 +143,13 @@ describe("the persona is a field of the agent (axonity-flow#2176)", () => {
     // The repo's way to retire a tool is the successor naming it ("Replaces
     // run_data_source_sync"), so an agent that knows the old name finds the new
     // one. That one sentence is the only place an old name may appear.
-    const withoutPointer = (text: string) => text.replace(/Replaces [^.]*\./g, "");
+    // `expectedOutputSchemaId` was a key of the retired permissions bag and is
+    // today the field a step's object OUTPUT names its schema in: the guide's
+    // section on that one may say it.
+    const withoutPointer = (text: string) =>
+      text
+        .replace(/Replaces [^.]*\./g, "")
+        .replace(/## An object as a step's output[\s\S]*?(?=\n## )/, "");
     const found: string[] = [];
     for (const [where, text] of texts) {
       for (const needle of needles) {

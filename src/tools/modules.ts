@@ -161,4 +161,31 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
         `/api/v1/modules/${seg(id)}/settings`, { changes }, { level: "workspace" },
       ))),
   );
+
+  server.tool(
+    "request_module_enable",
+    "Ask for a module to be switched ON in this workspace — and only on: a " +
+      "module is never switched off, deleted or reconfigured through this tool. " +
+      "Use it when a workflow needs a module that is off (e.g. the Reader " +
+      "module for `document_reading`; list_modules shows `enabled`). Sends " +
+      "`PUT /api/v1/modules/{id}/enabled` with `{ enabled: true }`." +
+      "\n\nWHAT HAPPENS depends on what comes back — read it. A text that starts " +
+      "NOT DONE YET (`pending_approval`, the normal case): nothing is switched " +
+      "yet; a PERSON " +
+      "decides in Axonity (Approvals → Admin requests) — for a PLATFORM module " +
+      "such as Reader that person must be a platform administrator, for a " +
+      "workspace plug-in the workspace administrator. Poll get_action_approval " +
+      "and never repeat the call (the same request returns the same approval); " +
+      "tell your human plainly that they have to decide it. `status: approved`: the " +
+      "environment allows its tokens to do this themselves " +
+      "(`token_self_publish`, off by default and never on in a protected " +
+      "environment), so the module is already on — check it with list_modules. " +
+      "For a platform module that also needs the token's owner to be a " +
+      "platform administrator; otherwise it stays pending." +
+      "\n\nNeeds a personal token with the `Run actions` choice whose owner is " +
+      "a workspace administrator.",
+    { id },
+    async ({ id }) => guard(async () =>
+      jsonResult(await client.put(`/api/v1/modules/${seg(id)}/enabled`, { enabled: true }))),
+  );
 }

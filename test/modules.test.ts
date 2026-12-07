@@ -65,8 +65,8 @@ function registered(response: unknown = {}) {
 const body = (r: Result) => JSON.parse(r.content[0].text);
 
 describe("generic module discovery and workspace settings", () => {
-  it("registers exactly four generic module tools and no per-module or personal tools", () => {
-    expect([...registered().tools.keys()].filter((n) => /module/.test(n)).sort()).toEqual([...NAMES].sort());
+  it("registers exactly five generic module tools and no per-module or personal tools", () => {
+    expect([...registered().tools.keys()].filter((n) => /module/.test(n)).sort()).toEqual([...NAMES, "request_module_enable"].sort());
   });
 
   it("forwards both paging arguments and preserves every Page field", async () => {
