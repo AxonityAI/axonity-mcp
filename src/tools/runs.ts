@@ -732,11 +732,34 @@ export function registerRunTools(
     "Read a run's chronological tool-call trace — each entry has the step, the " +
       "tool, its arguments, its output, and any error. This is what you read to " +
       "work out WHY a run behaved as it did. " +
+      "\n\nThe full trace can be very large (hundreds of thousands of " +
+      "characters on a run whose steps move much data). To learn only WHICH " +
+      "tools and skills each agent called, pass view `toolCalls`: per agent " +
+      "invocation its calls — name, skill (when the call loaded one), start, " +
+      "duration in seconds, status `ok` or `error` — and no arguments or " +
+      "outputs. A status of null means unknown: the run is older than the " +
+      "status. In that view `entries` and `timeline` are empty because they " +
+      "were not read. " +
       "\n\nNot for a CONVERSATION: a chat's tool calls live in its transcript " +
       "(read_run_invocation_messages), and this trace is typically empty for one.",
-    { runId: pathId.describe("The run's id.") },
-    async ({ runId }) =>
-      guard(async () => jsonResult(await client.get(`/api/v1/runs/${seg(runId)}/trace`))),
+    {
+      runId: pathId.describe("The run's id."),
+      view: z
+        .enum(["full", "toolCalls"])
+        .optional()
+        .describe(
+          "`full` (default) is the whole trace. `toolCalls` is per agent " +
+            "invocation only its tool and skill calls, without arguments or outputs.",
+        ),
+    },
+    async ({ runId, view }) =>
+      guard(async () =>
+        jsonResult(
+          view
+            ? await client.get(`/api/v1/runs/${seg(runId)}/trace`, { view })
+            : await client.get(`/api/v1/runs/${seg(runId)}/trace`),
+        ),
+      ),
   );
 
   server.tool(
