@@ -22,6 +22,39 @@ def without_prose(node):
     return node
 
 
+# A file field is a file field. FastAPI/pydantic spell the same multipart upload
+# differently per release: `contentMediaType: application/octet-stream` (older),
+# `format: binary` (newer, 0.165), or both. Flow hashes whatever the running
+# image emits, and Flow has no lock file, so the spelling moves with the image
+# without the contract moving. The hash cannot be normalised from this side, so
+# every spelling is hashed and the connector accepts all of them (release 1.6.1
+# hid upload_run_input_file for exactly this).
+FILE_SPELLINGS = {
+    "media": {"contentMediaType": "application/octet-stream"},
+    "format": {"format": "binary"},
+    "both": {"contentMediaType": "application/octet-stream", "format": "binary"},
+}
+
+
+def is_file_field(node):
+    return (isinstance(node, dict) and node.get("type") == "string"
+            and (node.get("format") == "binary"
+                 or node.get("contentMediaType") == "application/octet-stream"))
+
+
+def respell_files(node, spelling):
+    if isinstance(node, dict):
+        out = {k: respell_files(v, spelling) for k, v in node.items()}
+        if is_file_field(node):
+            out.pop("format", None)
+            out.pop("contentMediaType", None)
+            out.update(FILE_SPELLINGS[spelling])
+        return out
+    if isinstance(node, list):
+        return [respell_files(v, spelling) for v in node]
+    return node
+
+
 def refs(node):
     if isinstance(node, dict):
         ref = node.get("$ref")
@@ -34,7 +67,7 @@ def refs(node):
             yield from refs(value)
 
 
-def shapes_of(spec):
+def shapes_of(spec, spelling=None):
     components = (spec.get("components") or {}).get("schemas") or {}
     shapes = {}
     for path, operations in spec["paths"].items():
@@ -59,15 +92,31 @@ def shapes_of(spec):
                 reached[name] = components[name]
                 pending.extend(refs(components[name]))
             form["components"] = reached
+            if spelling:
+                form = respell_files(form, spelling)
             canonical = json.dumps(without_prose(form), sort_keys=True, separators=(",", ":"), default=str)
             shapes[f"{method.upper()} {path}"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
     return dict(sorted(shapes.items()))
 
 
+def variants_of(spec, primary):
+    """Extra accepted hashes per route: the other spellings of its file fields."""
+    found = {}
+    for spelling in FILE_SPELLINGS:
+        for route, digest in shapes_of(spec, spelling).items():
+            if digest != primary[route] and digest not in found.get(route, []):
+                found.setdefault(route, []).append(digest)
+    return {route: sorted(found[route]) for route in sorted(found)}
+
+
 if __name__ == "__main__":
-    shapes = shapes_of(json.loads((ROOT / "test/fixtures/openapi.snapshot.json").read_text()))
+    spec = json.loads((ROOT / "test/fixtures/openapi.snapshot.json").read_text())
+    shapes = shapes_of(spec)
     output = "// Generated from the pinned OpenAPI snapshot by scripts/generate-route-shapes.py.\n"
     output += "export const ROUTE_SHAPES: Readonly<Record<string, string>> = " + json.dumps(shapes, indent=2) + ";\n"
+    output += ("// Other accepted spellings of the same form (file fields): see FILE_SPELLINGS in the generator.\n"
+               "export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = "
+               + json.dumps(variants_of(spec, shapes), indent=2) + ";\n")
     if "--stdout" in sys.argv:
         print(output, end="")
     else:

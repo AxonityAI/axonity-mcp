@@ -159,6 +159,23 @@ export function diffOperations(pinned, fresh) {
   return { added, removed, changed };
 }
 
+/**
+ * A file field is a file field: FastAPI/pydantic spell a multipart upload as
+ * `contentMediaType`, `format: binary` or both depending on their release, and
+ * Flow has no lock file. That spelling says nothing about the contract, so it
+ * is brought to one form before two schemas are compared.
+ */
+export function normalizeFileFields(node) {
+  if (Array.isArray(node)) return node.map(normalizeFileFields);
+  if (!node || typeof node !== "object") return node;
+  const out = Object.fromEntries(Object.entries(node).map(([k, v]) => [k, normalizeFileFields(v)]));
+  if (node.type === "string" && (node.format === "binary" || node.contentMediaType === "application/octet-stream")) {
+    delete out.format;
+    out.contentMediaType = "application/octet-stream";
+  }
+  return out;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const freshPath = args.flow ? dumpFrom(args.flow) : args.fresh;
@@ -170,7 +187,7 @@ function main() {
   // confined to a component schema (a renamed field, a widened enum) shows up
   // here with an empty operation diff, and is still drift worth refreshing for.
   const identical =
-    JSON.stringify(pinned) === JSON.stringify(fresh);
+    JSON.stringify(normalizeFileFields(pinned)) === JSON.stringify(normalizeFileFields(fresh));
 
   if (identical) {
     console.log(

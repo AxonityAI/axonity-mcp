@@ -528,7 +528,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/app-surface/module-operations/measures.query": "01711e39599f",
   "POST /api/v1/app-surface/runs/{run_id}/steps/{step_id}/answer": "501fd930937d",
   "POST /api/v1/app-surface/tables/{table}/rows": "5fdf640941eb",
-  "POST /api/v1/app-surface/workflows/{workflow}/files": "e80f70b77ce2",
+  "POST /api/v1/app-surface/workflows/{workflow}/files": "84b117655d52",
   "POST /api/v1/app-surface/workflows/{workflow}/runs": "b50281ed550c",
   "POST /api/v1/applications": "38f3d94cd317",
   "POST /api/v1/applications/{application_id}/discard-draft": "e1c4f1525388",
@@ -591,7 +591,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/config/secrets": "632c1883785b",
   "POST /api/v1/config/secrets/preflight": "b399fed0297b",
   "POST /api/v1/config/values/commit": "7fe437bb21ca",
-  "POST /api/v1/conversation-attachments": "0c532ad5472f",
+  "POST /api/v1/conversation-attachments": "1d5f431d3edc",
   "POST /api/v1/conversations": "a67e347a8d86",
   "POST /api/v1/cron-schedules/reconcile": "a44af94da390",
   "POST /api/v1/cron-schedules/{schedule_id}/run-now": "c53b031a92ad",
@@ -796,7 +796,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore": "84e941f878b6",
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore-deleted": "36f9e2e4713d",
   "POST /api/v1/roles": "16ee89cb3b67",
-  "POST /api/v1/run-input-files": "bfab05901aea",
+  "POST /api/v1/run-input-files": "fd1e26649d18",
   "POST /api/v1/run-input-files/uploads": "9632b53c703b",
   "POST /api/v1/runs/bulk/archive": "041ac9d6dd55",
   "POST /api/v1/runs/bulk/delete": "041ac9d6dd55",
@@ -967,4 +967,19 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/tools/{tool_id}/toolbox": "28b47b81f745",
   "PUT /api/v1/users/{user_id}/roles": "880f6e03570e",
   "PUT /api/v1/workflows/{workflow_id}": "ccaff97e7eea"
+};
+// Other accepted spellings of the same form (file fields): see FILE_SPELLINGS in the generator.
+export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  "POST /api/v1/app-surface/workflows/{workflow}/files": [
+    "52174cb27703",
+    "e80f70b77ce2"
+  ],
+  "POST /api/v1/conversation-attachments": [
+    "0c532ad5472f",
+    "9e21b7e5205a"
+  ],
+  "POST /api/v1/run-input-files": [
+    "46606ce657b5",
+    "bfab05901aea"
+  ]
 };

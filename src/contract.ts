@@ -20,7 +20,7 @@
  */
 
 import type { AxonityClient } from "./client.js";
-import { ROUTE_SHAPES } from "./generated/routeShapes.js";
+import { ROUTE_SHAPES, ROUTE_SHAPE_VARIANTS } from "./generated/routeShapes.js";
 import { CONNECTOR_VERSION } from "./version.js";
 import { AxonityApiError, ROUTES_ADDED_IN, SKEW_EITHER_WAY } from "./errors.js";
 // A cycle (routeClasses reads PROBE_ARGS from here), safe because each side
@@ -448,7 +448,9 @@ export async function followBackendContract(
         incomplete = true;
         continue;
       }
-      if (shapes[remote] !== ROUTE_SHAPES[expected]) {
+      // The same form may be spelled differently by another FastAPI release
+      // (file fields: format binary / contentMediaType); every spelling counts.
+      if (shapes[remote] !== ROUTE_SHAPES[expected] && !ROUTE_SHAPE_VARIANTS[expected]?.includes(shapes[remote] as string)) {
         missing.push(remote);
         changed.add(remote);
       }
