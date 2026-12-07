@@ -640,10 +640,12 @@ machine). One upload serves one run, and only a start by hand
 24 hours is deleted; a file a run took is kept as long as that run exists.
 
 **A PDF, or a file too big for base64.** Base64 passes through the model's own
-output and fails in practice on a PDF of 20 KB, so a PDF always takes the other
+output and does not hold up for a PDF, so a PDF always takes the other
 route: `request_run_input_upload` (`filename`, `contentType`, `sizeBytes`,
-`sha256`) answers the complete upload URL (this connector's own API address plus
-a signed, single-use path, valid 15 minutes) and the headers; the agent PUTs the
+`sha256`) answers the complete upload URL, exactly as the platform gives it
+(its public address plus a signed, single-use path, valid 15 minutes; this
+connector builds none, because on the hosted connector its own API address is
+loopback) and the headers; the agent PUTs the
 raw bytes there itself (it needs a shell or an HTTP tool), and
 `confirm_run_input_upload` (`uploadId`) answers the same reference as
 `upload_run_input_file`. The connector never carries the bytes.

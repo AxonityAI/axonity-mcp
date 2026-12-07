@@ -19,79 +19,39 @@ import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
 
 /**
- * One finding about where a persona's sentences belong, as Flow's agent write
- * answers it (`placementWarnings` on create and update). Forwarded as it is.
+ * What a request's answer says, per kind of request. Said in each tool's
+ * description, because the three ways to ask do not behave the same.
+ *
+ * `request_publish_<kind>` and `request_publish_bulk`: Flow REFUSES an entity
+ * with blockers (422 `publish_not_ready`, one entry per entity with its
+ * blockers) and records nothing; a persona's blocking findings are among them.
+ * `request_publish_release`: Flow refuses a release with blockers the same way,
+ * and what is in the same release counts as solved. The connector keeps no
+ * state between calls: what it shows on a refusal is what Flow answered.
  */
-export interface PlacementWarning {
-  code?: string;
-  blocksPublish?: boolean;
-  message?: string;
-  homes?: string[];
-  excerpt?: string | null;
-  line?: number | null;
-}
-
-/**
- * One sentence for every `request_publish_*` description: a request is asked,
- * not done, unless the environment lets this token's owner decide it (item 393
- * i, `token_self_publish`: off by default, never in a protected environment).
- */
-export const READ_THE_STATUS =
+const STATUS =
   "READ THE ANSWER'S `status`: `pending` means a person has still to approve it " +
   "in Axonity; `approved` means it was approved and published at once, in the " +
   "name of your token's owner, because this environment lets its tokens do " +
   "that (`token_self_publish`; never in a protected environment) — say so to " +
-  "your human. A request whose entity has blockers is REFUSED with them " +
-  "(422 `publish_not_ready`) and nothing is recorded.";
+  "your human.";
+const REFUSED =
+  " A request with blockers is REFUSED with them (422 `publish_not_ready`, " +
+  "per entity, with each blocker's code and message) and nothing is recorded: " +
+  "fix what they name and ask again.";
 
-/**
- * What the last write of each agent said about its persona.
- *
- * Flow checks a persona when it is WRITTEN and says so in the answer; there is
- * no route that re-reads the verdict of a stored agent. So the connector keeps
- * the last answer it saw per agent, per client (one session), and the gate
- * below refuses a publication request while that answer still has a finding:
- * the same rule as for a workflow with warnings, and no second copy of Flow's
- * placement rules here. A later write that comes back clean clears it. An
- * agent this session never wrote is not gated here — Flow's own readiness
- * still stops its blocking findings.
- */
-const lastPersonaWarnings = new WeakMap<AxonityClient, Map<string, PlacementWarning[]>>();
-
-/** Remember what a create/update of `agentId` said; a write that did not set the persona says nothing. */
-export function rememberPlacementWarnings(
-  client: AxonityClient,
-  agentId: unknown,
-  answer: unknown,
-): void {
-  if (typeof agentId !== "string") return;
-  const warnings = (answer as { placementWarnings?: unknown } | null)?.placementWarnings;
-  if (!Array.isArray(warnings)) return; // this write did not set the persona
-  let byAgent = lastPersonaWarnings.get(client);
-  if (!byAgent) lastPersonaWarnings.set(client, (byAgent = new Map()));
-  if (warnings.length === 0) byAgent.delete(agentId);
-  else byAgent.set(agentId, warnings as PlacementWarning[]);
-}
-
-/** Refuse to put an agent in the approval queue while its persona's last write still had findings. */
-export function refuseWhileAgentPersonaWarns(client: AxonityClient, agentId: string): void {
-  const warnings = lastPersonaWarnings.get(client)?.get(agentId);
-  if (!warnings?.length) return;
-  const lines = warnings.map(
-    (w) =>
-      `- ${w.code ?? "persona_placement"}${w.blocksPublish ? " (blocks publication)" : ""}: ` +
-      `${w.message ?? ""}${w.homes?.length ? ` [belongs in: ${w.homes.join(", ")}]` : ""}`,
-  );
-  throw new Error(
-    `Agent ${agentId} still has ${warnings.length} placement finding(s) on its ` +
-      "persona, so it is not put in the approval queue. A persona is only who " +
-      "the agent is: move each rule to a policy, reference material to a " +
-      "reference doc, and working instructions to a step's activities (link " +
-      "them with attach_policy_to_agent, attach_reference_to_agent, " +
-      "attach_skill_to_agent), then update the persona and request again.\n" +
-      lines.join("\n"),
-  );
-}
+/** `request_publish_<kind>`. */
+export const READ_THE_STATUS = STATUS + REFUSED;
+/** `request_publish_bulk`: what is in the same bulk counts as solved. */
+export const READ_THE_STATUS_BULK =
+  STATUS + REFUSED + " In a bulk, a blocker that only says a dependency is " +
+  "unpublished counts as solved when that dependency is in the same bulk; any " +
+  "other blocker refuses the whole bulk.";
+/** `request_publish_release`: the same rule, for the members of one release. */
+export const READ_THE_STATUS_RELEASE =
+  STATUS + REFUSED + " In a release, a blocker that only says a member is " +
+  "unpublished counts as solved when that member is in the same release (the " +
+  "release publishes its members together, in dependency order).";
 
 interface ValidationIssue {
   code?: string;

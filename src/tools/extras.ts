@@ -17,7 +17,6 @@ import { defineTool } from "./aliases.js";
 import { detachResult, guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
 import { PERSONA_RULE, PLACEMENT_WARNINGS_NOTE } from "./personaRule.js";
-import { rememberPlacementWarnings } from "./warningGate.js";
 
 /**
  * The persona is the agent's `persona` field (axonity-flow#2176): the
@@ -89,11 +88,9 @@ export function registerPersonaTools(
     },
     async ({ agentId, expectedVersion, persona }) =>
       guard(async () =>
-        {
-          const answer = await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona });
-          rememberPlacementWarnings(client, agentId, answer);
-          return jsonResult(answer);
-        },
+        jsonResult(
+          await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona }),
+        ),
       ),
   );
 }

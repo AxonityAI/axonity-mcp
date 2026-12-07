@@ -143,7 +143,9 @@ has run cleanly once, at its current version.
   \`request_publish_bulk\` resolves a \`…_unpublished\` blocker (a new agent, tool
   or schema the workflow uses) when that dependency is itself in the bulk. Put
   the workflow and what it needs in ONE bulk, or use \`request_publish_release\`
-  for a workflow and its whole closure. One refused entry fails the whole bulk.
+  for a workflow and its whole closure: a release is refused with its blockers
+  the same way, and what is in the same release counts as solved. One refused
+  entry fails the whole bulk.
 - **Self-publishing (\`token_self_publish\`) is an environment setting, off by
   default, set by an administrator in the browser.** When it is on, a request
   from a personal or OAuth token is approved at once, in the name of the token's
@@ -155,8 +157,11 @@ has run cleanly once, at its current version.
 - A module that is off is asked for with \`request_module_enable\`: a person
   (for a platform module such as Reader, a platform administrator) approves it,
   unless the environment lets its tokens do that themselves.
-- A persona with placement findings is not queued (see the persona rule under
-  agent): fix \`placementWarnings\`, then ask.
+- A persona's BLOCKING findings (\`blocksPublish: true\` in
+  \`placementWarnings\`) are blockers like any other: the request is refused
+  with them. Fix the persona (see the persona rule under agent), then ask. The
+  connector keeps nothing between calls; what it shows is what the platform
+  answered.
 
 ## Optimistic locking (always read-then-write)
 - Before \`update_*\`, call \`read_*\` and use the \`version\` you get as
@@ -478,8 +483,8 @@ made any time before you attach them.
   \`{ code, blocksPublish, message, homes, excerpt, line }\` saying what belongs
   elsewhere and where (\`homes\`: policy, reference_doc or step_instructions).
   Read it on every such write; an empty list is clean. A finding with
-  \`blocksPublish: true\` stops the agent's publication, and the connector does
-  not queue an agent whose last write still has a finding.
+  \`blocksPublish: true\` stops the agent's publication: the request is refused
+  with that finding as a blocker.
 - Keep it to who the agent is (see the persona rule under agent). Before you
   write one ask: would this sentence still be true if the agent were invoked
   for a different step or task? If not, it is not persona material.
@@ -640,8 +645,10 @@ from every row in \`units\`, the \`key\` field.
 Writing a NEW validator: take the standard call and leave \`inputs\` out.
 
 ## Giving an agent a PDF
-A run reads a document only through a chain; every link is needed, and
-\`validate_workflow\` warns (\`file_input_is_not_digitized\`) when one is missing.
+A run reads a document only through a chain; every link is needed.
+\`validate_workflow\` warns (\`file_input_is_not_digitized\`) when no step
+digitizes the file or the Reader is off; it does not check the other links, so
+check those yourself.
 1. The module Reader is ON in this workspace (\`list_modules\`: \`enabled\`). If it
    is off, ask for it with \`request_module_enable\` and wait for a person.
 2. The agent holds \`document_reading\` in \`systemToolIds\` (\`list_system_tools\`
@@ -649,11 +656,16 @@ A run reads a document only through a chain; every link is needed, and
 3. The workflow takes the file as an INPUT:
    \`{ "type": "list", "itemType": "file" }\` (one file: \`type: "file"\`), set
    with \`set_workflow_inputs\`.
-4. A Digitize step turns the file into text the agent can read, with
-   \`inputMapping\` \`{"files":{"source":"predecessor","stepId":"workflow","outputId":"<the input's id>"}}\`.
+4. A Digitize step turns the file into text the agent can read. It is a step
+   of type \`automation\` whose \`config.plan[]\` holds one plan step that runs
+   the tool "Digitize documents" (\`list_tools\` gives its \`toolId\`; the
+   validator recognises it by "digitize" in the tool's name). The binding sits
+   on THAT plan step, as \`inputMapping\`
+   \`{"files":{"source":"predecessor","stepId":"workflow","outputId":"<the input's id>"}}\`.
 5. The upload goes through \`request_run_input_upload\` → you PUT the bytes →
-   \`confirm_run_input_upload\`. Never base64 for a PDF: it fails already at
-   about 20 KB. \`upload_run_input_file\` is for a small text or data file.
+   \`confirm_run_input_upload\`. Never base64 for a PDF: it passes through your
+   own output and does not hold up. \`upload_run_input_file\` is for a small text
+   or data file.
 6. \`start_workflow_run\` with the reference in \`triggerInput\` under the
    input's name: \`{ "<input>": [ref] }\`, the reference exactly as
    \`confirm_run_input_upload\` returned it.

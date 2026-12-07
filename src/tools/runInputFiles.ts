@@ -173,8 +173,8 @@ const descriptionWith = (howToGive: string): string =>
   "\n\nA PDF, AND ANY FILE TOO BIG TO WRITE OUT AS BASE64, GOES THE OTHER " +
   "WAY: request_run_input_upload, then you PUT the bytes to the URL it gives, " +
   "then confirm_run_input_upload returns this same reference. Base64 passes " +
-  "through your own output, and in practice it already fails on a PDF of " +
-  "20 KB; use this tool for a small text or data file only.";
+  "through your own output and does not hold up for a PDF; use this tool " +
+  "for a small text or data file only.";
 
 /** How a local connector takes the file: `path` on this machine, or base64. */
 const LOCAL_HOW_TO_GIVE =
@@ -221,17 +221,30 @@ function secondsUntil(expiresAt: unknown): number | undefined {
   return Number.isNaN(at) ? undefined : Math.max(0, Math.round((at - Date.now()) / 1000));
 }
 
+/** A URL an agent elsewhere cannot reach: this machine's own address. */
+function isLoopback(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    return (
+      host === "localhost" || host.endsWith(".localhost") || host === "::1" ||
+      host === "0.0.0.0" || /^127\./.test(host)
+    );
+  } catch {
+    return true; // not a URL at all: nothing an agent can PUT to
+  }
+}
+
 const REQUEST_UPLOAD_DESCRIPTION =
   "Ask for a signed, single-use URL to PUT a file's bytes to — the way in for " +
   "a PDF and for any file too big to write out as base64 (upload_run_input_file " +
-  "base64 fails in practice on a PDF of 20 KB). Nothing is stored by this call. " +
+  "base64 does not hold up for a PDF). Nothing is stored by this call. " +
   "You must know the bytes before you ask: give the file's `filename`, " +
   "`contentType`, `sizeBytes` and `sha256` (hex SHA-256 of the bytes, 64 " +
   "characters). The URL is bound to exactly those bytes: another size, " +
   "another type or another hash is refused." +
   "\n\nTHE ANSWER is `{ uploadId, uploadUrl, method: \"PUT\", headers, " +
   "expiresAt, validForSeconds, howTo }`. `uploadUrl` is the COMPLETE address " +
-  "(this connector's own API address plus the signed path); the signed token " +
+  "as the platform gave it (its public address plus the signed path); the signed token " +
   "in it is the credential, so keep it to yourself and send no Authorization " +
   "header with the PUT. Do the PUT yourself, with exactly the `headers` given " +
   "(Content-Type, and Content-Length = `sizeBytes`) and the raw bytes as the " +
@@ -402,15 +415,35 @@ export function registerRunInputFileTools(
           sha256: sha256.toLowerCase(),
         })) as {
           uploadId: string;
-          uploadPath: string;
+          uploadUrl?: unknown;
           expiresAt: string;
           headers: Record<string, string>;
           method?: string;
         };
+        // The platform says where its own public address is; this connector
+        // only knows the address it reaches the API on, which on the hosted
+        // connector is loopback. So the URL is the platform's, as given, and
+        // none is ever built here.
+        const uploadUrl = intent.uploadUrl;
+        if (typeof uploadUrl !== "string" || uploadUrl === "") {
+          throw new Error(
+            "This backend did not give an upload URL (`uploadUrl`): it is an " +
+              "older version than this tool needs. Tell your human the " +
+              "environment has to be updated. No address is guessed, because " +
+              "this connector does not know the public one.",
+          );
+        }
+        if (isLoopback(uploadUrl)) {
+          throw new Error(
+            `The platform gave an upload URL on a loopback address (${uploadUrl}) ` +
+              "that you cannot reach. Tell your human the environment's public " +
+              "address (`app_base_url`) is not set right.",
+          );
+        }
         const validForSeconds = secondsUntil(intent.expiresAt);
         return jsonResult({
           uploadId: intent.uploadId,
-          uploadUrl: client.appUrl(intent.uploadPath),
+          uploadUrl,
           method: intent.method ?? "PUT",
           headers: intent.headers,
           expiresAt: intent.expiresAt,

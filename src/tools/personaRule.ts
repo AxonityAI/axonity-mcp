@@ -24,7 +24,6 @@ export const PLACEMENT_WARNINGS_NOTE =
   "list of `{ code, blocksPublish, message, homes, excerpt, line }` saying " +
   "what in the persona belongs elsewhere and where (`homes`). The write has " +
   "succeeded, but a finding with `blocksPublish: true` stops the agent's " +
-  "publication, and request_publish_agent / request_publish_bulk are not " +
-  "sent while this session's last write of the agent still has a finding. " +
-  "Move the content, update the persona, and read the answer again: an empty " +
-  "list is clean.";
+  "publication: request_publish_agent / request_publish_bulk are refused " +
+  "with it as a blocker. Move the content, update the persona, and read the " +
+  "answer again: an empty list is clean.";

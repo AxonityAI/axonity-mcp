@@ -55,7 +55,7 @@ const json = (r: Result) => JSON.parse(r.content[0].text);
 const SHA = "ab".repeat(32);
 const INTENT = {
   uploadId: "7f0c2a1e-0000-4000-8000-000000000001",
-  uploadPath: "/api/v1/run-input-files/uploads/signed.token",
+  uploadUrl: "https://flow.example.com/api/v1/run-input-files/uploads/signed.token",
   expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
   headers: { "Content-Type": "application/pdf", "Content-Length": "20480" },
   method: "PUT",
@@ -69,7 +69,7 @@ const REF = {
 };
 
 describe("request_run_input_upload / confirm_run_input_upload (393 f)", () => {
-  it("asks with the four things the backend requires, and builds the complete URL itself", async () => {
+  it("asks with the four things the backend requires, and hands on the platform's URL as given", async () => {
     const { client, call } = setup({ post: INTENT });
     const answer = json(
       await call("request_run_input_upload", {
@@ -85,7 +85,7 @@ describe("request_run_input_upload / confirm_run_input_upload (393 f)", () => {
       sizeBytes: 20480,
       sha256: SHA,
     });
-    expect(answer.uploadUrl).toBe("https://flow.test/api/v1/run-input-files/uploads/signed.token");
+    expect(answer.uploadUrl).toBe(INTENT.uploadUrl);
     expect(answer.uploadId).toBe(INTENT.uploadId);
     expect(answer.method).toBe("PUT");
     expect(answer.headers).toEqual(INTENT.headers);
@@ -147,7 +147,6 @@ describe("request_run_input_upload / confirm_run_input_upload (393 f)", () => {
     expect(d).toContain("request_run_input_upload");
     expect(d).toContain("confirm_run_input_upload");
     expect(d).toMatch(/PDF/);
-    expect(d).toMatch(/20 KB/);
   });
 });
 
@@ -222,53 +221,46 @@ describe("the persona's placementWarnings (393 d)", () => {
     }
   });
 
-  it("request_publish_agent is refused while the last write of that agent still has a finding", async () => {
-    const { call, client } = setup({ post: { id: "agent-1", version: 1, placementWarnings: [warning] } });
-    await call("create_agent", { fields: { name: "A", persona: "1. do this" } });
-    client.post.mockClear();
-    const refused = await call("request_publish_agent", { id: "agent-1" });
-    expect(refused.isError).toBe(true);
-    expect(refused.content[0]!.text).toContain("persona_has_lists");
-    expect(refused.content[0]!.text).toContain("step_instructions");
-    expect(client.post).not.toHaveBeenCalled();
-  });
-
-  it("a bulk with that agent is refused too, and the others are not sent", async () => {
+  it("the connector keeps nothing: a finding on a write does not stop a later request, Flow decides", async () => {
     const { call, client } = setup({ post: { id: "agent-1", version: 1, placementWarnings: [blocking] } });
     await call("create_agent", { fields: { name: "A", persona: "long" } });
     client.post.mockClear();
-    const refused = await call("request_publish_bulk", {
-      requests: [
-        { entityType: "tool", entityId: "t-1" },
-        { entityType: "agent", entityId: "agent-1" },
-      ],
-    });
-    expect(refused.isError).toBe(true);
-    expect(refused.content[0]!.text).toContain("persona_too_long");
-    expect(client.post).not.toHaveBeenCalled();
-  });
-
-  it("a clean rewrite lifts the refusal, and an agent that was never written here is not gated", async () => {
-    const { call, client } = setup({ post: { id: "agent-1", version: 1, placementWarnings: [warning] } });
-    await call("create_agent", { fields: { name: "A", persona: "1. do this" } });
-    client.put.mockResolvedValueOnce({ id: "agent-1", version: 2, placementWarnings: [] });
-    await call("update_agent", { id: "agent-1", expectedVersion: 1, fields: { persona: "I am a reader." } });
-    client.post.mockClear();
     client.post.mockResolvedValue({ status: "pending" });
-    const ok = await call("request_publish_agent", { id: "agent-1" });
-    expect(ok.isError).toBeUndefined();
+    const asked = await call("request_publish_agent", { id: "agent-1" });
+    expect(asked.isError).toBeUndefined();
     expect(client.post).toHaveBeenCalledWith("/api/v1/publish-approvals", { entityType: "agent", entityId: "agent-1" });
-    const other = await call("request_publish_agent", { id: "agent-9" });
-    expect(other.isError).toBeUndefined();
+    client.post.mockClear();
+    await call("request_publish_bulk", { requests: [{ entityType: "agent", entityId: "agent-1" }] });
+    expect(client.post).toHaveBeenCalledWith("/api/v1/publish-approvals/bulk", {
+      requests: [{ entityType: "agent", entityId: "agent-1" }],
+    });
   });
 
-  it("a write that did not set the persona leaves an earlier finding standing", async () => {
-    const { call, client } = setup({ post: { id: "agent-1", version: 1, placementWarnings: [warning] } });
-    await call("create_agent", { fields: { name: "A", persona: "1. do this" } });
-    client.put.mockResolvedValueOnce({ id: "agent-1", version: 2 });
-    await call("update_agent", { id: "agent-1", expectedVersion: 1, fields: { description: "d" } });
+  it("a refusal shows the blockers Flow returned", async () => {
+    const { call, client } = setup();
+    const { AxonityApiError } = await import("../src/errors.js");
+    client.post.mockRejectedValue(
+      new AxonityApiError("publish_not_ready: agent persona_too_long: too long", 422),
+    );
     const refused = await call("request_publish_agent", { id: "agent-1" });
     expect(refused.isError).toBe(true);
+    expect(refused.content[0]!.text).toContain("persona_too_long");
+  });
+
+  it("the three ways to ask say what Flow does, each in its own words", () => {
+    const { tools } = setup();
+    const single = tools.get("request_publish_agent")!.description;
+    const bulk = tools.get("request_publish_bulk")!.description;
+    const release = tools.get("request_publish_release")!.description;
+    for (const d of [single, bulk, release]) {
+      expect(d).toMatch(/REFUSED/);
+      expect(d).toContain("publish_not_ready");
+      expect(d).toContain("status");
+    }
+    expect(single).not.toMatch(/same bulk|same release/);
+    expect(bulk).toMatch(/counts as solved when that dependency is in the same bulk/);
+    expect(release).toMatch(/counts as solved when that member is in the same release/);
+    expect(release).not.toMatch(/RECORDED/);
   });
 
   it("the authoring contract and the workflow spec carry the persona rule", () => {
