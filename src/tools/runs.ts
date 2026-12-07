@@ -737,7 +737,8 @@ export function registerRunTools(
       "tools and skills each agent called, pass view `toolCalls`: per agent " +
       "invocation its calls — name, skill (when the call loaded one), start, " +
       "duration in seconds, status `ok` or `error` — and no arguments or " +
-      "outputs. A status of null means unknown: the run is older than the " +
+      "outputs. A skill call with status `error` did not load that skill. " +
+      "A status of null means unknown: the run is older than the " +
       "status. In that view `entries` and `timeline` are empty because they " +
       "were not read. " +
       "\n\nNot for a CONVERSATION: a chat's tool calls live in its transcript " +
