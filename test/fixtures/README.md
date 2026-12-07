@@ -872,3 +872,12 @@ Then run `npm test` here. If the conformance test now fails, the backend
 contract moved — reconcile the MCP tools / conventions enums with the new
 schema before shipping. See `docs/MCP-AUTHORING-CONTRACT.md` in axonity-flow for
 the full contract rationale (story #722, Option 1).
+
+- **Contract refresh to Flow `4e81ea3b9` (PR #2953, R10 error policy per start), 2026-12-07.**
+  Regenerated from a clean checkout of Flow `origin/main` with its own
+  `scripts/dump_openapi.py` and `deploy_contract_service.compute_contract(app)`
+  (`ENVIRONMENT=development`): `openapi.snapshot.json` (969 operations),
+  `backend-contract.snapshot.json` (985 mounted routes, contract hash
+  `b5e6b4059d1b`) and `routeShapes.ts`. `tokenRouteClasses.ts` and
+  `listFilters.ts` came out unchanged. `npm run check:contract` against that
+  checkout reports no drift; `backendContractCompatibility.test.ts` hides 0 tools.
