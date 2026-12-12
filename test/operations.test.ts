@@ -177,6 +177,14 @@ describe("run observability", () => {
     expect(client.get).toHaveBeenNthCalledWith(3, "/api/v1/runs/r-1/cost");
   });
 
+  it("asks the trace for its tool-calls view when told to (#2996)", async () => {
+    const { handlers, client } = setup(registerRunTools);
+    await handlers.get("read_run_trace")!({ runId: "r-1", view: "toolCalls" });
+    expect(client.get).toHaveBeenCalledWith("/api/v1/runs/r-1/trace", {
+      view: "toolCalls",
+    });
+  });
+
   it("archives and unarchives", async () => {
     const { handlers, client } = setup(registerRunTools);
     await handlers.get("archive_run")!({ runId: "r-1" });
