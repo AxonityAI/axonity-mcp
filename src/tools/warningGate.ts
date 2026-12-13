@@ -84,6 +84,16 @@ function isReleaseMemberAgentWarning(issue: ValidationIssue, document: WorkflowD
   });
 }
 
+/**
+ * Warnings Flow raises on purpose without ever making them a publish blocker.
+ * `catalog_knowledge_unpublished_tenant_wide`: a draft of tenant-wide knowledge
+ * is not this workflow's to publish, and a run only reads published knowledge,
+ * so the draft cannot change what the published workflow does (flow#3268,
+ * backend/src/domain/publish_blocker.py). Refusing on it would let any test
+ * document hung on the whole workspace stop every workflow from being asked.
+ */
+const NEVER_BLOCKING_WARNINGS = new Set(["catalog_knowledge_unpublished_tenant_wide"]);
+
 export async function refuseWhileWorkflowWarns(
   client: AxonityClient,
   workflowId: string,
@@ -92,7 +102,9 @@ export async function refuseWhileWorkflowWarns(
   const verdict = (await client.post(`/api/v1/workflows/${seg(workflowId)}/validate`)) as {
     issues?: ValidationIssue[];
   } | null;
-  const warnings = (verdict?.issues ?? []).filter((i) => i?.severity === "warning");
+  const warnings = (verdict?.issues ?? []).filter(
+    (i) => i?.severity === "warning" && !NEVER_BLOCKING_WARNINGS.has(i.code ?? ""),
+  );
   if (warnings.length === 0) return;
 
   if (!options.release) throwForWarnings(workflowId, warnings);
