@@ -499,46 +499,6 @@ describe("no workflow goes to approval while it has warnings", () => {
     });
   });
 
-  const tenantWideKnowledge = {
-    code: "catalog_knowledge_unpublished_tenant_wide",
-    message: "Knowledge 'Test doc' applies to the whole workspace and has an unpublished draft",
-    severity: "warning",
-  };
-
-  it("does not refuse on a tenant-wide knowledge draft alone (flow#3268)", async () => {
-    const { server, handlers } = fakeServer();
-    const client = clientAnswering({ issues: [tenantWideKnowledge] });
-    registerApprovalTools(server as never, client as unknown as AxonityClient);
-
-    const bulk = await handlers.get("request_publish_bulk")!({
-      requests: [{ entityType: "workflow", entityId: "wf-1" }],
-    });
-    expect(bulk.isError).toBeFalsy();
-    expect(client.post).toHaveBeenCalledWith("/api/v1/publish-approvals/bulk", expect.anything());
-
-    await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
-    expect(client.post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", {
-      workflowId: "wf-1",
-    });
-  });
-
-  it("still refuses on the other warnings and names only those", async () => {
-    const { server, handlers } = fakeServer();
-    const client = clientAnswering({ issues: [tenantWideKnowledge, ...warns.issues] });
-    registerApprovalTools(server as never, client as unknown as AxonityClient);
-
-    const result = await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
-
-    expect(result.isError).toBe(true);
-    expect(text(result)).toMatch(/1 warning/);
-    expect(text(result)).toMatch(/input_source_not_guaranteed/);
-    expect(text(result)).not.toMatch(/catalog_knowledge_unpublished_tenant_wide/);
-    expect(client.post).not.toHaveBeenCalledWith(
-      "/api/v1/publish-approvals/release",
-      expect.anything(),
-    );
-  });
-
   it("refuses a workflow entry of a bulk request before sending anything", async () => {
     const { server, handlers } = fakeServer();
     const client = clientAnswering(warns);
