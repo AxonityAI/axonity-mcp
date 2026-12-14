@@ -13,8 +13,7 @@
     "class": "configuratie"
   },
   "DELETE /api/v1/agents/{agent_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/app-surface/tables/{table}/rows/{row_id}": {
     "class": "dicht",
@@ -25,23 +24,19 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/applications/{application_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/audiences/{audience_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/concept-links": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "DELETE /api/v1/concept-relationships/{row_id}": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "DELETE /api/v1/concepts/{concept_id}": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "DELETE /api/v1/conditional-triggers/{trigger_id}": {
     "class": "dicht",
@@ -64,8 +59,7 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/conversation-attachments/{attachment_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "actie"
   },
   "DELETE /api/v1/cron-schedules/{schedule_id}": {
     "class": "dicht",
@@ -75,8 +69,7 @@
     "class": "actie"
   },
   "DELETE /api/v1/data-sources/{entity_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "DELETE /api/v1/data-sources/{source_id}": {
     "class": "dicht",
@@ -93,8 +86,7 @@
     "class": "actie"
   },
   "DELETE /api/v1/data-tables/{table_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/deployment/app": {
     "class": "dicht",
@@ -113,8 +105,7 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/files/{file_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "DELETE /api/v1/flow-apps/{app_id}": {
     "class": "configuratie"
@@ -124,8 +115,7 @@
     "why": "a token never manages tokens"
   },
   "DELETE /api/v1/measure-influences": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "DELETE /api/v1/measures/{measure_id}": {
     "class": "dicht",
@@ -136,30 +126,31 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/method-step-prompts/{link_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/methods/{method_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/methods/{method_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/output-schemas/{schema_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/output-schemas/{schema_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/platform/models/keys/{name}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/platform/models/{model_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "DELETE /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -172,32 +163,28 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/policies/{policy_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/prompt-snippets/{snippet_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/prompt-snippets/{snippet_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/queries/{query_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/queries/{query_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/reference-docs/{ref_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/reference-docs/{ref_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/roles/{role_id}": {
     "class": "configuratie"
@@ -215,16 +202,14 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/skills/{skill_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/table-databases/{database_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/table-databases/{database_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/table-relationships/{relationship_id}": {
     "class": "dicht",
@@ -239,16 +224,14 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/toolboxes/{toolbox_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/tools/{tool_id}": {
     "class": "dicht",
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/tools/{tool_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/trash/{kind}/{item_id}": {
     "class": "dicht",
@@ -266,16 +249,16 @@
     "why": "delete: configuration without an approval step"
   },
   "DELETE /api/v1/workflows/{workflow_id}/reference-docs/{ref_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/workflows/{workflow_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
+  },
+  "DELETE /api/v1/workspace/knowledge-choices/draft": {
+    "class": "configuratie"
   },
   "DELETE /mcp": {
     "class": "dicht",
@@ -447,8 +430,7 @@
     "class": "lezen"
   },
   "GET /api/v1/auth/me": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/auth/sso/config": {
     "class": "dicht",
@@ -537,6 +519,10 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/config/values": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "GET /api/v1/config/values/sources": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -662,6 +648,10 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
+  "GET /api/v1/deployment/changes": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "GET /api/v1/deployment/connection": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -690,6 +680,10 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
+  "GET /api/v1/deployment/reads/{read_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "GET /api/v1/deployment/repo-branches": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -707,20 +701,16 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/executors": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/executors/commands": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/executors/{executor_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/executors/{executor_id}/applications": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/files/{file_id}": {
     "class": "dicht",
@@ -733,20 +723,19 @@
     "class": "lezen"
   },
   "GET /api/v1/flow-apps": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "class": "lezen"
+  },
+  "GET /api/v1/flow-apps/candidates": {
+    "class": "lezen"
   },
   "GET /api/v1/flow-apps/deleted": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "class": "lezen"
   },
   "GET /api/v1/flow-apps/{app_id}": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "class": "lezen"
   },
   "GET /api/v1/flow-apps/{app_id}/versions": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "class": "lezen"
   },
   "GET /api/v1/folders/{folder_id}/files": {
     "class": "dicht",
@@ -841,8 +830,7 @@
     "why": "a token never manages tokens"
   },
   "GET /api/v1/me/settings/{module_id}": {
-    "class": "dicht",
-    "why": "(forbid_service_token_for_personal_reads); the person resolves their own settings in the browser"
+    "class": "lezen"
   },
   "GET /api/v1/me/tokens": {
     "class": "dicht",
@@ -891,8 +879,7 @@
     "class": "lezen"
   },
   "GET /api/v1/method-steps/{method_step_id}/prompts": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "lezen"
   },
   "GET /api/v1/methods": {
     "class": "lezen"
@@ -939,7 +926,7 @@
   },
   "GET /api/v1/modules/{module_id}/settings/resolved": {
     "class": "dicht",
-    "why": "(forbid_service_token_for_personal_reads); the person resolves their own settings in the browser"
+    "why": "setting, its person's own included; the person changes them in the browser"
   },
   "GET /api/v1/modules/{module_id}/settings/schema": {
     "class": "lezen"
@@ -982,11 +969,7 @@
   "GET /api/v1/output-schemas/{schema_id}/versions/{version}": {
     "class": "lezen"
   },
-  "GET /api/v1/platform/flow-app-versions": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
-  },
-  "GET /api/v1/platform/flow-app-versions/{version_id}": {
+  "GET /api/v1/platform/flow-app-bundle-blocks": {
     "class": "dicht",
     "why": "of a person at a screen, reads included"
   },
@@ -994,7 +977,7 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "GET /api/v1/platform/outbound-recipients": {
+  "GET /api/v1/platform/modules": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -1023,6 +1006,22 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/platform/workspaces/{workspace_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "GET /api/v1/platform/workspaces/{workspace_id}/cost-by-key": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "GET /api/v1/platform/workspaces/{workspace_id}/fallbacks": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "GET /api/v1/platform/workspaces/{workspace_id}/model-keys": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "GET /api/v1/platform/workspaces/{workspace_id}/models": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -1222,28 +1221,20 @@
     "class": "lezen"
   },
   "GET /api/v1/screen-state/{screen}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/secrets": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/secrets/transfer": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "GET /api/v1/secrets/{secret_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/secrets/{secret_id}/used-by": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "GET /api/v1/service-tokens": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/skills": {
     "class": "lezen"
@@ -1326,6 +1317,9 @@
   "GET /api/v1/templates/{template_id}": {
     "class": "lezen"
   },
+  "GET /api/v1/tenant-settings/backlog-status": {
+    "class": "lezen"
+  },
   "GET /api/v1/tenant-settings/concurrency-status": {
     "class": "lezen"
   },
@@ -1338,12 +1332,24 @@
   "GET /api/v1/tenant-settings/model-tier-map": {
     "class": "lezen"
   },
+  "GET /api/v1/tenant-settings/models": {
+    "class": "lezen"
+  },
+  "GET /api/v1/tenant-settings/outbound-recipients": {
+    "class": "lezen"
+  },
   "GET /api/v1/tenant-settings/system-agent-models": {
     "class": "lezen"
   },
   "GET /api/v1/tenant-settings/token-self-publish": {
     "class": "dicht",
     "why": "the switch that lets a token publish for its person: a person at a screen sets it"
+  },
+  "GET /api/v1/tenant-settings/waiting-backlog-limit": {
+    "class": "lezen"
+  },
+  "GET /api/v1/tenant-settings/workspace-tiers": {
+    "class": "lezen"
   },
   "GET /api/v1/tenant/config": {
     "class": "dicht",
@@ -1499,6 +1505,9 @@
   "GET /api/v1/workflows/{workflow_id}/cron-schedules": {
     "class": "lezen"
   },
+  "GET /api/v1/workflows/{workflow_id}/knowledge-choices": {
+    "class": "lezen"
+  },
   "GET /api/v1/workflows/{workflow_id}/ownership-preview": {
     "class": "lezen"
   },
@@ -1530,8 +1539,10 @@
     "class": "lezen"
   },
   "GET /api/v1/workflows/{workflow_id}/webhook-triggers": {
-    "class": "dicht",
-    "why": "webhook triggers"
+    "class": "lezen"
+  },
+  "GET /api/v1/workspace/knowledge-choices": {
+    "class": "lezen"
   },
   "GET /app-files/{tenant_id}/{app_id}/{bundle_sha256}/{file_path:path}": {
     "class": "dicht",
@@ -1548,10 +1559,6 @@
   "GET /mcp": {
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
-  },
-  "GET /modules/{module_id}/settings": {
-    "class": "dicht",
-    "why": "scope[\"route\"] \u2014 carries the path it was declared with."
   },
   "GET /oauth/authorize": {
     "class": "dicht",
@@ -1587,8 +1594,7 @@
     "class": "configuratie"
   },
   "PATCH /api/v1/concepts/{concept_id}": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "PATCH /api/v1/conditional-triggers/{trigger_id}": {
     "class": "dicht",
@@ -1599,8 +1605,7 @@
     "why": "schedules change the cadence of approved work"
   },
   "PATCH /api/v1/data-sources/{entity_id}/versions/major/{major_version}": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "PATCH /api/v1/data-tables/{table_id}/rows": {
     "class": "actie"
@@ -1612,8 +1617,7 @@
     "class": "configuratie"
   },
   "PATCH /api/v1/files/{file_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "PATCH /api/v1/knowledge/source-types/{key}": {
     "class": "configuratie"
@@ -1623,14 +1627,13 @@
   },
   "PATCH /api/v1/me/settings/{module_id}": {
     "class": "dicht",
-    "why": "(forbid_service_token_for_personal_reads); the person resolves their own settings in the browser"
+    "why": "setting, its person's own included; the person changes them in the browser"
   },
   "PATCH /api/v1/measures/{measure_id}/versions/major/{major_version}": {
     "class": "configuratie"
   },
   "PATCH /api/v1/method-step-prompts/{link_id}": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "configuratie"
   },
   "PATCH /api/v1/methods/{method_id}": {
     "class": "configuratie"
@@ -1656,10 +1659,6 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "PATCH /api/v1/platform/outbound-recipients": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
   "PATCH /api/v1/platform/run-capacity": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -1681,6 +1680,18 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "PATCH /api/v1/platform/workspaces/{workspace_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/models/{row_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/models/{row_id}/prices/{price_id}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -1714,9 +1725,11 @@
   "PATCH /api/v1/tenant-settings/model-tier-map": {
     "class": "configuratie"
   },
+  "PATCH /api/v1/tenant-settings/waiting-backlog-limit": {
+    "class": "configuratie"
+  },
   "PATCH /api/v1/toolboxes/{toolbox_id}/versions/major/{major_version}": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "PATCH /api/v1/tools/{tool_id}/versions/major/{major_version}": {
     "class": "configuratie"
@@ -1729,10 +1742,6 @@
   },
   "PATCH /api/v1/workflows/{workflow_id}/versions/major/{major_version}": {
     "class": "configuratie"
-  },
-  "PATCH /modules/{module_id}/settings": {
-    "class": "dicht",
-    "why": "scope[\"route\"] \u2014 carries the path it was declared with."
   },
   "POST /api/v1/_test/install-stub-provider": {
     "class": "dicht",
@@ -1835,20 +1844,17 @@
     "class": "configuratie"
   },
   "POST /api/v1/agents/{agent_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/agents/{agent_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/agents/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/agents/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/app-surface/conversations": {
     "class": "dicht",
@@ -1889,8 +1895,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/knowledge": {
-    "class": "dicht",
-    "why": "application knowledge"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/knowledge/{knowledge_id}/forget": {
     "class": "dicht",
@@ -1919,20 +1924,17 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/applications/{application_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/applications/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/apps/manifest/check": {
     "class": "lezen"
@@ -1975,6 +1977,10 @@
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
   },
+  "POST /api/v1/auth/platform-room-session": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "POST /api/v1/auth/refresh": {
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
@@ -2007,8 +2013,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/company/from-template": {
-    "class": "dicht",
-    "why": "company from template: not proven draft-only"
+    "class": "configuratie"
   },
   "POST /api/v1/company/mutations": {
     "class": "configuratie"
@@ -2028,20 +2033,16 @@
     "class": "configuratie"
   },
   "POST /api/v1/company/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/concept-links": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "POST /api/v1/concept-relationships": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "POST /api/v1/concepts": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "POST /api/v1/config/branches": {
     "class": "dicht",
@@ -2087,14 +2088,6 @@
     "class": "configuratie"
   },
   "POST /api/v1/config/environments/sync": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/config/forget": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/config/forget/plan": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -2144,44 +2137,36 @@
     "class": "actie"
   },
   "POST /api/v1/data-sources": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/discard-draft": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/versions": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/versions/ensure": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/versions/publish/{major_version}": {
     "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "why": "direct publish of a data source: only the approval request"
   },
   "POST /api/v1/data-sources/{entity_id}/versions/unpublish": {
     "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "why": "direct publish of a data source: only the approval request"
   },
   "POST /api/v1/data-sources/{entity_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{entity_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{source_id}/explore": {
     "class": "actie"
@@ -2200,12 +2185,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/data-tables/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/data-tables/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/data-tables/{table_id}/discard-draft": {
     "class": "configuratie"
@@ -2221,8 +2204,7 @@
     "class": "actie"
   },
   "POST /api/v1/data-tables/{table_id}/rows/clear": {
-    "class": "dicht",
-    "why": "Emptying a table is a person's act at the screen, confirmed there; never a token's (item 267)."
+    "class": "actie"
   },
   "POST /api/v1/data-tables/{table_id}/rows/delete": {
     "class": "actie"
@@ -2253,8 +2235,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/data-tables/{table_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/data-tables/{table_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2268,6 +2249,10 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
+  "POST /api/v1/deployment/changes/preview": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "POST /api/v1/deployment/ci/deploy": {
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
@@ -2275,18 +2260,6 @@
   "POST /api/v1/deployment/ci/plan": {
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
-  },
-  "POST /api/v1/deployment/commit": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/deployment/commit/preview": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/deployment/commit/scope": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/deployment/connection": {
     "class": "dicht",
@@ -2340,6 +2313,10 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
+  "POST /api/v1/deployment/send": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "POST /api/v1/executors": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -2349,13 +2326,13 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/findings/{finding_id}/handled": {
+    "class": "actie"
+  },
+  "POST /api/v1/flow-apps/install-and-activate": {
     "class": "dicht",
-    "why": "consultant"
+    "why": "screen, as themselves; the list of what can be installed shows what that yes covers"
   },
   "POST /api/v1/flow-apps/{app_id}/restore": {
-    "class": "configuratie"
-  },
-  "POST /api/v1/flow-apps/{app_id}/versions/{version_id}/accept": {
     "class": "configuratie"
   },
   "POST /api/v1/flow-apps/{entity_id}/archive": {
@@ -2365,12 +2342,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/folders/ensure": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "POST /api/v1/folders/{folder_id}/files": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "POST /api/v1/invoices/generate": {
     "class": "dicht",
@@ -2381,8 +2356,7 @@
     "why": "knowledge upkeep"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/archive": {
-    "class": "dicht",
-    "why": "knowledge upkeep"
+    "class": "configuratie"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/confirm": {
     "class": "dicht",
@@ -2401,8 +2375,7 @@
     "why": "knowledge upkeep"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/right-version": {
     "class": "dicht",
@@ -2436,8 +2409,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/knowledge/tips/shown": {
-    "class": "dicht",
-    "why": "knowledge upkeep"
+    "class": "actie"
   },
   "POST /api/v1/mail/mailboxes/{name}/test": {
     "class": "dicht",
@@ -2460,8 +2432,7 @@
     "why": "a token never manages tokens"
   },
   "POST /api/v1/measure-influences": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "POST /api/v1/measures": {
     "class": "configuratie"
@@ -2476,12 +2447,10 @@
     "class": "lezen"
   },
   "POST /api/v1/measures/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/measures/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/measures/{measure_id}/discard-draft": {
     "class": "configuratie"
@@ -2513,19 +2482,16 @@
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/method-steps/{method_step_id}/prompts": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "configuratie"
   },
   "POST /api/v1/methods": {
     "class": "configuratie"
   },
   "POST /api/v1/methods/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/methods/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/methods/{method_id}/clone": {
     "class": "configuratie"
@@ -2552,8 +2518,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/methods/{method_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/methods/{method_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2563,13 +2528,15 @@
     "class": "dicht",
     "why": "operations at the screen; neither is a draft, and the service refuses every token (#1826 R4e)."
   },
-  "POST /api/v1/notifications/read-all": {
+  "POST /api/v1/modules/{module_id}/restore": {
     "class": "dicht",
-    "why": "personal state"
+    "why": "Restoring a module's platform items: a platform administrator, a person (#2135, #3060)."
+  },
+  "POST /api/v1/notifications/read-all": {
+    "class": "actie"
   },
   "POST /api/v1/notifications/{notification_id}/read": {
-    "class": "dicht",
-    "why": "personal state"
+    "class": "actie"
   },
   "POST /api/v1/oauth/requests/{request_handle}/decision": {
     "class": "dicht",
@@ -2579,12 +2546,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{schema_id}/discard-draft": {
     "class": "configuratie"
@@ -2608,8 +2573,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/output-schemas/{schema_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{schema_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2620,14 +2584,6 @@
     "why": "of a person at a screen, reads included"
   },
   "POST /api/v1/platform/flow-app-bundles/{bundle_sha256}/unblock": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
-  },
-  "POST /api/v1/platform/flow-app-versions/{version_id}/approve": {
-    "class": "dicht",
-    "why": "of a person at a screen, reads included"
-  },
-  "POST /api/v1/platform/flow-app-versions/{version_id}/reject": {
     "class": "dicht",
     "why": "of a person at a screen, reads included"
   },
@@ -2647,10 +2603,6 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "POST /api/v1/platform/modules/{module_id}/restore": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
   "POST /api/v1/platform/runtime/restart": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -2660,6 +2612,22 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "POST /api/v1/platform/workspaces/{workspace_id}/close": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "POST /api/v1/platform/workspaces/{workspace_id}/model-keys": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "POST /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}/rotate": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "POST /api/v1/platform/workspaces/{workspace_id}/models": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
+  "POST /api/v1/platform/workspaces/{workspace_id}/models/{row_id}/prices": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -2675,12 +2643,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/policies/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/policies/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/policies/{policy_id}/discard-draft": {
     "class": "configuratie"
@@ -2704,8 +2670,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/policies/{policy_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/policies/{policy_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2715,12 +2680,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/clone": {
     "class": "configuratie"
@@ -2747,8 +2710,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2779,6 +2741,9 @@
     "class": "dicht",
     "why": "a token never approves"
   },
+  "POST /api/v1/publish-approvals/release/{release_id}/withdraw": {
+    "class": "configuratie"
+  },
   "POST /api/v1/publish-approvals/{approval_id}/approve": {
     "class": "dicht",
     "why": "a token never approves"
@@ -2791,12 +2756,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/queries/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/queries/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/queries/{query_id}/discard-draft": {
     "class": "configuratie"
@@ -2823,8 +2786,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/queries/{query_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/queries/{query_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2834,12 +2796,10 @@
     "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{ref_id}/discard-draft": {
     "class": "configuratie"
@@ -2863,8 +2823,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -2924,8 +2883,7 @@
     "class": "actie"
   },
   "POST /api/v1/secrets": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "POST /api/v1/secrets/oauth/callback": {
     "class": "dicht",
@@ -2951,32 +2909,14 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "POST /api/v1/service-tokens": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/service-tokens/dismiss-expired": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/service-tokens/{token_id}/dismiss": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
-  "POST /api/v1/service-tokens/{token_id}/revoke": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
   "POST /api/v1/skills": {
     "class": "configuratie"
   },
   "POST /api/v1/skills/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/skills/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/skills/{skill_id}/discard-draft": {
     "class": "configuratie"
@@ -3000,8 +2940,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/skills/{skill_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/skills/{skill_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -3032,32 +2971,27 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/table-databases/{database_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/table-databases/{database_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/table-databases/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/table-databases/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/table-relationships": {
-    "class": "dicht",
-    "why": "no draft: saved directly"
+    "class": "configuratie"
   },
   "POST /api/v1/table-relationships/{relationship_id}/restore": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/table-relationships/{relationship_id}/verify": {
-    "class": "dicht",
-    "why": "no draft: saved directly"
+    "class": "configuratie"
   },
   "POST /api/v1/task-queue/dismiss-bulk": {
     "class": "actie_beheerder"
@@ -3124,32 +3058,26 @@
     "why": "no authentication of its own: a token never reaches the gate"
   },
   "POST /api/v1/toolboxes": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/discard-draft": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/restore": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions/ensure": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions/publish/{major_version}": {
     "class": "dicht",
@@ -3160,8 +3088,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -3184,12 +3111,10 @@
     "class": "lezen"
   },
   "POST /api/v1/tools/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/tools/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/tools/{tool_id}/discard-draft": {
     "class": "configuratie"
@@ -3219,8 +3144,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/tools/{tool_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/tools/{tool_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
@@ -3263,23 +3187,19 @@
     "class": "lezen"
   },
   "POST /api/v1/workflows/{entity_id}/archive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{entity_id}/unarchive": {
-    "class": "dicht",
-    "why": "archive: a delete by another name, without an approval step (Levenscyclus)"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/components/duplicate": {
     "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/conditional-triggers": {
-    "class": "dicht",
-    "why": "schedules"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/cron-schedules": {
-    "class": "dicht",
-    "why": "schedules"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/discard-draft": {
     "class": "configuratie"
@@ -3292,8 +3212,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/workflows/{workflow_id}/reference-docs/{ref_id}": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/restore": {
     "class": "dicht",
@@ -3303,8 +3222,7 @@
     "class": "actie"
   },
   "POST /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/unpublish": {
     "class": "configuratie"
@@ -3319,16 +3237,14 @@
     "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/versions/{version_id}/restore-deleted": {
     "class": "dicht",
     "why": "restore: configuration without an approval step"
   },
   "POST /api/v1/workflows/{workflow_id}/webhook-triggers": {
-    "class": "dicht",
-    "why": "webhook triggers"
+    "class": "configuratie"
   },
   "POST /mcp": {
     "class": "dicht",
@@ -3384,8 +3300,7 @@
     "class": "actie"
   },
   "PUT /api/v1/data-sources/{source_id}": {
-    "class": "dicht",
-    "why": "bind (K1), and ``enabled`` is the emergency brake, live from the row. Every write stays closed."
+    "class": "configuratie"
   },
   "PUT /api/v1/data-tables/{table_id}": {
     "class": "configuratie"
@@ -3408,15 +3323,13 @@
     "class": "configuratie"
   },
   "PUT /api/v1/measure-influences": {
-    "class": "dicht",
-    "why": "rows of the concepts and influences tables: not proven to be written in a draft"
+    "class": "actie"
   },
   "PUT /api/v1/measures/{measure_id}": {
     "class": "configuratie"
   },
   "PUT /api/v1/method-steps/{method_step_id}/prompts/order": {
-    "class": "dicht",
-    "why": "attachment rows of a flow step's prompts and of a workflow: not proven to be draft-only"
+    "class": "configuratie"
   },
   "PUT /api/v1/modules/{module_id}/enabled": {
     "class": "configuratie"
@@ -3436,11 +3349,11 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "PUT /api/v1/platform/modules/{module_id}": {
+  "PUT /api/v1/platform/modules/{module_id}/emergency-stop": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "PUT /api/v1/platform/modules/{module_id}/emergency-stop": {
+  "PUT /api/v1/platform/workspaces/{workspace_id}/fallbacks/{group}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
@@ -3461,12 +3374,10 @@
     "why": "the signed token in the path is its credential; its class was decided at POST .../uploads"
   },
   "PUT /api/v1/screen-state/{screen}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "actie"
   },
   "PUT /api/v1/secrets/{secret_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "configuratie"
   },
   "PUT /api/v1/skills/{skill_id}": {
     "class": "configuratie"
@@ -3475,8 +3386,15 @@
     "class": "configuratie"
   },
   "PUT /api/v1/table-relationships/{relationship_id}": {
+    "class": "configuratie"
+  },
+  "PUT /api/v1/tenant-settings/outbound-allowlist": {
     "class": "dicht",
-    "why": "no draft: saved directly"
+    "why": "where a workspace's outbound mail may go: a person at a screen sets it"
+  },
+  "PUT /api/v1/tenant-settings/outbound-redirect": {
+    "class": "dicht",
+    "why": "where a workspace's outbound mail may go: a person at a screen sets it"
   },
   "PUT /api/v1/tenant-settings/system-agent-models/{slug}": {
     "class": "configuratie"
@@ -3490,20 +3408,17 @@
     "why": "no authentication of its own: a token never reaches the gate"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}/auth": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}/mcp-server": {
     "class": "dicht",
     "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}/tools": {
-    "class": "dicht",
-    "why": "changes behaviour; since DECISIONS.md 18 it is versioned, which does not make the rows a draft"
+    "class": "configuratie"
   },
   "PUT /api/v1/tools/{tool_id}": {
     "class": "configuratie"
@@ -3516,6 +3431,12 @@
     "class": "configuratie"
   },
   "PUT /api/v1/workflows/{workflow_id}": {
+    "class": "configuratie"
+  },
+  "PUT /api/v1/workflows/{workflow_id}/knowledge-choices/{kind}/{item_id}": {
+    "class": "configuratie"
+  },
+  "PUT /api/v1/workspace/knowledge-choices/{kind}/{item_id}": {
     "class": "configuratie"
   }
 }
