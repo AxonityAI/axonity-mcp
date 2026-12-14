@@ -189,7 +189,6 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "GET /api/v1/usage/runs",
   "GET /api/v1/usage/series",
   "GET /api/v1/usage/workflows",
-  "GET /api/v1/webhook-triggers/environment",
   "GET /api/v1/workflows/{workflow_id}/action-verdicts",
   "GET /api/v1/workflows/{workflow_id}/action-verdicts/counts",
   "GET /api/v1/workflows/{workflow_id}/ownership-preview",

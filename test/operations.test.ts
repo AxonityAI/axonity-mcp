@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
+import { errorForStatus } from "../src/errors.js";
 import { registerAttachTools, registerCatalogTools } from "../src/tools/extras.js";
 import { registerRunTools } from "../src/tools/runs.js";
 import { registerTriggerTools } from "../src/tools/triggers.js";
@@ -62,6 +63,83 @@ describe("webhook triggers", () => {
 
     await handlers.get("delete_webhook_trigger")!({ webhookId: "h-1", confirm: true });
     expect(client.del).toHaveBeenCalledWith("/api/v1/webhook-triggers/h-1");
+  });
+});
+
+describe("list_environment_webhook_triggers", () => {
+  const ROW = {
+    id: "h-1",
+    workflowId: "w-1",
+    name: "Order in",
+    maskedAddress: "https://app.example/api/v1/triggers/••••",
+    addressRecoverable: true,
+    isNew: false,
+    enabled: true,
+    createdAt: "2026-12-01T10:00:00+00:00",
+  };
+
+  function setupWith(get: () => Promise<unknown>) {
+    const { server, handlers } = fakeServer();
+    const client = { ...fakeClient(), get: vi.fn(get) };
+    registerTriggerTools(server as never, client as never);
+    return { handlers, client };
+  }
+
+  it("reads the workspace-wide list, takes no argument, and changes nothing", async () => {
+    const { handlers, client } = setupWith(async () => ({ webhooks: [ROW], lastDeployAt: null }));
+    const result = (await handlers.get("list_environment_webhook_triggers")!({})) as {
+      content: { text: string }[];
+    };
+    expect(client.get).toHaveBeenCalledWith("/api/v1/webhook-triggers/environment");
+    expect(client.post).not.toHaveBeenCalled();
+    expect(client.put).not.toHaveBeenCalled();
+    expect(client.patch).not.toHaveBeenCalled();
+    expect(client.del).not.toHaveBeenCalled();
+    expect(JSON.parse(result.content[0].text)).toEqual({ webhooks: [ROW], lastDeployAt: null });
+  });
+
+  it("never shows a secret, even if the platform were to send one", async () => {
+    const { handlers } = setupWith(async () => ({
+      webhooks: [{ ...ROW, token: "whk_live_secret", plaintextToken: "whk_live_secret", address: "https://app.example/api/v1/triggers/whk_live_secret" }],
+      lastDeployAt: "2026-12-10T08:00:00+00:00",
+      secret: "whk_live_secret",
+    }));
+    const result = (await handlers.get("list_environment_webhook_triggers")!({})) as {
+      content: { text: string }[];
+    };
+    const text = result.content[0].text;
+    expect(text).not.toContain("whk_live_secret");
+    expect(JSON.parse(text)).toEqual({ webhooks: [ROW], lastDeployAt: "2026-12-10T08:00:00+00:00" });
+  });
+
+  it("a member's token gets the 403 back plainly: administrator only, do not retry", async () => {
+    const { handlers } = setupWith(async () => {
+      throw errorForStatus(403, {
+        error: "Only administrators can perform this action",
+        code: "forbidden",
+        retryable: false,
+        message: "Only administrators can perform this action",
+      });
+    });
+    const result = (await handlers.get("list_environment_webhook_triggers")!({})) as {
+      isError?: boolean;
+      content: { text: string }[];
+    };
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(/ADMINISTRATOR ONLY/);
+    expect(result.content[0].text).not.toMatch(/read-only token/);
+  });
+
+  it("says up front that it is for administrators and returns no secret", () => {
+    const descriptions = new Map<string, string>();
+    registerTriggerTools(
+      { tool: (name: string, d: string) => descriptions.set(name, d) } as never,
+      fakeClient() as never,
+    );
+    const d = descriptions.get("list_environment_webhook_triggers")!;
+    expect(d).toMatch(/ADMINISTRATOR ONLY/);
+    expect(d).toMatch(/No secret/);
+    expect(d).toMatch(/Read-only/);
   });
 });
 
