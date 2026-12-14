@@ -710,8 +710,8 @@ DELETE a link; the link is not a field of the entity. A link to an AGENT is a
 change to the agent's DRAFT: it takes effect when the agent is published, so it
 travels in the publication request a person approves (a locked platform agent
 has no draft and is not linked by a token). A link to a WORKFLOW is live at
-once. Both are open to a token for an agent; the workflow-scoped links stay
-closed to a personal token (the tool says so in its description):
+once. Both are open to a personal token, for an agent and for a workflow (the
+tool's description says what the token needs):
 - skill → agent: \`attach_skill_to_agent\`; skill → workflow:
   \`attach_skill_to_workflow\`.
 - policy → agent: \`attach_policy_to_agent\`.

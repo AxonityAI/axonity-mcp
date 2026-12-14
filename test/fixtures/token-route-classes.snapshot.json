@@ -1,7 +1,6 @@
 {
   "DELETE /api/v1/agents/{agent_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": {
     "class": "configuratie"
@@ -17,11 +16,10 @@
   },
   "DELETE /api/v1/app-surface/tables/{table}/rows/{row_id}": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "DELETE /api/v1/applications/{application_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/applications/{application_id}/versions/{version_id}": {
     "class": "configuratie"
@@ -40,7 +38,7 @@
   },
   "DELETE /api/v1/conditional-triggers/{trigger_id}": {
     "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/config/values/decisions": {
     "class": "dicht",
@@ -63,7 +61,7 @@
   },
   "DELETE /api/v1/cron-schedules/{schedule_id}": {
     "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/dashboards/{dashboard_id}": {
     "class": "actie"
@@ -72,12 +70,10 @@
     "class": "configuratie"
   },
   "DELETE /api/v1/data-sources/{source_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/data-tables/{table_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/data-tables/{table_id}/rows": {
     "class": "actie"
@@ -118,26 +114,22 @@
     "class": "actie"
   },
   "DELETE /api/v1/measures/{measure_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/measures/{measure_id}/versions/{version_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/method-step-prompts/{link_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/methods/{method_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/methods/{method_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/output-schemas/{schema_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/output-schemas/{schema_id}/versions/{version_id}": {
     "class": "configuratie"
@@ -159,29 +151,25 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/policies/{policy_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/policies/{policy_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/prompt-snippets/{snippet_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/prompt-snippets/{snippet_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/queries/{query_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/queries/{query_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/reference-docs/{ref_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/reference-docs/{ref_id}/versions/{version_id}": {
     "class": "configuratie"
@@ -191,51 +179,46 @@
   },
   "DELETE /api/v1/runs/{run_id}": {
     "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/secrets/{secret_id}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/skills/{skill_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/skills/{skill_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/table-databases/{database_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/table-databases/{database_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/table-relationships/{relationship_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/test-api/echo": {
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
   },
   "DELETE /api/v1/toolboxes/{toolbox_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/toolboxes/{toolbox_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/tools/{tool_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/tools/{tool_id}/versions/{version_id}": {
     "class": "configuratie"
   },
   "DELETE /api/v1/trash/{kind}/{item_id}": {
     "class": "dicht",
-    "why": "purge"
+    "why": "purge: deleting for good, out of the Trash or the queue. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/users/{user_id}": {
     "class": "configuratie"
@@ -245,8 +228,7 @@
     "why": "credentials, secrets, platform, deployment, configuration"
   },
   "DELETE /api/v1/workflows/{workflow_id}": {
-    "class": "dicht",
-    "why": "delete: configuration without an approval step"
+    "class": "configuratie"
   },
   "DELETE /api/v1/workflows/{workflow_id}/reference-docs/{ref_id}": {
     "class": "configuratie"
@@ -347,27 +329,27 @@
   },
   "GET /api/v1/app-surface/conversations": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/app-surface/conversations/{conversation_id}": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/app-surface/runs/{run_id}": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/app-surface/settings": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/app-surface/tables/{table}/rows": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/app-surface/workflows/{workflow}/runs": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "GET /api/v1/applications": {
     "class": "lezen"
@@ -401,7 +383,7 @@
   },
   "GET /api/v1/apps": {
     "class": "dicht",
-    "why": "nowhere else"
+    "why": "Flow-Apps (#1826 A2): opening an app is a person at a screen; the shell asks where to point the frame with the person's session, and the answer is read nowhere else"
   },
   "GET /api/v1/apps/authoring": {
     "class": "lezen"
@@ -411,14 +393,14 @@
   },
   "GET /api/v1/apps/starter/download/{ticket}": {
     "class": "dicht",
-    "why": "it is ignored, not refused. Listed only so the conformance test sees every route."
+    "why": "The starter download (#2567) has no session either: the shell that runs ``curl`` holds none, and the hosted MCP has no bearer to give it. The single-use ticket a signed-in person got from ``GET /api/v1/apps/starter`` is its credential. Nothing here is for a credential: a token sent to it is ignored, not refused. Listed only so the conformance test sees every route."
   },
   "GET /api/v1/apps/status": {
     "class": "lezen"
   },
   "GET /api/v1/apps/{slug}/frame": {
     "class": "dicht",
-    "why": "nowhere else"
+    "why": "Flow-Apps (#1826 A2): opening an app is a person at a screen; the shell asks where to point the frame with the person's session, and the answer is read nowhere else"
   },
   "GET /api/v1/audiences": {
     "class": "lezen"
@@ -456,16 +438,13 @@
     "class": "lezen"
   },
   "GET /api/v1/briefs": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/briefs/me": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/briefs/{brief_id}": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/company": {
     "class": "lezen"
@@ -600,11 +579,11 @@
   },
   "GET /api/v1/data-tables/hidden": {
     "class": "dicht",
-    "why": "(require_platform_admin); a workspace does not see them, so neither does a token"
+    "why": "the hidden platform tables (K-hide, B14): human platform administrators only (require_platform_admin); a workspace does not see them, so neither does a token"
   },
   "GET /api/v1/data-tables/hidden/{table_id}/rows": {
     "class": "dicht",
-    "why": "(require_platform_admin); a workspace does not see them, so neither does a token"
+    "why": "the hidden platform tables (K-hide, B14): human platform administrators only (require_platform_admin); a workspace does not see them, so neither does a token"
   },
   "GET /api/v1/data-tables/{table_id}": {
     "class": "lezen"
@@ -622,8 +601,7 @@
     "class": "lezen"
   },
   "GET /api/v1/data-tables/{table_id}/rows/export": {
-    "class": "dicht",
-    "why": "Row transfer is an explicit interactive administrator action (#2742)."
+    "class": "lezen"
   },
   "GET /api/v1/data-tables/{table_id}/tools": {
     "class": "lezen"
@@ -919,21 +897,21 @@
   },
   "GET /api/v1/modules/{module_id}/deletion-preflight": {
     "class": "dicht",
-    "why": "operations at the screen; neither is a draft, and the service refuses every token (#1826 R4e)."
+    "why": "Removing a plug-in and inspecting everything its deletion affects are administrator lifecycle operations at the screen; neither is a draft, and the service refuses every token (#1826 R4e)."
   },
   "GET /api/v1/modules/{module_id}/settings": {
     "class": "lezen"
   },
   "GET /api/v1/modules/{module_id}/settings/resolved": {
     "class": "dicht",
-    "why": "setting, its person's own included; the person changes them in the browser"
+    "why": "a person's own module preferences (#1826 R1): a token reads them (item 543) but changes no setting, its person's own included; the person changes them in the browser"
   },
   "GET /api/v1/modules/{module_id}/settings/schema": {
     "class": "lezen"
   },
   "GET /api/v1/modules/{module_id}/versions": {
     "class": "dicht",
-    "why": "facts on that same human-only screen, not a person's ordinary module read (#1826 R5d)."
+    "why": "Immutable plug-in source commits and companion bundle hashes are operational administration facts on that same human-only screen, not a person's ordinary module read (#1826 R5d)."
   },
   "GET /api/v1/notifications": {
     "class": "lezen"
@@ -971,7 +949,7 @@
   },
   "GET /api/v1/platform/flow-app-bundle-blocks": {
     "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "why": "Flow-Apps (#1826 A1): who sees an app, accepting the rights a version asks for, and Axonity's decision on code that may run in a workspace are decisions of a person at a screen, reads included"
   },
   "GET /api/v1/platform/models": {
     "class": "dicht",
@@ -1353,11 +1331,11 @@
   },
   "GET /api/v1/tenant/config": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a whole workspace's configuration read out or written in at once. Jonathan (14/12) on exporting and importing a workspace by token: \"Nee\""
   },
   "GET /api/v1/tenant/export": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a whole workspace's configuration read out or written in at once. Jonathan (14/12) on exporting and importing a workspace by token: \"Nee\""
   },
   "GET /api/v1/test-api/auth/oauth2/resource": {
     "class": "dicht",
@@ -1546,7 +1524,7 @@
   },
   "GET /app-files/{tenant_id}/{app_id}/{bundle_sha256}/{file_path:path}": {
     "class": "dicht",
-    "why": "It is listed here only so the conformance test sees every route"
+    "why": "An app's files go to a frame that has no session and no token; nothing here is for a credential. The route has no authentication dependency: a personal token sent to it is ignored, not refused, and the answer is the same with or without one. It is listed here only so the conformance test sees every route"
   },
   "GET /health": {
     "class": "dicht",
@@ -1577,7 +1555,7 @@
   },
   "PATCH /api/v1/app-surface/tables/{table}/rows/{row_id}": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "PATCH /api/v1/applications/{application_id}/versions/major/{major_version}": {
     "class": "configuratie"
@@ -1588,7 +1566,7 @@
   },
   "PATCH /api/v1/automatic-agents/{agent_id}": {
     "class": "dicht",
-    "why": "administration settings"
+    "why": "settings of the workspace's automatic agents and of the Consultant: settings, which a token never changes (item 543, Jonathan's exception; Home 14/12)"
   },
   "PATCH /api/v1/company/versions/major/{major_version}": {
     "class": "configuratie"
@@ -1597,12 +1575,10 @@
     "class": "actie"
   },
   "PATCH /api/v1/conditional-triggers/{trigger_id}": {
-    "class": "dicht",
-    "why": "schedules change the cadence of approved work"
+    "class": "configuratie"
   },
   "PATCH /api/v1/cron-schedules/{schedule_id}": {
-    "class": "dicht",
-    "why": "schedules change the cadence of approved work"
+    "class": "configuratie"
   },
   "PATCH /api/v1/data-sources/{entity_id}/versions/major/{major_version}": {
     "class": "configuratie"
@@ -1627,7 +1603,7 @@
   },
   "PATCH /api/v1/me/settings/{module_id}": {
     "class": "dicht",
-    "why": "setting, its person's own included; the person changes them in the browser"
+    "why": "a person's own module preferences (#1826 R1): a token reads them (item 543) but changes no setting, its person's own included; the person changes them in the browser"
   },
   "PATCH /api/v1/measures/{measure_id}/versions/major/{major_version}": {
     "class": "configuratie"
@@ -1789,7 +1765,7 @@
   },
   "POST /api/v1/action-verdicts/{verdict_id}/mark": {
     "class": "dicht",
-    "why": "already refused for tokens"
+    "why": "a person says whether an action's verdict was right: a human judgement that the validators learn from. Jonathan (14/12): \"Nee, dat blijft een mens\""
   },
   "POST /api/v1/admin/wake-tasks": {
     "class": "dicht",
@@ -1827,8 +1803,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/agents/{agent_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/agents/{agent_id}/skills-v2/{skill_id}": {
     "class": "configuratie"
@@ -1847,8 +1822,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/agents/{agent_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/agents/{entity_id}/archive": {
     "class": "configuratie"
@@ -1858,35 +1832,35 @@
   },
   "POST /api/v1/app-surface/conversations": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/conversations/{conversation_id}/end": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/conversations/{conversation_id}/messages": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/module-operations/measures.query": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/runs/{run_id}/steps/{step_id}/answer": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/tables/{table}/rows": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/workflows/{workflow}/files": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/app-surface/workflows/{workflow}/runs": {
     "class": "dicht",
-    "why": "and the catalogue the same."
+    "why": "The app surface (#1826 A3): what a Flow-App asks of Flow, reached only by the bridge in the shell with the PERSON'S SESSION and the id of the app. A token of any kind is never an app and never acts through one: a personal token, a service token and an OAuth token are refused here (``dicht``), and ``get_app_call`` refuses what slips past (it asks for an interactive session). Every operation of the catalogue is one line; the domain conformance test keeps this block and the catalogue the same."
   },
   "POST /api/v1/applications": {
     "class": "configuratie"
@@ -1898,16 +1872,13 @@
     "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/knowledge/{knowledge_id}/forget": {
-    "class": "dicht",
-    "why": "application knowledge"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/knowledge/{knowledge_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/versions": {
     "class": "configuratie"
@@ -1927,8 +1898,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/applications/{application_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/applications/{entity_id}/archive": {
     "class": "configuratie"
@@ -2114,12 +2084,10 @@
     "class": "actie"
   },
   "POST /api/v1/cron-schedules/reconcile": {
-    "class": "dicht",
-    "why": "schedules change the cadence of approved work"
+    "class": "configuratie"
   },
   "POST /api/v1/cron-schedules/{schedule_id}/run-now": {
-    "class": "dicht",
-    "why": "schedules change the cadence of approved work"
+    "class": "actie_beheerder"
   },
   "POST /api/v1/dashboards": {
     "class": "actie"
@@ -2175,8 +2143,7 @@
     "class": "actie"
   },
   "POST /api/v1/data-sources/{source_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/data-sources/{source_id}/test": {
     "class": "actie"
@@ -2197,8 +2164,7 @@
     "class": "actie"
   },
   "POST /api/v1/data-tables/{table_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/data-tables/{table_id}/rows": {
     "class": "actie"
@@ -2210,12 +2176,10 @@
     "class": "actie"
   },
   "POST /api/v1/data-tables/{table_id}/rows/import": {
-    "class": "dicht",
-    "why": "Row transfer is an explicit interactive administrator action (#2742)."
+    "class": "actie_beheerder"
   },
   "POST /api/v1/data-tables/{table_id}/rows/import/preview": {
-    "class": "dicht",
-    "why": "Row transfer is an explicit interactive administrator action (#2742)."
+    "class": "actie_beheerder"
   },
   "POST /api/v1/data-tables/{table_id}/versions": {
     "class": "configuratie"
@@ -2238,8 +2202,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/data-tables/{table_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/deployment/app/register": {
     "class": "dicht",
@@ -2330,7 +2293,7 @@
   },
   "POST /api/v1/flow-apps/install-and-activate": {
     "class": "dicht",
-    "why": "screen, as themselves; the list of what can be installed shows what that yes covers"
+    "why": "Flow-Apps (#3223): installing and activating an app is the yes of a person at the app screen, as themselves; the list of what can be installed shows what that yes covers"
   },
   "POST /api/v1/flow-apps/{app_id}/restore": {
     "class": "configuratie"
@@ -2349,61 +2312,59 @@
   },
   "POST /api/v1/invoices/generate": {
     "class": "dicht",
-    "why": "billing"
+    "why": "making a month's statement by hand is a platform administrator's act (Axonity operator); a token never carries that flag, and platform administration stays closed (Home 14/12)"
   },
   "POST /api/v1/knowledge/decisions/{decision_id}": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/facts/{fact_id}/archive": {
     "class": "configuratie"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/confirm": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/facts/{fact_id}/correct": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/facts/{fact_id}/reject": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/facts/{fact_id}/relabel": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/facts/{fact_id}/restore": {
     "class": "configuratie"
   },
   "POST /api/v1/knowledge/facts/{fact_id}/right-version": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/learning/items/{item_id}/answer": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/learning/items/{item_id}/choice": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/learning/items/{item_id}/report": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/learning/round": {
-    "class": "dicht",
-    "why": "knowledge upkeep"
+    "class": "actie"
   },
   "POST /api/v1/knowledge/nodes/{node_id}/erase": {
     "class": "dicht",
-    "why": "knowledge upkeep"
+    "why": "knowledge upkeep: a person's judgement of a fact, a decision or a learning answer moves the certainty of a fact, the score of its source and the learning measure. Jonathan (14/12): \"Nee, dat blijft een mens\". Erase is the one erasure that cannot be undone (KNOWLEDGE-DESIGN \u00a78.2); Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\"."
   },
   "POST /api/v1/knowledge/oversight/cases/{case_id}/assign": {
-    "class": "dicht",
-    "why": "knowledge upkeep"
+    "class": "configuratie"
   },
   "POST /api/v1/knowledge/source-types": {
     "class": "configuratie"
@@ -2412,12 +2373,10 @@
     "class": "actie"
   },
   "POST /api/v1/mail/mailboxes/{name}/test": {
-    "class": "dicht",
-    "why": "means closed: these are an administrator's actions on mail, never a program's."
+    "class": "actie_beheerder"
   },
   "POST /api/v1/mail/messages/{decision_id}/{action}": {
-    "class": "dicht",
-    "why": "means closed: these are an administrator's actions on mail, never a program's."
+    "class": "actie_beheerder"
   },
   "POST /api/v1/me/tokens": {
     "class": "dicht",
@@ -2456,8 +2415,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/measures/{measure_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/measures/{measure_id}/versions": {
     "class": "configuratie"
@@ -2474,12 +2432,10 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/measures/{measure_id}/versions/{version_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/measures/{measure_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/method-steps/{method_step_id}/prompts": {
     "class": "configuratie"
@@ -2504,8 +2460,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/methods/{method_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/methods/{method_id}/unpublish": {
     "class": "dicht",
@@ -2521,12 +2476,11 @@
     "class": "configuratie"
   },
   "POST /api/v1/methods/{method_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/modules/{module_id}/deletion": {
     "class": "dicht",
-    "why": "operations at the screen; neither is a draft, and the service refuses every token (#1826 R4e)."
+    "why": "Removing a plug-in and inspecting everything its deletion affects are administrator lifecycle operations at the screen; neither is a draft, and the service refuses every token (#1826 R4e)."
   },
   "POST /api/v1/modules/{module_id}/restore": {
     "class": "dicht",
@@ -2555,8 +2509,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{schema_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{schema_id}/versions": {
     "class": "configuratie"
@@ -2576,16 +2529,15 @@
     "class": "configuratie"
   },
   "POST /api/v1/output-schemas/{schema_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/platform/flow-app-bundles/{bundle_sha256}/block": {
     "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "why": "Flow-Apps (#1826 A1): who sees an app, accepting the rights a version asks for, and Axonity's decision on code that may run in a workspace are decisions of a person at a screen, reads included"
   },
   "POST /api/v1/platform/flow-app-bundles/{bundle_sha256}/unblock": {
     "class": "dicht",
-    "why": "of a person at a screen, reads included"
+    "why": "Flow-Apps (#1826 A1): who sees an app, accepting the rights a version asks for, and Axonity's decision on code that may run in a workspace are decisions of a person at a screen, reads included"
   },
   "POST /api/v1/platform/models": {
     "class": "dicht",
@@ -2652,8 +2604,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/policies/{policy_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/policies/{policy_id}/versions": {
     "class": "configuratie"
@@ -2673,8 +2624,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/policies/{policy_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets": {
     "class": "configuratie"
@@ -2692,8 +2642,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/versions": {
     "class": "configuratie"
@@ -2713,8 +2662,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/prompt-snippets/{snippet_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/publish-approvals": {
     "class": "configuratie"
@@ -2765,8 +2713,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/queries/{query_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/queries/{query_id}/test": {
     "class": "actie"
@@ -2789,8 +2736,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/queries/{query_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/reference-docs": {
     "class": "configuratie"
@@ -2805,8 +2751,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{ref_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{ref_id}/versions": {
     "class": "configuratie"
@@ -2826,8 +2771,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/reference-docs/{ref_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/roles": {
     "class": "configuratie"
@@ -2843,7 +2787,7 @@
   },
   "POST /api/v1/runs/bulk/delete": {
     "class": "dicht",
-    "why": "delete"
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "POST /api/v1/runs/bulk/stop": {
     "class": "actie_beheerder"
@@ -2922,8 +2866,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/skills/{skill_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/skills/{skill_id}/versions": {
     "class": "configuratie"
@@ -2943,8 +2886,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/skills/{skill_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/table-databases": {
     "class": "configuratie"
@@ -2953,8 +2895,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/table-databases/{database_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/table-databases/{database_id}/versions": {
     "class": "configuratie"
@@ -2974,8 +2915,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/table-databases/{database_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/table-databases/{entity_id}/archive": {
     "class": "configuratie"
@@ -2987,8 +2927,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/table-relationships/{relationship_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/table-relationships/{relationship_id}/verify": {
     "class": "configuratie"
@@ -2998,7 +2937,7 @@
   },
   "POST /api/v1/task-queue/purge": {
     "class": "dicht",
-    "why": "purge"
+    "why": "purge: deleting for good, out of the Trash or the queue. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "POST /api/v1/task-queue/release-bulk": {
     "class": "actie_beheerder"
@@ -3023,15 +2962,15 @@
   },
   "POST /api/v1/templates": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a company template is one catalogue every workspace reads: making one is a platform administrator's act (#3028); a token never carries that flag (Home 14/12)"
   },
   "POST /api/v1/tenant/config": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a whole workspace's configuration read out or written in at once. Jonathan (14/12) on exporting and importing a workspace by token: \"Nee\""
   },
   "POST /api/v1/tenant/import": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a whole workspace's configuration read out or written in at once. Jonathan (14/12) on exporting and importing a workspace by token: \"Nee\""
   },
   "POST /api/v1/test-api/auth/api-key": {
     "class": "dicht",
@@ -3070,8 +3009,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions": {
     "class": "configuratie"
@@ -3091,8 +3029,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/toolboxes/{toolbox_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/tools": {
     "class": "configuratie"
@@ -3130,8 +3067,7 @@
     "why": "direct publish: only the approval request"
   },
   "POST /api/v1/tools/{tool_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/tools/{tool_id}/unpublish": {
     "class": "dicht",
@@ -3147,8 +3083,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/tools/{tool_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/triggers": {
     "class": "dicht",
@@ -3177,8 +3112,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/workflows/bulk-delete": {
-    "class": "dicht",
-    "why": "delete"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/reachable-outputs": {
     "class": "lezen"
@@ -3215,8 +3149,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/restore": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/runs": {
     "class": "actie"
@@ -3240,8 +3173,7 @@
     "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/versions/{version_id}/restore-deleted": {
-    "class": "dicht",
-    "why": "restore: configuration without an approval step"
+    "class": "configuratie"
   },
   "POST /api/v1/workflows/{workflow_id}/webhook-triggers": {
     "class": "configuratie"
@@ -3294,7 +3226,7 @@
   },
   "PUT /api/v1/consultant/settings": {
     "class": "dicht",
-    "why": "administration settings"
+    "why": "settings of the workspace's automatic agents and of the Consultant: settings, which a token never changes (item 543, Jonathan's exception; Home 14/12)"
   },
   "PUT /api/v1/dashboards/{dashboard_id}": {
     "class": "actie"
@@ -3316,8 +3248,7 @@
     "class": "configuratie"
   },
   "PUT /api/v1/knowledge/learning/topic": {
-    "class": "dicht",
-    "why": "knowledge upkeep"
+    "class": "actie"
   },
   "PUT /api/v1/knowledge/settings": {
     "class": "configuratie"
@@ -3371,7 +3302,7 @@
   },
   "PUT /api/v1/run-input-files/uploads/{token}": {
     "class": "dicht",
-    "why": "the signed token in the path is its credential; its class was decided at POST .../uploads"
+    "why": "the PUT of a big run input file (item 393 f): the signed token in the path is its credential; its class was decided at POST .../uploads"
   },
   "PUT /api/v1/screen-state/{screen}": {
     "class": "actie"
@@ -3414,8 +3345,7 @@
     "class": "configuratie"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}/mcp-server": {
-    "class": "dicht",
-    "why": "the address of a toolbox's MCP server is where its credential goes: an administrator's act"
+    "class": "configuratie"
   },
   "PUT /api/v1/toolboxes/{toolbox_id}/tools": {
     "class": "configuratie"
@@ -3424,8 +3354,7 @@
     "class": "configuratie"
   },
   "PUT /api/v1/tools/{tool_id}/toolbox": {
-    "class": "dicht",
-    "why": "tool toolbox membership is read live"
+    "class": "configuratie"
   },
   "PUT /api/v1/users/{user_id}/roles": {
     "class": "configuratie"
