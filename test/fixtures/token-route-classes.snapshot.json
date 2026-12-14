@@ -38,7 +38,7 @@
   },
   "DELETE /api/v1/conditional-triggers/{trigger_id}": {
     "class": "dicht",
-    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule, a webhook. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/config/values/decisions": {
     "class": "dicht",
@@ -61,7 +61,7 @@
   },
   "DELETE /api/v1/cron-schedules/{schedule_id}": {
     "class": "dicht",
-    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule, a webhook. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/dashboards/{dashboard_id}": {
     "class": "actie"
@@ -179,7 +179,7 @@
   },
   "DELETE /api/v1/runs/{run_id}": {
     "class": "dicht",
-    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule, a webhook. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/secrets/{secret_id}": {
     "class": "dicht",
@@ -225,7 +225,7 @@
   },
   "DELETE /api/v1/webhook-triggers/{webhook_id}": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule, a webhook. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "DELETE /api/v1/workflows/{workflow_id}": {
     "class": "configuratie"
@@ -1441,8 +1441,7 @@
     "class": "lezen"
   },
   "GET /api/v1/webhook-triggers/environment": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "class": "lezen"
   },
   "GET /api/v1/wildcard-prompts": {
     "class": "lezen"
@@ -2787,7 +2786,7 @@
   },
   "POST /api/v1/runs/bulk/delete": {
     "class": "dicht",
-    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
+    "why": "removed for good, not into the Trash: a run (with its notifications), a conditional start, a schedule, a webhook. Jonathan (14/12): \"enkel prullemant, nooit definitief verwijderen\""
   },
   "POST /api/v1/runs/bulk/stop": {
     "class": "actie_beheerder"
@@ -3106,7 +3105,7 @@
   },
   "POST /api/v1/webhook-triggers/{webhook_id}/rotate": {
     "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
+    "why": "a webhook's secret rotated. Home (14/12): \"het nieuwe geheim wordt alleen als hash bewaard; een rotatie door een token legt de webhook na 24 uur onherstelbaar stil\""
   },
   "POST /api/v1/workflows": {
     "class": "configuratie"
