@@ -95,12 +95,27 @@ describe("every hosted tool says what a personal token needs, before the call", 
   });
 
   it("a closed tool says why, in the table's own words", () => {
+    expect(byName.get("delete_workflow")!.description).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
     expect(byName.get("delete_workflow")!.description).toContain("delete: configuration without an approval step");
-    expect(byName.get("list_secrets")!.description).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
-    expect(byName.get("create_cron_schedule")!.description).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+    expect(byName.get("run_cron_schedule_now")!.description).toContain("schedules change the cadence of approved work");
   });
 
-  it("an action says 'Run actions', a draft says 'Build drafts…', a read is unchanged", () => {
+  it("what Flow opened for a personal token (item 543, #3320) no longer says it is closed", () => {
+    const listSecrets = recorded.find((t) => t.name === "list_secrets")!;
+    expect(byName.get("list_secrets")!.description).toBe(listSecrets.description);
+    expect(byName.get("create_cron_schedule")!.description).toMatch(/^WITH A PERSONAL TOKEN this needs /);
+    expect(byName.get("create_cron_schedule")!.description).toContain(`'${BUILD_DRAFTS}'`);
+    const archiving = hosted.filter((t) => /^(un)?archive_/.test(t.name));
+    expect(archiving.length).toBeGreaterThan(30);
+    for (const tool of archiving) {
+      expect(tool.description, tool.name).not.toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+    }
+    expect(byName.get("archive_workflow")!.description).toContain(`'${BUILD_DRAFTS}'`);
+    expect(byName.get("unarchive_agent")!.description).toContain(`'${BUILD_DRAFTS}'`);
+    expect(byName.get("archive_run")!.description).toContain(`'${RUN_ACTIONS}'`);
+  });
+
+  it("an action says 'Run actions', a change says 'Build and change objects…', a read is unchanged", () => {
     expect(byName.get("start_workflow_run")!.description).toContain(`'${RUN_ACTIONS}'`);
     expect(byName.get("create_workflow")!.description).toContain(`'${BUILD_DRAFTS}'`);
     const listWorkflows = recorded.find((t) => t.name === "list_workflows")!;
@@ -177,7 +192,7 @@ describe("the parts", () => {
  * say what a service token needs ("Needs a token with the `author` scope"),
  * and those sentences stay there; the hosted text says what the table says,
  * once, in the prefix. Backend: a personal token has two switches ("Run
- * actions", "Build drafts…"), carries its person's live role
+ * actions", "Build and change objects…"), carries its person's live role
  * (`auth/dependencies.py` resolve_personal_token, role=identity.role) and may
  * only continue a Dashboard Analyst conversation it started itself
  * (`run_service.py` _refuse_a_token_a_conversation).

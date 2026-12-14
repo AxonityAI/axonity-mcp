@@ -861,7 +861,8 @@ What differs in hosted mode:
   request without an `axp_` bearer is answered 401.
 - **Each tool says what a personal token needs, before the call.** A personal
   token reads what its person reads; actions need "Run actions" on the token,
-  drafts and publication requests need "Build drafts and request publication",
+  building and changing objects and publication requests need "Build and change
+  objects, request publication",
   and every other route is closed to it. Axonity decides that per route and
   enforces it on every call; the hosted tool texts are worded from the same
   table (`src/generated/tokenRouteClasses.ts`, pinned from

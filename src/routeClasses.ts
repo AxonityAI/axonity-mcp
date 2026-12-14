@@ -3,8 +3,9 @@
  *
  * A personal token (`axp_…`, axonity-flow `personal_access_tokens`) acts as one
  * person: it reads what that person reads, runs actions if its owner left "Run
- * actions" on, builds drafts and asks for publication if its owner left "Build
- * drafts and request publication" on, and every other route is closed to it.
+ * actions" on, builds and changes objects and asks for publication if its
+ * owner left "Build and change objects, request publication" on, and every
+ * other route is closed to it.
  * The backend decides that per route and enforces it on every call
  * (`backend/src/auth/token_route_classes.py`). The hosted connector, which only
  * ever serves personal tokens, words each tool with it, so an agent reads up
@@ -159,7 +160,7 @@ export interface ToolReach {
   actions: boolean;
   /** …and the person must be an administrator of the workspace. */
   admin: boolean;
-  /** The owner's choice "Build drafts and request publication" must be on. */
+  /** The owner's choice "Build and change objects, request publication" must be on. */
   change: boolean;
 }
 
@@ -203,7 +204,7 @@ export function reachOf(
 
 /** The labels the token screen gives the owner's two choices. */
 export const RUN_ACTIONS = "Run actions";
-export const BUILD_DRAFTS = "Build drafts and request publication";
+export const BUILD_DRAFTS = "Build and change objects, request publication";
 
 /** The first sentence of a description: enough to know what a closed tool is. */
 function firstSentence(text: string): string {
@@ -239,7 +240,7 @@ export const SERVICE_TOKEN_WORDING: readonly Wording[] = [
     match: /\bneeds a token with the `\w+` scope/i,
     why:
       "A personal token has no scopes. What its tool needs is its owner's 'Run actions' or " +
-      "'Build drafts…' switch, which the table puts first (token_route_classes.py classes).",
+      "'Build and change objects…' switch, which the table puts first (token_route_classes.py classes).",
   },
   {
     // runs.ts start_conversation: the 403 a service token gets
