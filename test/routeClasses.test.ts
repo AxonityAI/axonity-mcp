@@ -94,10 +94,25 @@ describe("every hosted tool says what a personal token needs, before the call", 
     }
   });
 
-  it("a closed tool says why, in the table's own words", () => {
-    expect(byName.get("delete_workflow")!.description).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
-    expect(byName.get("delete_workflow")!.description).toContain("delete: configuration without an approval step");
-    expect(byName.get("run_cron_schedule_now")!.description).toContain("schedules change the cadence of approved work");
+  it("a closed tool says why, in the table's own words, the whole reason and not its first line", () => {
+    for (const name of ["delete_run", "delete_cron_schedule", "delete_conditional_trigger"]) {
+      const text = byName.get(name)!.description;
+      expect(text, name).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+      expect(text, name).toContain("removed for good, not into the Trash");
+      expect(text, name).toContain('"enkel prullemant, nooit definitief verwijderen"');
+    }
+  });
+
+  it("what Flow opened next for a personal token (item 543, #3328) no longer says it is closed", () => {
+    for (const name of ["delete_workflow", "restore_workflow", "update_conditional_trigger", "assign_tool_toolbox"]) {
+      const text = byName.get(name)!.description;
+      expect(text, name).not.toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+      expect(text, name).toContain(`'${BUILD_DRAFTS}'`);
+    }
+    const runNow = byName.get("run_cron_schedule_now")!.description;
+    expect(runNow).toMatch(/^WITH A PERSONAL TOKEN this needs /);
+    expect(runNow).toContain(`'${RUN_ACTIONS}' switched on`);
+    expect(runNow).toContain("an administrator role in this workspace");
   });
 
   it("what Flow opened for a personal token (item 543, #3320) no longer says it is closed", () => {
