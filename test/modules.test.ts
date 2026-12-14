@@ -379,14 +379,20 @@ describe("who may write module settings, and where the tools stop", () => {
   });
 
   it.each([
-    "GET /api/v1/me/settings/{module_id}",
     "PATCH /api/v1/me/settings/{module_id}",
     "GET /api/v1/modules/{module_id}/settings/resolved",
-    "GET /modules/{module_id}/settings",
-    "PATCH /modules/{module_id}/settings",
     "PUT /api/v1/platform/modules/{module_id}/emergency-stop",
   ])("the backend's table keeps %s closed to every token (personal, installation)", (key) => {
     expect(TOKEN_ROUTE_CLASSES[key]?.class, key).toBe("dicht");
+  });
+
+  // axonity-flow main (51ffb1f0e): a token reads its person's own settings, and
+  // the unversioned /modules/{module_id}/settings routes are no longer mounted,
+  // so they have no row (a route without a row is closed).
+  it("the backend's table lets a token read its person's own settings, and no longer lists the unversioned routes", () => {
+    expect(TOKEN_ROUTE_CLASSES["GET /api/v1/me/settings/{module_id}"]?.class).toBe("lezen");
+    expect(TOKEN_ROUTE_CLASSES["GET /modules/{module_id}/settings"]).toBeUndefined();
+    expect(TOKEN_ROUTE_CLASSES["PATCH /modules/{module_id}/settings"]).toBeUndefined();
   });
 
   // B84: the backend's table lets a personal token write the workspace level as an
