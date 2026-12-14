@@ -29,6 +29,44 @@ const CONFIRM = z
   .literal(true)
   .describe("Must be true. Destructive and irreversible — ask your human first.");
 
+/**
+ * The fields of one row of `GET /webhook-triggers/environment` an agent sees.
+ *
+ * The route returns no secret today (the address is masked, the token rides a
+ * header and is stored only as a hash). The tool keeps it that way on its own
+ * side too: it passes these named fields and drops anything else, so a field
+ * the platform adds later reaches an agent only once someone adds it here.
+ */
+const ENVIRONMENT_WEBHOOK_FIELDS = [
+  "id",
+  "workflowId",
+  "name",
+  "maskedAddress",
+  "addressRecoverable",
+  "isNew",
+  "enabled",
+  "createdAt",
+] as const;
+
+export function environmentWebhooks(body: unknown): {
+  webhooks: Record<string, unknown>[];
+  lastDeployAt: unknown;
+} {
+  const o = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const rows = Array.isArray(o.webhooks) ? o.webhooks : [];
+  return {
+    webhooks: rows.map((row) => {
+      const r = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+      const kept: Record<string, unknown> = {};
+      for (const field of ENVIRONMENT_WEBHOOK_FIELDS) {
+        if (field in r) kept[field] = r[field];
+      }
+      return kept;
+    }),
+    lastDeployAt: o.lastDeployAt ?? null,
+  };
+}
+
 export function registerTriggerTools(
   server: McpServer,
   client: AxonityClient,
@@ -43,6 +81,30 @@ export function registerTriggerTools(
     async ({ workflowId }) =>
       guard(async () =>
         jsonResult(await client.get(`/api/v1/workflows/${seg(workflowId)}/webhook-triggers`)),
+      ),
+  );
+
+  server.tool(
+    "list_environment_webhook_triggers",
+    "Every webhook trigger of THIS workspace (one workspace is one " +
+      "environment), newest first — the list the screen Settings → Deployment " +
+      "→ This environment shows. Read-only. Per webhook: `id`, `workflowId`, " +
+      "`name`, `maskedAddress`, `addressRecoverable`, `isNew` (it arrived with " +
+      "the last configuration load), `enabled`, `createdAt`; plus " +
+      "`lastDeployAt`. No secret and no full address is ever returned: the " +
+      "address is masked and the token is not in it. Revealing an address is a " +
+      "person's act in Axonity, never a token's.\n\n" +
+      "ADMINISTRATOR ONLY on the platform: a token acts with the role of the " +
+      "person who created it, so this is refused with a 403 unless that person " +
+      "is an administrator. Do not retry with the same token — use a token " +
+      "created by an administrator, or ask an administrator. For one " +
+      "workflow's webhooks, list_webhook_triggers needs no administrator.",
+    {},
+    async () =>
+      guard(async () =>
+        jsonResult(
+          environmentWebhooks(await client.get("/api/v1/webhook-triggers/environment")),
+        ),
       ),
   );
 

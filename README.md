@@ -52,7 +52,7 @@ approval of each call is the guard.
 
 ## Tools
 
-586 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
+587 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
 rules — drafts vs live, optimistic locking, per-entity fields, delete/restore,
 and how to tell a retryable error from one that will never succeed.
 `axonity_semantic_conventions` is its counterpart for one job only: building a
@@ -570,6 +570,9 @@ across these routes — the tool parameter names say which.
 `list_/create_/delete_` for **webhook triggers** (plus
 `rotate_webhook_trigger`), **cron schedules**, and **conditional triggers**
 (plus `update_conditional_trigger` and `list_tenant_conditional_triggers`).
+`list_environment_webhook_triggers` reads every webhook of the workspace, as
+the Deployment screen shows it: masked, never with a secret, and for an
+administrator only.
 Trigger deletes are **hard** deletes with no restore, and a webhook token is
 shown **once** at create or rotate.
 
