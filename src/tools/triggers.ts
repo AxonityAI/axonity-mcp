@@ -94,11 +94,7 @@ export function registerTriggerTools(
       "`lastDeployAt`. No secret and no full address is ever returned: the " +
       "address is masked and the token is not in it. Revealing an address is a " +
       "person's act in Axonity, never a token's.\n\n" +
-      "ADMINISTRATOR ONLY on the platform: a token acts with the role of the " +
-      "person who created it, so this is refused with a 403 unless that person " +
-      "is an administrator. Do not retry with the same token — use a token " +
-      "created by an administrator, or ask an administrator. For one " +
-      "workflow's webhooks, list_webhook_triggers needs no administrator.",
+      "For one workflow's webhooks, use list_webhook_triggers.",
     {},
     async () =>
       guard(async () =>

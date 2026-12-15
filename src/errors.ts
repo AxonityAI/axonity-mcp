@@ -349,7 +349,14 @@ function forbiddenExplanation(said: string): string {
     "DONE YET\" and a person approves it in Axonity (Approvals → Admin requests); " +
     "or it NEVER does it — publishing directly, approving, secrets, and writing " +
     "an application's knowledge are a person's act, whatever the token. For " +
-    "publication use request_publish_* and let a human approve."
+    "publication use request_publish_* and let a human approve. A personal " +
+    "token has two switches its owner sets on the token screen in Axonity: " +
+    "'Run actions' (start, answer, restart, archive runs) and 'Build and " +
+    "change objects, request publication' (create, change, archive objects); " +
+    "a refused write usually means the switch it needs is off, and some " +
+    "actions also need an administrator role. A route closed to tokens (the " +
+    "reason is in the detail below) is something a person does in Axonity in " +
+    "the browser: tell your human instead of retrying."
   );
 }
 

@@ -80,10 +80,9 @@ describe("validate_workflow describes both routes as main runs them", () => {
     expect(description).toMatch(/`catalogChecked: false`[^.]*structurally\s+sound/);
   });
 
-  it("says which token each route takes", () => {
+  it("says what each route checks, not which token it takes", () => {
     const { description } = tool();
-    expect(description).toMatch(/document[^\n]*read-only token/);
-    expect(description).toMatch(/workflowId[^\n]*`author` scope/);
+    expect(description).not.toMatch(/read-only token|`author` scope/);
   });
 
   it("the guide says the same, not that the document route is stateless", () => {

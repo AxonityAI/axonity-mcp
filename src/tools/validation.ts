@@ -29,12 +29,12 @@ export function registerValidationTools(
       "\n- workflowId → validates the workflow as SAVED against this tenant's " +
       "catalog, including the checks about this workflow's own wiring (its " +
       "triggers and the knowledge attached to it). This is the real 'can this " +
-      "run?'. It needs a token with the `author` scope." +
+      "run?'." +
       "\n- document → validates the document you pass, as it stands, against " +
       "the SAME catalog: whether the agents and tools its steps reference exist " +
       "and are published, and whether the methods exist (a method that is only a draft passes: " +
-      "the runtime reads only the published version, so publish it before the workflow runs). It saves nothing, and a read-only token may " +
-      "call it. Without the workflow's id the checks about one workflow's own " +
+      "the runtime reads only the published version, so publish it before the workflow runs). It saves nothing. " +
+      "Without the workflow's id the checks about one workflow's own " +
       "wiring — its triggers and the knowledge attached to it — are skipped, so " +
       "for a workflow that exists, validate it by workflowId once it is saved. " +
       "Use it for a draft you have not saved, or for fast feedback while editing." +
@@ -86,7 +86,7 @@ export function registerValidationTools(
     "analyze_workflow_reachable_outputs",
     "List the outputs a given step can read — i.e. what upstream steps make " +
       "available to it. Use it to bind a step's inputs to real upstream outputs " +
-      "instead of guessing field names. Stateless, and safe for read-only service tokens.",
+      "instead of guessing field names. Stateless.",
     {
       document: z.record(z.unknown()).describe("The workflow document."),
       stepId: pathId.describe("The step whose reachable inputs you want."),
@@ -103,8 +103,7 @@ export function registerValidationTools(
     "validate_tool_code",
     "Check Python tool code for syntax errors and banned patterns before " +
       "saving it on a tool. Returns `valid` plus `errors` (line, column, " +
-      "message, severity, functionName). Stateless and safe for read-only service " +
-      "tokens.",
+      "message, severity, functionName). Stateless.",
     {
       imports: z
         .string()
@@ -143,7 +142,7 @@ export function registerValidationTools(
   server.tool(
     "format_tool_code",
     "Format Python tool code with Black and return the formatted source. " +
-      "Stateless and safe for read-only service tokens — it does not save anything.",
+      "Stateless — it does not save anything.",
     { code: z.string().describe("The Python source to format.") },
     async ({ code }) =>
       guard(async () =>
@@ -184,18 +183,15 @@ export function registerValidationTools(
  */
 const WHOSE_REQUESTS =
   "\n\nWHOSE REQUESTS YOU SEE: `view` is `mine` unless you ask for `all`. `mine` " +
-  "is the requests you sent through your own tokens, and for a service token " +
-  "only the ones that token sent itself, so every row of `mine` has `origin: " +
-  "mcp`. `all` is every request of the workspace, whatever it came through: " +
-  "administrators only, anyone else gets a 403; a token acts with the role of " +
-  "the person who created it.";
+  "is the requests you sent yourself through a token, so every row of `mine` " +
+  "has `origin: mcp`. `all` is every request of the workspace, whatever it came through.";
 
 const WHAT_A_REQUEST_SAYS =
   "\n\nEACH REQUEST SAYS WHERE IT CAME FROM AND WHETHER YOU MAY DECIDE IT: " +
   "`origin` is `mcp` (sent through a token), `agent` (proposed by an internal " +
   "agent) or `screen` (requested at a screen). `requestedByName` is the person " +
-  "who asked, or the agent's name when `origin` is `agent`; it is null for a " +
-  "service token and for an agent that has since been deleted. `canDecide` is " +
+  "who asked, or the agent's name when `origin` is `agent`; it is null when no " +
+  "person asked and for an agent that has since been deleted. `canDecide` is " +
   "your authority to approve; `canReject` is your authority to reject. These " +
   "are separate: approval can be blocked by clearance or credential-routing " +
   "checks while rejection remains allowed. To make a new decision, `status` must be `pending`; " +
@@ -221,8 +217,7 @@ const SAVED_RELEASE_VERSION =
   "current version of a pending release.";
 
 const ONLY_YOUR_OWN_OR_ADMIN =
-  "\n\nYou can open your own MCP request; an administrator can open any. " +
-  "Someone else's request is a 404, as is an id that does not exist.";
+  "\n\nSomeone else's request is a 404, as is an id that does not exist.";
 
 /**
  * `view` of the two approval lists. The values are the route's; there is no
@@ -234,8 +229,7 @@ const VIEW = z
   .optional()
   .describe(
     "`mine` (the backend's default): the requests you sent through your own " +
-      "tokens. `all`: every request of the workspace — administrators only, " +
-      "anyone else gets a 403.",
+      "tokens. `all`: every request of the workspace.",
   );
 
 /**

@@ -1,23 +1,17 @@
 /**
- * What a personal token may do with each tool, said BEFORE the call.
+ * What a personal token may do on each route a tool calls.
  *
  * A personal token (`axp_…`, axonity-flow `personal_access_tokens`) acts as one
- * person: it reads what that person reads, runs actions if its owner left "Run
- * actions" on, builds and changes objects and asks for publication if its
- * owner left "Build and change objects, request publication" on, and every
- * other route is closed to it.
- * The backend decides that per route and enforces it on every call
- * (`backend/src/auth/token_route_classes.py`). The hosted connector, which only
- * ever serves personal tokens, words each tool with it, so an agent reads up
- * front that a tool will be refused, and why, instead of finding out on the
- * call.
+ * person; the backend decides per route what it may do and enforces it on
+ * every call (`backend/src/auth/token_route_classes.py`). A tool's description
+ * says what the tool does, the same for every token: who may call it is never
+ * in the text. A refused call says why (`errors.ts`).
  *
  * NOTHING HERE DECIDES. The table is the backend's (generated into
  * `generated/tokenRouteClasses.ts`), and which routes a tool calls is found by
  * replaying the tool against a recording client — the same replay the startup
- * contract check uses (`contract.ts`), per tool. A tool keeps calling its
- * routes whatever its text says; the backend's answer is the authority, and a
- * route this replay does not reach is still refused there if it is closed.
+ * contract check uses (`contract.ts`), per tool. Tests read both to keep the
+ * pinned table and the tools in step.
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -152,7 +146,7 @@ export function routeLookup(
   };
 }
 
-/** What a personal token needs to use a tool, from the routes it calls. */
+/** What a personal token needs to use a tool, from the routes it calls (read by the tests). */
 export interface ToolReach {
   /** Why each closed route this tool calls is closed (deduplicated). */
   closed: string[];
@@ -200,133 +194,4 @@ export function reachOf(
   }
   reach.closed = [...closed].sort();
   return reach;
-}
-
-/** The labels the token screen gives the owner's two choices. */
-export const RUN_ACTIONS = "Run actions";
-export const BUILD_DRAFTS = "Build and change objects, request publication";
-
-/** The first sentence of a description: enough to know what a closed tool is. */
-function firstSentence(text: string): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  const end = flat.search(/[.!?](\s|$)/);
-  return end < 0 ? flat : flat.slice(0, end + 1);
-}
-
-/**
- * Wording that is true for a service token and not for a personal one.
- *
- * The local connector's texts were written for service tokens: "needs a token
- * with the `author` scope", "This service token lacks the 'author' scope". A
- * personal token has no scopes: it has two switches, which the table puts in
- * the prefix above, and it carries its person's live role. A sentence that
- * says otherwise contradicts that prefix, so the hosted text drops it (or says
- * what the backend does). One list, applied to every tool: a text added later
- * that says the same thing is caught the same way, and a test over all tools
- * keeps the list from rotting. The local texts are not touched.
- *
- * `becomes` replaces the sentence; without it the sentence goes.
- */
-export interface Wording {
-  match: RegExp;
-  becomes?: string;
-  /** The backend fact that makes the sentence wrong for a personal token. */
-  why: string;
-}
-
-export const SERVICE_TOKEN_WORDING: readonly Wording[] = [
-  {
-    // runs.ts send_run_message, runInputFiles.ts, validation.ts validate_workflow
-    match: /\bneeds a token with the `\w+` scope/i,
-    why:
-      "A personal token has no scopes. What its tool needs is its owner's 'Run actions' or " +
-      "'Build and change objects…' switch, which the table puts first (token_route_classes.py classes).",
-  },
-  {
-    // runs.ts start_conversation: the 403 a service token gets
-    match: /service token (lacks|is read-only)/i,
-    why:
-      "A personal token that may not start a conversation is refused by its class (Run " +
-      "actions off), not by a scope; the refusals that remain are listed beside it.",
-  },
-  {
-    // runs.ts start_conversation: who continues
-    match: /any token they minted/i,
-    becomes:
-      "Only that person can continue it — in the app, or through the token that started it: " +
-      "any other token of theirs is refused (403).",
-    why:
-      "run_service.py _refuse_a_token_a_conversation: a personal token may only continue a " +
-      "Dashboard Analyst conversation it started itself (trigger_input carries the token id).",
-  },
-];
-
-/**
- * A text split into sentences and clauses (after `.`, `!`, `?` or `;`, not
- * after "e.g."/"i.e."), with the whitespace between them kept as it was.
- */
-function units(text: string): { parts: string[]; gaps: string[] } {
-  const pieces = text.split(/(?<!\be\.g\.|\bi\.e\.)(?<=[.!?;])(\s+)/);
-  const parts: string[] = [];
-  const gaps: string[] = [];
-  pieces.forEach((piece, i) => (i % 2 === 0 ? parts : gaps).push(piece));
-  return { parts, gaps };
-}
-
-/** The text without the sentences that only a service token would meet. */
-export function withoutServiceTokenWording(
-  text: string,
-  rules: readonly Pick<Wording, "match" | "becomes">[] = SERVICE_TOKEN_WORDING,
-): string {
-  const { parts, gaps } = units(text);
-  let out = "";
-  let gap = "";
-  parts.forEach((part, i) => {
-    const rule = rules.find((r) => r.match.test(part));
-    const kept = rule ? rule.becomes : part;
-    if (kept !== undefined) out += (out ? gap : "") + kept;
-    gap = gaps[i] ?? "";
-  });
-  return out;
-}
-
-/**
- * The description a tool carries for a personal token.
- *
- * A tool on a closed route keeps only what it is, after why it is closed: the
- * rest of its text explains how to use something this token cannot use, and
- * every tool's text travels in every `tools/list`. A tool that needs a choice
- * says which, first. A read is unchanged.
- */
-export function personalTokenDescription(original: string, reach: ToolReach): string {
-  const description = withoutServiceTokenWording(original);
-  if (reach.closed.length > 0) {
-    return (
-      `NOT AVAILABLE WITH A PERSONAL TOKEN: closed to tokens (${reach.closed.join("; ")}). ` +
-      "A person does this in Axonity in the browser; a call is refused. " +
-      `What it does: ${firstSentence(description)}`
-    );
-  }
-  const needs: string[] = [];
-  if (reach.actions) needs.push(`'${RUN_ACTIONS}' switched on for the token`);
-  if (reach.admin) needs.push("an administrator role in this workspace");
-  if (reach.change) needs.push(`'${BUILD_DRAFTS}' switched on for the token`);
-  if (needs.length === 0) return description;
-  return `WITH A PERSONAL TOKEN this needs ${needs.join(" and ")}.\n\n${description}`;
-}
-
-/** The tools, worded for a personal token. Handlers and shapes are unchanged. */
-export function forPersonalTokens(
-  tools: RegisteredTool[],
-  routes: Map<string, CalledRoute[]>,
-  table: Readonly<Record<string, TokenRoute>>,
-): RegisteredTool[] {
-  const lookup = routeLookup(table);
-  return tools.map((tool) => ({
-    ...tool,
-    description: personalTokenDescription(
-      tool.description,
-      reachOf(routes.get(tool.name) ?? [], lookup),
-    ),
-  }));
 }

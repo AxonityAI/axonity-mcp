@@ -89,11 +89,10 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "setting under, and choiceLabels the label it shows for an option (the " +
       "stored value is always the option, never the label). itemSelectedBy, on a list, names the start-input key whose value picks the one item a run reads. token says what a token " +
       "may do with that setting when it writes it: `allow` (the default) — the " +
-      "token writes it, within its owner's rights and its scope; `approval` — the " +
+      "token writes it; `approval` — the " +
       "token only PROPOSES the write: update_module_settings answers 202 and a " +
       "person approves it in Axonity (Approvals → Admin requests), Mail's " +
-      "mailboxes are such a field; `deny` — no token writes it, a personal token of " +
-      "an administrator included, and a person changes it in Axonity. Reading it " +
+      "mailboxes are such a field; `deny` — no token writes it, and a person changes it in Axonity. Reading it " +
       "is unchanged in all three. fields and item describe " +
       "nested object/list " +
       "values with {name, kind, label, description, required, agentReadsText, " +
@@ -126,20 +125,14 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "override and own lock; follow_deploy uses the server's latest deployed value " +
       "and preserves the own lock. The backend validates field rights, levels, locks " +
       "and revisions, rejects duplicate keys, and derives who made the change, and through which route, from " +
-      "the authenticated request. Who may write: a service token needs the author scope AND an " +
-      "owner who is an administrator of this workspace right now (checked live on " +
-      "every call, so a member's author token is refused, for writing and for " +
-      "proposing alike); a personal token also needs an owner who is an administrator; a personal " +
-      "token writes with that person's rights, needs the token's 'Run actions' choice, and " +
-      "the save is recorded under that person. " +
-      "Either can write permitted workspace fields, including admin-classified fields, " +
+      "the authenticated request. The save is recorded under the person the token belongs to. " +
+      "A token can write permitted workspace fields, including admin-classified fields, " +
       "within what each field's `token` says (read_module_settings_schema): `allow` " +
       "writes it; `approval` does NOT write it — the call answers 202 and the text " +
       "starts NOT DONE YET with an approval id, a person approves in Axonity " +
       "(Approvals → Admin requests), and you poll get_action_approval and never repeat " +
       "the call (a second identical request returns the same approval); `deny`: no " +
-      "token writes that one, a personal token of an administrator included, and a " +
-      "person changes it in Axonity. A whole PATCH is ONE request when any change in " +
+      "token writes that one, and a person changes it in Axonity. A whole PATCH is ONE request when any change in " +
       "it needs approval: nothing is applied until it is approved, and then all of it. " +
       "The patch is checked before a request is made: a field that is wrong is a 422 " +
       "that names it, e.g. `mailboxes[0].address: <reason>` — fix that field and send " +
@@ -181,9 +174,7 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "(`token_self_publish`, off by default and never on in a protected " +
       "environment), so the module is already on — check it with list_modules. " +
       "For a platform module that also needs the token's owner to be a " +
-      "platform administrator; otherwise it stays pending." +
-      "\n\nNeeds a personal token with the `Run actions` choice whose owner is " +
-      "a workspace administrator.",
+      "platform administrator; otherwise it stays pending.",
     { id },
     async ({ id }) => guard(async () =>
       jsonResult(await client.put(`/api/v1/modules/${seg(id)}/enabled`, { enabled: true }))),

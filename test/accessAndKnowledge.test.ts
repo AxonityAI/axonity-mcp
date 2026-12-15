@@ -124,11 +124,12 @@ describe("S2 — labels and clearances are described where they are written", ()
     });
   }
 
-  it("agent: clearance is an administrator's, so a token leaves it out", () => {
+  it("agent: clearance is described without saying who sets it", () => {
     const { descriptions } = setup();
     for (const name of ["create_agent", "update_agent"]) {
       expect(descriptions.get(name)).toMatch(/`clearance` is `\{ maxLevel, audienceIds \}`/);
-      expect(descriptions.get(name)).toMatch(/Only an ADMINISTRATOR sets it/);
+      expect(descriptions.get(name)).not.toMatch(/Only an ADMINISTRATOR/);
+      expect(descriptions.get(name)).toMatch(/workspace default/);
     }
   });
 

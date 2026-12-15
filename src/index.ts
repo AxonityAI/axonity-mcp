@@ -29,8 +29,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { AxonityClient } from "./client.js";
 import { loadConfig, loadHttpConfig, transportOf } from "./config.js";
 import { startHostedServer } from "./http.js";
-import { forPersonalTokens, routesPerTool } from "./routeClasses.js";
-import { TOKEN_ROUTE_CLASSES } from "./generated/tokenRouteClasses.js";
 import { type BackendPlan, type ProbeServer, followBackendContract } from "./contract.js";
 import { registerConventions } from "./tools/conventions.js";
 import { registerEntityContractTools } from "./tools/entityContract.js";
@@ -443,7 +441,7 @@ const CLEARANCE_SHAPE =
 const AGENT_CLEARANCE_NOTE =
   "WHAT THE AGENT MAY READ. " +
   CLEARANCE_SHAPE +
-  " Only an ADMINISTRATOR sets it, so a token sending it is refused: leave " +
+  " Leave " +
   "it out and the agent gets the workspace default, internal for Staff. " +
   "Inside a workflow the agent never reads more than the workflow's own " +
   "clearance.";
@@ -1204,19 +1202,17 @@ export const registerHosted = (server: ProbeServer, client: AxonityClient): void
 
 /**
  * The hosted connector (AXONITY_MCP_TRANSPORT=http), started by Axonity beside
- * its API. Every caller holds a personal token, so every tool is worded with
- * what such a token may do there (`routeClasses.ts`). No contract check at
+ * its API. Every caller holds a personal token; a tool's text is the same for
+ * every token, and what a token may do is enforced at the call. No contract check at
  * startup: it ships in the same image as the API it calls.
  */
 async function mainHttp(): Promise<void> {
   const config = loadHttpConfig();
-  const routes = await routesPerTool(registerHosted);
   await startHostedServer({
     ...config,
     serverInfo: SERVER_INFO,
     register: registerHosted,
     ...HOSTED_SURFACE,
-    prepare: (tools) => forPersonalTokens(tools, routes, TOKEN_ROUTE_CLASSES),
   });
 }
 

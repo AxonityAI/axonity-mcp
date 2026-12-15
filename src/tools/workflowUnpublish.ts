@@ -81,8 +81,7 @@ export function registerWorkflowUnpublishTool(server: McpServer, client: Axonity
       "Afterwards archive_workflow can archive it (it refuses a published workflow). " +
       "Refused while the workflow still has an active trigger — a schedule, webhook or " +
       "conditional start that is switched on; the refusal names each one by name and id: " +
-      "switch them off first. Refused too for a workflow that is not published, and when the " +
-      "token's owner is not an administrator.",
+      "switch them off first. Refused too for a workflow that is not published.",
     {
       id: pathId.describe("The workflow's id."),
       reason: z

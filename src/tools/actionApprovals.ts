@@ -34,8 +34,7 @@ const VIEW = z
   .optional()
   .describe(
     "`mine` (the backend's default): the requests you sent through one of your own " +
-      "tokens. `all`: every request of the workspace — administrators only, anyone " +
-      "else gets a 403.",
+      "tokens. `all`: every request of the workspace.",
   );
 
 export function registerActionApprovalTools(server: McpServer, client: AxonityClient): void {
@@ -69,8 +68,7 @@ export function registerActionApprovalTools(server: McpServer, client: AxonityCl
   server.tool(
     "get_action_approval",
     "Read one request for an administration change by id — poll it after a call " +
-      "answered `NOT DONE YET` instead of repeating the call. You can open your own " +
-      "request; an administrator can open any. " +
+      "answered `NOT DONE YET` instead of repeating the call. " +
       WHAT_A_REQUEST_SAYS,
     {
       approvalId: pathId.describe(
