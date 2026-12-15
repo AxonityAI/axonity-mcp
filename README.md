@@ -862,15 +862,14 @@ What differs in hosted mode:
   (`AXONITY_TOKEN` set is refused at startup). Each request brings its caller's
   personal token as a bearer, and the API is called with that token only. A
   request without an `axp_` bearer is answered 401.
-- **Each tool says what a personal token needs, before the call.** A personal
-  token reads what its person reads; actions need "Run actions" on the token,
-  building and changing objects and publication requests need "Build and change
-  objects, request publication",
-  and every other route is closed to it. Axonity decides that per route and
-  enforces it on every call; the hosted tool texts are worded from the same
-  table (`src/generated/tokenRouteClasses.ts`, pinned from
-  `backend/scripts/dump_token_route_classes.py` in axonity-flow). A tool on a
-  closed route keeps its name and says why it is closed.
+- **A tool's text says what the tool does, the same for every token.** Who may
+  call it is not in the text: Axonity decides that per route and enforces it on
+  every call (the table is pinned in `src/generated/tokenRouteClasses.ts`, from
+  `backend/scripts/dump_token_route_classes.py` in axonity-flow). A refused
+  call says why: which rule applied ("Run actions" or "Build and change
+  objects, request publication" switched off on the token, a route closed to
+  tokens, a missing administrator role) and what the person can do on the token
+  screen. A tool on a closed route keeps its name and its own text.
 - **No local files.** `upload_run_input_file` takes `contentBase64` only (a PDF
   goes through `request_run_input_upload`), and
   `start_workflow_run` takes `triggerInput` only: the process runs on the

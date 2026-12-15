@@ -426,9 +426,8 @@ const LABEL_UPDATE_NOTE =
   "CHANGING WHO MAY READ IT. Narrowing is always allowed: a higher " +
   "`level`, or an audience taken away. WIDENING — a lower level, or an " +
   "audience added — makes it readable for more people, which is publishing " +
-  "it, and only a colleague who maintains those audiences may do that. A " +
-  "token never can: the refusal says so, and the way forward is to ask a " +
-  "colleague in Axonity, not to try another route. `audienceIds` replaces " +
+  "it, which a colleague who maintains those audiences does in Axonity. A " +
+  "refusal says why, and the way forward is to ask that colleague, not to try another route. `audienceIds` replaces " +
   "the whole set — send the ones it keeps too. `level: null` removes the " +
   "label, which leaves it readable by nobody.";
 
@@ -1203,8 +1202,8 @@ export const registerHosted = (server: ProbeServer, client: AxonityClient): void
 /**
  * The hosted connector (AXONITY_MCP_TRANSPORT=http), started by Axonity beside
  * its API. Every caller holds a personal token; a tool's text is the same for
- * every token, and what a token may do is enforced at the call. No contract check at
- * startup: it ships in the same image as the API it calls.
+ * every token, and what a token may do is enforced at the call. No contract
+ * check at startup: it ships in the same image as the API it calls.
  */
 async function mainHttp(): Promise<void> {
   const config = loadHttpConfig();

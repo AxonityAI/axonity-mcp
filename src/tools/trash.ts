@@ -32,7 +32,7 @@ export function registerTrashTools(server: McpServer, client: AxonityClient): vo
       "when it was deleted, agents first, each with whether it still exists — " +
       "empty when nothing did, null when nothing was recorded. Pass `kind` to " +
       "narrow it to one kind; a kind the Trash does not hold is refused. " +
-      "Deleting permanently is an administrator's act in Axonity and there is " +
+      "Deleting permanently is done in Axonity and there is " +
       "no tool for it; `trash_summary` says whether the Trash empties itself.",
     {
       kind: z

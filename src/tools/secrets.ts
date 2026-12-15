@@ -116,8 +116,8 @@ export function registerSecretTools(server: McpServer, client: AxonityClient): v
       "`tool` (its working or PUBLISHED credential names it), `toolbox` (its " +
       "shared credential), `data_source` (it connects with it) or " +
       "`module_setting` (a mailbox). Empty means nothing does and it can be " +
-      "deleted. A module setting only an administrator may change is named to " +
-      "those who may see it, and shown as `a module setting` to anyone else. " +
+      "deleted. A module setting you may not see is shown as " +
+      "`a module setting`. " +
       "Read-only: it answers names, never a value.",
     { secretId: pathId.describe("The secret's id (from list_secrets).") },
     async ({ secretId }) =>

@@ -26,15 +26,14 @@ const WHAT_A_REQUEST_SAYS =
   "you saw earlier may be gone, and `ok` means ok now. Once the request is decided " +
   "(`approved`, `rejected` or `expired`) `check` is null: read `status`, " +
   "`statusReason` and `result` instead. " +
-  "Approving and rejecting are a person's act in Axonity; no tool can do them, " +
-  "and `canDecide` is false through a token.";
+  "Approving and rejecting happen in Axonity; `canDecide` is whether you can decide here.";
 
 const VIEW = z
   .enum(["mine", "all"])
   .optional()
   .describe(
-    "`mine` (the backend's default): the requests you sent through one of your own " +
-      "tokens. `all`: every request of the workspace.",
+    "`mine` (the backend's default): the requests you sent yourself. " +
+      " `all`: every request of the workspace.",
   );
 
 export function registerActionApprovalTools(server: McpServer, client: AxonityClient): void {

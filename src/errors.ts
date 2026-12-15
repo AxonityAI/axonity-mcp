@@ -303,8 +303,60 @@ const WIDENING_SENTENCE = /widen(ing)? a label/i;
  */
 const MODULE_RIGHT_SENTENCE = /needs the '[^']+' right of the (.+?) module/i;
 
+/**
+ * The platform's own sentences for a personal token that may not do a call
+ * (`backend/src/auth/token_route_classes.py`, `refusal`). Each names one rule
+ * and what the person can do on the screen where tokens are made; the labels
+ * are those of that screen.
+ */
+const CLOSED_TO_TOKENS_SENTENCE = /closed to tokens/i;
+const WITHOUT_RUN_ACTIONS_SENTENCE = /made without 'Run actions'/i;
+const WITHOUT_BUILD_SENTENCE = /made without 'Build and change objects, request publication'/i;
+const READ_LIMIT_SENTENCE = /made with a limit on what it reads/i;
+const NEEDS_ADMIN_ROLE_SENTENCE = /needs an administrator\. Your role/i;
+
 /** The 403 explanation for a refusal whose body says why. */
 function forbiddenExplanation(said: string): string {
+  if (CLOSED_TO_TOKENS_SENTENCE.test(said)) {
+    return (
+      "Forbidden (403): CLOSED TO TOKENS. This is something a person does in " +
+      "Axonity, in the browser. Tell your human what you wanted instead of " +
+      "retrying or trying another route."
+    );
+  }
+  if (WITHOUT_RUN_ACTIONS_SENTENCE.test(said)) {
+    return (
+      "Forbidden (403): 'RUN ACTIONS' IS OFF. This token was made without " +
+      "'Run actions' (start, answer, restart, archive runs). In Axonity, on " +
+      "the token screen, your human makes a new token with 'Run actions' " +
+      "switched on. Retrying with this token will not help."
+    );
+  }
+  if (WITHOUT_BUILD_SENTENCE.test(said)) {
+    return (
+      "Forbidden (403): 'BUILD AND CHANGE OBJECTS' IS OFF. This token was made " +
+      "without 'Build and change objects, request publication' (create, " +
+      "change, archive objects). In Axonity, on the token screen, your human " +
+      "makes a new token with it switched on. Retrying with this token will " +
+      "not help."
+    );
+  }
+  if (READ_LIMIT_SENTENCE.test(said)) {
+    return (
+      "Forbidden (403): READ LIMIT. This token was made with a limit on what " +
+      "it reads, and this action reads data without that limit. In Axonity, on " +
+      "the token screen, your human makes a token with 'Everything I can " +
+      "read'. Retrying with this token will not help."
+    );
+  }
+  if (NEEDS_ADMIN_ROLE_SENTENCE.test(said)) {
+    return (
+      "Forbidden (403): ADMINISTRATOR ONLY. This needs an administrator. A " +
+      "token acts with the role of the person who created it, and that role " +
+      "is not one. Ask an administrator, or use a token an administrator " +
+      "created. Retrying with the same token will not help."
+    );
+  }
   if (MODULE_OFF_SENTENCE.test(said)) {
     return (
       "Forbidden (403): MODULE SWITCHED OFF. This part of Axonity is switched " +
@@ -341,22 +393,17 @@ function forbiddenExplanation(said: string): string {
     );
   }
   return (
-    "Forbidden (403): this token is not allowed to perform that action. " +
-    "A read-only token cannot create, update, delete, or request-publish. " +
-    "What a token may do falls in three kinds: it DOES the action (reads, runs, " +
-    "drafts); it PROPOSES it — an administration change such as a member, a role, " +
-    "an audience, a mailbox or the executors of an application answers 202 \"NOT " +
-    "DONE YET\" and a person approves it in Axonity (Approvals → Admin requests); " +
-    "or it NEVER does it — publishing directly, approving, secrets, and writing " +
-    "an application's knowledge are a person's act, whatever the token. For " +
-    "publication use request_publish_* and let a human approve. A personal " +
-    "token has two switches its owner sets on the token screen in Axonity: " +
-    "'Run actions' (start, answer, restart, archive runs) and 'Build and " +
-    "change objects, request publication' (create, change, archive objects); " +
-    "a refused write usually means the switch it needs is off, and some " +
-    "actions also need an administrator role. A route closed to tokens (the " +
-    "reason is in the detail below) is something a person does in Axonity in " +
-    "the browser: tell your human instead of retrying."
+    "Forbidden (403): the platform refused this call. A read-only token cannot " +
+    "create, update, delete, or request-publish. If the detail below does " +
+    "not say why: a token's two switches are set on the token screen in " +
+    "Axonity — 'Run actions' (start, answer, restart, archive runs) and " +
+    "'Build and change objects, request publication' (create, change, " +
+    "archive objects) — and a refused write usually means the switch it needs " +
+    "is off; some actions also need an administrator role. An administration " +
+    "change answers 202 \"NOT DONE YET\" and a person approves it in Axonity " +
+    "(Approvals → Admin requests); for publication use request_publish_* and " +
+    "let a human approve. What is closed to tokens is something a person does " +
+    "in Axonity in the browser: tell your human instead of retrying."
   );
 }
 

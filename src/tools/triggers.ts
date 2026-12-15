@@ -92,8 +92,7 @@ export function registerTriggerTools(
       "`name`, `maskedAddress`, `addressRecoverable`, `isNew` (it arrived with " +
       "the last configuration load), `enabled`, `createdAt`; plus " +
       "`lastDeployAt`. No secret and no full address is ever returned: the " +
-      "address is masked and the token is not in it. Revealing an address is a " +
-      "person's act in Axonity, never a token's.\n\n" +
+      "address is masked and the token is not in it. An address is revealed in Axonity.\n\n" +
       "For one workflow's webhooks, use list_webhook_triggers.",
     {},
     async () =>

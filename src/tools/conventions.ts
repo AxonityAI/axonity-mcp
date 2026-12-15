@@ -75,9 +75,7 @@ Read this before creating or updating anything.
 1. \`read_*\` the entity (and \`read_*_published\` if you need to see what is live).
 2. Edit the DRAFT: \`update_*\`, or workflow-edit tools for workflow structure.
 3. Validate before publish: \`validate_workflow\` / \`analyze_workflow_reachable_outputs\` / 
-   \`validate_tool_code\` / \`format_tool_code\`. These four save nothing, and a
-   read-only token may call them — except \`validate_workflow({ workflowId })\`,
-   which needs the \`author\` scope.
+   \`validate_tool_code\` / \`format_tool_code\`. These four save nothing.
 4. Re-read and verify with a saved tool command: \`execute_tool\` /
    \`execute_stored_connector\`.
 5. Fix any issues and re-read again.
@@ -122,10 +120,9 @@ has run cleanly once, at its current version.
   until a human publishes it in Axonity. \`method\` has the same rule: runtime uses
   the published snapshot from \`read_method_published\` until \`request_publish_method\`
   is approved.
-- You cannot publish directly — the backend refuses a direct publish from a service
-  token with a 403, so there is no tool for it and no way around it.
-- A read-only token can only read: any write returns 403. If you see that, ask
-  your human for a write-scoped token rather than retrying.
+- You cannot publish directly: there is no tool for it and no way around it.
+- A 403 on a write says which rule applied and what your human can do about it.
+  Read it, stop, and tell your human rather than retrying.
 - \`request_publish_*\` does NOT publish — it creates a pending approval a human
   approves in Axonity. Use it when a draft is ready; then tell the user to
   approve it in their Axonity approvals inbox. READ THE ANSWER'S \`status\`:
@@ -146,17 +143,12 @@ has run cleanly once, at its current version.
   for a workflow and its whole closure: a release is refused with its blockers
   the same way, and what is in the same release counts as solved. One refused
   entry fails the whole bulk.
-- **Self-publishing (\`token_self_publish\`) is an environment setting, off by
-  default, set by an administrator in the browser.** When it is on, a request
-  from a personal or OAuth token is approved at once, in the name of the token's
-  owner, and the answer says \`status: approved\`. It never works in a protected
-  environment (production, or one with no linked repository): the code refuses
-  it there whatever the setting says. It does not lift the blockers above, and
-  it is no reason to skip your own checks: ask as if a person were going to read
-  it, and say to your human what went live.
+- When a request answers \`status: approved\`, it was approved and published at
+  once. That is no reason to skip your own checks: ask as if a person were going
+  to read it, and say to your human what went live.
 - A module that is off is asked for with \`request_module_enable\`: a person
-  (for a platform module such as Reader, a platform administrator) approves it,
-  unless the environment lets its tokens do that themselves.
+  approves it in Axonity; if the answer says \`status: approved\`, the module is
+  already on.
 - A persona's BLOCKING findings (\`blocksPublish: true\` in
   \`placementWarnings\`) are blockers like any other: the request is refused
   with them. Fix the persona (see the persona rule under agent), then ask. The
@@ -185,9 +177,9 @@ has run cleanly once, at its current version.
     referencing entity first.
   The error message tells you which one you hit — read it, don't assume 409
   always means "retry."
-- A 403 on any write means the token is read-only, or (for a direct publish
-  attempt, which no tool makes) that publishing must go through
-  \`request_publish_*\`. Either way: stop, don't retry, tell your human.
+- A 403 on a write: its message says which rule applied and what your human
+  can do. Publishing goes through \`request_publish_*\`. Stop, don't retry,
+  tell your human.
 - A 401 means the token is dead — missing, wrong, expired, or revoked.
   **The backend deliberately returns the identical message for all four
   causes** so it doesn't leak which applies; you have no way to tell them
@@ -283,7 +275,7 @@ has run cleanly once, at its current version.
 - The Trash is one list for every kind: \`list_trash\` (a page, newest deletion
   first, with who deleted it and what it was carried by) and \`trash_summary\`
   (how many of each, and the installation's \"Empty the trash after\"). Deleting
-  permanently is an administrator's act in Axonity; there is no tool for it.
+  permanently is done in Axonity; there is no tool for it.
 - The same applies one level down, to version HISTORY:
   \`delete_*_version\` removes one entry from history (the current draft and
   published version are protected and can't be targeted this way);
@@ -417,13 +409,13 @@ made any time before you attach them.
   holds in every workflow is a POLICY, reference material a REFERENCE DOC, the
   working instructions of one step the step's ACTIVITIES (or a SKILL), and you
   link them with \`attach_policy_to_agent\`, \`attach_reference_to_agent\` and
-  \`attach_skill_to_agent\` — a token may do that now. What a write answers
+  \`attach_skill_to_agent\`. What a write answers
   about the persona is under "persona" below.
 - \`slug\` (its handle, set once at creation; left out: taken from the name),
   \`avatar\`, \`conversational\` (bool: may people talk to it),
   \`delegationBudgetEur\` (what one delegation to it may cost; empty: no
   budget), \`frameworkToolsOff\` (framework tools taken away; \`submit_output\`
-  cannot be), \`clearance\` (what it may read; set by an administrator).
+  cannot be), \`clearance\` (what it may read).
 - Output: \`outputSchemaIds\` (the output schemas it answers in — library ids
   or names; a schema outside the list is refused) and \`defaultOutputSchemaId\`
   (the one used when a caller names none; left out: the first). The GATES on
@@ -548,8 +540,7 @@ made any time before you attach them.
   \`read_company_version\`, \`restore_company_version\`, \`read_company_published\`.
   Publish it like anything else with \`request_publish_company\` — but because it
   is a singleton this takes NO id (the server resolves your tenant's one
-  company). Direct company publish is closed to machine tokens, so the approval
-  queue is the only path.
+  company). The approval queue is the only path.
 
 ## Validators — one shape, one call
 A validator is a GATE on a submitted output: it runs after an agent produces a
@@ -710,8 +701,7 @@ DELETE a link; the link is not a field of the entity. A link to an AGENT is a
 change to the agent's DRAFT: it takes effect when the agent is published, so it
 travels in the publication request a person approves (a locked platform agent
 has no draft and is not linked by a token). A link to a WORKFLOW is live at
-once. Both are open to a personal token, for an agent and for a workflow (the
-tool's description says what the token needs):
+once. Both exist for an agent and for a workflow:
 - skill → agent: \`attach_skill_to_agent\`; skill → workflow:
   \`attach_skill_to_workflow\`.
 - policy → agent: \`attach_policy_to_agent\`.
@@ -953,10 +943,9 @@ a document to find out what the platform did.
   are published, and whether the methods exist (a method that is only a draft
   passes: the runtime reads only the published version, so publish it before
   the workflow runs) — plus its own wiring (its triggers and the knowledge
-  attached to it). This is the "can this run?" answer. It needs a token with
-  the \`author\` scope.
+  attached to it). This is the "can this run?" answer.
 - \`validate_workflow({ document })\` judges the document against the same
-  catalog, saves nothing, and a read-only token may call it. Without the
+  catalog, saves nothing. Without the
   workflow's id it skips the checks about that workflow's own wiring (its
   triggers and the knowledge attached to it), so validate by \`workflowId\` once
   it is saved. Either call answers \`catalogChecked: false\` when the catalog
@@ -1199,10 +1188,8 @@ module-specific recipe. Their descriptions define paging and change operations.
 Workspace setting saves take effect immediately and have no publication gate.
 They do not select installation, role or personal settings. Switching a module
 ON is a request, \`request_module_enable\`: it never takes effect by itself, a
-person approves it (unless the environment lets tokens do that themselves);
-switching one off is a person's act in Axonity. A service token writes with the author scope; a personal token writes
-as its owner and needs an administrator owner. The backend checks the token's
-authority and the rights the field requires.
+person approves it in Axonity; switching one off is done in Axonity. A
+refused write says which rule applied.
 
 ## Secrets
 - Never handle a real credential. A connector's \`authConfig\` takes placeholders
@@ -1211,11 +1198,10 @@ authority and the rights the field requires.
   (\`Authorization\`, \`api_key\`), a user and password in a URL, and a step
   in an application's knowledge. This is enforced — a write carrying something
   that looks like a real secret is rejected before it leaves this connector.
-- With a service token you can read the catalogue: \`list_secrets\` (id,
-  name, authType) and \`read_secret\`. That is how you get the id for a
-  connector's \`authConfig.secretId\` — do not ask a human to copy one out of
-  the UI. A personal token and the hosted connector cannot read it; ask your
-  human for the secret's id instead.
+- Where \`list_secrets\` (id, name, authType) and \`read_secret\` are offered,
+  read the catalogue: that is how you get the id for a connector's
+  \`authConfig.secretId\` — do not ask a human to copy one out of the UI. Where
+  they are not offered, ask your human for the secret's id instead.
 - Before you wire a connector to a secret, check \`valueKeys\` on
   \`read_secret\`. An empty list means nobody has filled the secret in yet: the
   connector will author fine and fail at RUN time. Say so to your human, with the
@@ -1354,8 +1340,8 @@ Every policy, skill, reference doc and table carries a label: \`level\`
 agent and a workflow carry a \`clearance\`; so does your token, and you read
 with it. Look audience ids up with \`list_audiences\` — never guess one, and
 compare on id, never on name. \`level: null\` makes a thing readable by nobody.
-Narrowing a label is always allowed; widening it is a colleague's act, never
-yours.
+Narrowing a label is always allowed; widening it is done by a colleague in
+Axonity.
 
 ## Tenant
 - Your token fixes the tenant. You cannot act across tenants; never send a

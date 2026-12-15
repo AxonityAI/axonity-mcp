@@ -1182,12 +1182,12 @@ export function registerRunTools(
       "\n\nTHE CHAT IS OPENED AS A PERSON: the one this connector's token " +
       "belongs to. The analyst reads with that person's access, and the chat " +
       "appears in THEIR history on that dashboard in the app. Only that person " +
-      "can continue it — in the app, or through the token that started it. " +
+      "can continue it — in the app, or by the connector that started it. " +
       "\n\nRefusals come from the backend unchanged: 404 when the dashboard " +
       "does not exist or is not shared with that person, or when the Dashboard " +
       "Analyst is not available in this workspace; 403 with the module's own " +
       "sentence when the `insights` module is switched off here; 403 when " +
-      "the token may not start one; 422 for an oversized focus.",
+      "422 for an oversized focus.",
     {
       dashboardId: pathId
         .min(1)

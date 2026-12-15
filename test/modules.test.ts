@@ -343,15 +343,15 @@ describe("what the module settings tools say about writing, and where the tools 
     expect(write()).not.toMatch(/service token|personal token|owner who is an administrator|author scope/i);
   });
 
-  it("says installation, role and personal settings are never written through a token", () => {
+  it("says installation, role and personal settings are changed by a person in Axonity", () => {
     expect(write()).toMatch(/installation, role and personal settings/i);
     expect(write()).toMatch(/person in Axonity/i);
   });
 
-  it("the conventions repeat both token kinds, without a second rule set", () => {
+  it("the conventions say a refused write names its rule, not what a token may do", () => {
     const section = CONVENTIONS.split("## Modules and settings")[1].split("\n## ")[0];
-    expect(section).toMatch(/personal token/i);
-    expect(section).toMatch(/author scope/i);
+    expect(section).toMatch(/refused write says which rule applied/i);
+    expect(section).not.toMatch(/personal token|service token|author scope/i);
   });
 
   it.each([
@@ -394,7 +394,7 @@ describe("what the module settings tools say about writing, and where the tools 
       expect(text).toMatch(/`deny`/);
       expect(text).not.toMatch(/humanOnly/);
     }
-    expect(registered().tool("read_module_settings_schema").description).toMatch(/\btoken\b[^.]*may do/);
+    expect(registered().tool("read_module_settings_schema").description).toMatch(/\btoken\b[^.]*how a write to that setting is handled/);
     expect(write()).toMatch(/NOT DONE YET/);
     expect(write()).toMatch(/get_action_approval/);
     expect(write()).toMatch(/mailboxes\[0\]\.address/);

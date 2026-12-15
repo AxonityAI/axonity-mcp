@@ -3,17 +3,14 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import type { z } from "zod";
+
 import type { AxonityClient } from "../src/client.js";
+import type { CalledRoute } from "../src/contract.js";
 import { TOKEN_ROUTE_CLASSES } from "../src/generated/tokenRouteClasses.js";
 import { registerAll, registerHosted } from "../src/index.js";
-import {
-  NOT_IN_TABLE,
-  type TokenRoute,
-  reachOf,
-  recordTools,
-  routeLookup,
-  routesPerTool,
-} from "../src/routeClasses.js";
+import { type TokenRoute, recordTools, routesPerTool } from "../src/routeClasses.js";
+import { CONVENTIONS } from "../src/tools/conventions.js";
 // @ts-expect-error — a plain .mjs script, imported for its renderer
 import { renderModule } from "../scripts/generate-token-route-classes.mjs";
 
@@ -22,6 +19,43 @@ import { renderModule } from "../scripts/generate-token-route-classes.mjs";
  * a personal token may do on the routes a tool calls is the backend's table,
  * pinned as a fixture and enforced at the call.
  */
+
+function segments(path: string): string[] {
+  return path.split("?")[0].replace(/^\/+|\/+$/g, "").split("/");
+}
+
+/** A lookup from a concrete call to its row, templates split once. */
+function routeLookup(
+  table: Readonly<Record<string, TokenRoute>>,
+): (call: CalledRoute) => { key: string; row: TokenRoute } | undefined {
+  const byMethod = new Map<string, { key: string; parts: string[]; row: TokenRoute }[]>();
+  for (const [key, row] of Object.entries(table)) {
+    const space = key.indexOf(" ");
+    const method = key.slice(0, space).toUpperCase();
+    const list = byMethod.get(method) ?? [];
+    list.push({ key, parts: segments(key.slice(space + 1)), row });
+    byMethod.set(method, list);
+  }
+  return (call) => {
+    const actual = segments(call.path);
+    // A literal segment beats a `{param}` one: `/agents/deleted` is its own
+    // route, not `/agents/{agent_id}` with the id "deleted".
+    let best: { key: string; row: TokenRoute; literals: number } | undefined;
+    for (const entry of byMethod.get(call.method.toUpperCase()) ?? []) {
+      if (entry.parts.length !== actual.length) continue;
+      let literals = 0;
+      const fits = entry.parts.every((part, i) => {
+        if (part.startsWith("{") && part.endsWith("}")) return true;
+        literals += 1;
+        return part === actual[i];
+      });
+      if (fits && (!best || literals > best.literals)) {
+        best = { key: entry.key, row: entry.row, literals };
+      }
+    }
+    return best && { key: best.key, row: best.row };
+  };
+}
 
 const fixture = JSON.parse(
   readFileSync(
@@ -57,23 +91,108 @@ describe("the pinned table", () => {
   });
 });
 
-/** Words that say who may call a tool or what a token may do: the refusal says that, not the text. */
-const RIGHTS_WORDS =
-  /personal token|service token|closed to tokens|not available with|needs a token with|read-only (service )?token|administrators? only|administrator-only|created by an administrator|Run actions|Build and change objects/i;
+/**
+ * Words that say who may call a tool or what a token may do: the refusal says
+ * that, not the text. A field the answer carries may be described as what it
+ * means (`canDecide`, the `token` field `allow`/`approval`/`deny`, a 202 NOT
+ * DONE YET); who may do it never.
+ */
+const RIGHTS_WORDS = new RegExp(
+  [
+    "\\btokens?\\b[^.\\n]{0,30}\\b(may|can|cannot|must)\\b",
+    "\\badministrators?\\b",
+    "admin only",
+    "human-only",
+    "\\b(author|write|read) scope\\b",
+    "`(author|write)` scope",
+    "personal tokens?",
+    "service tokens?",
+    "closed to",
+    "read-only tokens?",
+    "not available with",
+    "Run actions",
+    "Build and change objects",
+    "a person's act",
+    "through a token",
+  ].join("|"),
+  "i",
+);
 
-describe("no tool description says who may call it or what a token may do", () => {
+/** Every `.describe()` text inside a parameter's zod schema, nested ones too. */
+function describedTexts(schema: z.ZodTypeAny, seen = new Set<unknown>()): string[] {
+  if (!schema || seen.has(schema)) return [];
+  seen.add(schema);
+  const out: string[] = schema.description ? [schema.description] : [];
+  const def = (schema as unknown as { _def: Record<string, unknown> })._def ?? {};
+  const children: unknown[] = [def.innerType, def.schema, def.type, def.valueType, def.left, def.right, def.in, def.out];
+  if (typeof def.shape === "function") children.push(...Object.values((def.shape as () => object)()));
+  if (Array.isArray(def.options)) children.push(...def.options);
+  if (def.options instanceof Map) children.push(...def.options.values());
+  if (Array.isArray(def.items)) children.push(...def.items);
+  for (const child of children) {
+    if (child && typeof child === "object" && "_def" in child) {
+      out.push(...describedTexts(child as z.ZodTypeAny, seen));
+    }
+  }
+  return out;
+}
+
+function offenders(tools: ReturnType<typeof recordTools>): string[] {
+  const found: string[] = [];
+  for (const tool of tools) {
+    const texts = [
+      tool.description,
+      ...Object.values(tool.shape).flatMap((s) => describedTexts(s as z.ZodTypeAny)),
+    ];
+    for (const text of texts) {
+      const hit = RIGHTS_WORDS.exec(text);
+      if (hit) found.push(`${tool.name}: …${text.slice(Math.max(0, hit.index - 40), hit.index + 60)}…`);
+    }
+  }
+  return found;
+}
+
+describe("no tool says who may call it or what a token may do", () => {
   const local = recordTools((s, c) => registerAll(s as never, c), {} as AxonityClient);
 
-  it("over every tool of the hosted connector (personal tokens), the text is what the tool wrote", () => {
+  it("over every tool and parameter of the hosted connector", () => {
     expect(recorded.length).toBeGreaterThan(400);
-    const offenders = recorded.filter((t) => RIGHTS_WORDS.test(t.description)).map((t) => t.name);
-    expect(offenders).toEqual([]);
+    expect(offenders(recorded)).toEqual([]);
   });
 
-  it("over every tool of the local connector (service tokens)", () => {
+  it("over every tool and parameter of the local connector", () => {
     expect(local.length).toBeGreaterThan(400);
-    const offenders = local.filter((t) => RIGHTS_WORDS.test(t.description)).map((t) => t.name);
-    expect(offenders).toEqual([]);
+    expect(offenders(local)).toEqual([]);
+  });
+
+  it("over the guide, which is not a tool description but is read like one", () => {
+    const hits = CONVENTIONS.split("\n").filter((line) => RIGHTS_WORDS.test(line));
+    expect(hits).toEqual([]);
+  });
+
+  it("the pattern catches the wordings the review found (it is not an empty net)", () => {
+    for (const bad of [
+      "needs the token's owner to be a platform administrator",
+      "never through a token",
+      "A token can write permitted workspace fields",
+      "the token may not start one",
+      "an administrator's included",
+      "a person's act in Axonity, never a token's",
+      "needs the `author` scope",
+      "closed to machine tokens",
+      "a read-only token may call it",
+      "Both are human-only actions",
+    ]) {
+      expect(RIGHTS_WORDS.test(bad), bad).toBe(true);
+    }
+    for (const fine of [
+      "Scope a policy to an agent.",
+      "`canDecide` is whether you can decide here.",
+      "The old token keeps working for a short grace period so callers can be migrated.",
+      "`token` is `approval`: the write is only a PROPOSAL",
+    ]) {
+      expect(RIGHTS_WORDS.test(fine), fine).toBe(false);
+    }
   });
 
   it("a closed tool is still offered and keeps its own text: only the call is refused", () => {
@@ -89,7 +208,8 @@ describe("no tool description says who may call it or what a token may do", () =
       for (const verb of ["attach", "detach"]) {
         const name = `${verb}_${kind}_${verb === "attach" ? "to" : "from"}_agent`;
         expect(recorded.find((t) => t.name === name), name).toBeDefined();
-        expect(reachOf(routes.get(name) ?? [], lookup).closed, name).toEqual([]);
+        const closed = (routes.get(name) ?? []).filter((call) => lookup(call)?.row.class === "dicht");
+        expect(closed, name).toEqual([]);
       }
     }
   });
@@ -105,19 +225,6 @@ describe("the parts", () => {
     expect(find({ method: "GET", path: "/api/v1/agents/deleted" })!.key).toBe("GET /api/v1/agents/deleted");
     expect(find({ method: "GET", path: "/api/v1/agents/ag-1?x=1" })!.key).toBe("GET /api/v1/agents/{agent_id}");
     expect(find({ method: "POST", path: "/api/v1/agents/ag-1" })).toBeUndefined();
-  });
-
-  it("a route the table does not know is closed, as the backend treats it", () => {
-    const reach = reachOf([{ method: "GET", path: "/api/v1/nowhere" }], routeLookup({}));
-    expect(reach.closed).toEqual([NOT_IN_TABLE]);
-  });
-
-  it("an administrator-only action is counted as an action that needs the role", () => {
-    const reach = reachOf(
-      [{ method: "POST", path: "/api/v1/runs/r1/restart" }],
-      routeLookup({ "POST /api/v1/runs/{run_id}/restart": { class: "actie_beheerder" } }),
-    );
-    expect(reach).toMatchObject({ actions: true, admin: true, change: false, closed: [] });
   });
 
   it("the renderer refuses a class it does not know", () => {

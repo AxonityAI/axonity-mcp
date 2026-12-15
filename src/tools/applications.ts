@@ -36,7 +36,7 @@ const APPLICATION_ID = pathId.describe("The application's id.");
 const EXECUTOR_ID = pathId.describe("The executor's id.");
 
 const PROPOSES =
-  "THROUGH A TOKEN THIS IS A PROPOSAL: the call is not done — it answers 202 and your result " +
+  "THIS IS A PROPOSAL: the call is not done — it answers 202 and your result " +
   "starts NOT DONE YET with an approval id. A person approves it in Axonity " +
   "(Approvals → Admin requests); poll get_action_approval and do not repeat " +
   "the call (a second identical request returns the same approval).";

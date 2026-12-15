@@ -119,7 +119,7 @@ describe("S2 — labels and clearances are described where they are written", ()
       expect(create).toMatch(/list_audiences/);
       const update = descriptions.get(`update_${singular}`)!;
       expect(update).toMatch(/WIDENING/);
-      expect(update).toMatch(/A token never can/);
+      expect(update).not.toMatch(/\btoken\b/i);
       expect(update).toMatch(/replaces the whole set/);
     });
   }
@@ -241,10 +241,10 @@ describe("S5 — the knowledge graph is readable", () => {
     expect(cases.map(([name]) => name)).not.toContain("search_knowledge_graph");
   });
 
-  it("every tool says it reads with the token's clearance", () => {
+  it("every tool says it reads with your clearance", () => {
     const { descriptions } = setup();
     for (const [name] of cases) {
-      expect(descriptions.get(name), name).toMatch(/YOUR TOKEN'S CLEARANCE/);
+      expect(descriptions.get(name), name).toMatch(/YOU READ WITH YOUR CLEARANCE/);
     }
   });
 

@@ -196,14 +196,12 @@ describe("request_module_enable (393 h)", () => {
     expect(forbids("POST", "/api/v1/modules/reader/deletion")).toBe(true);
   });
 
-  it("explains who approves, and what `approved` means", () => {
+  it("explains what a pending request is and what `approved` means, not who may decide", () => {
     const { tools } = setup();
     const d = tools.get("request_module_enable")!.description;
     expect(d).toMatch(/pending_approval/);
-    expect(d).toMatch(/platform administrator/);
     expect(d).toMatch(/approved/);
-    expect(d).toContain("token_self_publish");
-    expect(d).toMatch(/protected/);
+    expect(d).not.toMatch(/administrator|token_self_publish|protected/i);
   });
 });
 
@@ -341,10 +339,10 @@ describe("the guide (393 b, d, f, h, i)", () => {
     expect(CONVENTIONS).toMatch(/schema WITHOUT validators blocks the publication/);
   });
 
-  it("says a request with blockers is refused, what a bulk counts as solved, and the protected-environment rule", () => {
+  it("says a request with blockers is refused, what a bulk counts as solved, and that `approved` went live", () => {
     expect(CONVENTIONS).toMatch(/request with blockers is REFUSED/);
     expect(CONVENTIONS).toMatch(/in the same bulk counts as solved/);
-    expect(CONVENTIONS).toContain("token_self_publish");
-    expect(CONVENTIONS).toMatch(/never works in a protected\s+environment/);
+    expect(CONVENTIONS).toMatch(/answers \\?`status: approved\\?`, it was approved and published at\s+once/);
+    expect(CONVENTIONS).not.toMatch(/token_self_publish|protected\s+environment/);
   });
 });

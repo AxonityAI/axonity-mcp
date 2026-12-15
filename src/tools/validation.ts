@@ -183,21 +183,20 @@ export function registerValidationTools(
  */
 const WHOSE_REQUESTS =
   "\n\nWHOSE REQUESTS YOU SEE: `view` is `mine` unless you ask for `all`. `mine` " +
-  "is the requests you sent yourself through a token, so every row of `mine` " +
+  "is the requests you sent yourself, so every row of `mine` " +
   "has `origin: mcp`. `all` is every request of the workspace, whatever it came through.";
 
 const WHAT_A_REQUEST_SAYS =
   "\n\nEACH REQUEST SAYS WHERE IT CAME FROM AND WHETHER YOU MAY DECIDE IT: " +
-  "`origin` is `mcp` (sent through a token), `agent` (proposed by an internal " +
+  "`origin` is `mcp` (sent by a connector), `agent` (proposed by an internal " +
   "agent) or `screen` (requested at a screen). `requestedByName` is the person " +
   "who asked, or the agent's name when `origin` is `agent`; it is null when no " +
   "person asked and for an agent that has since been deleted. `canDecide` is " +
-  "your authority to approve; `canReject` is your authority to reject. These " +
+  "whether you can approve it here; `canReject` is whether you can reject it here. These " +
   "are separate: approval can be blocked by clearance or credential-routing " +
   "checks while rejection remains allowed. To make a new decision, `status` must be `pending`; " +
-  "neither authority flag is a pending-status check or a guarantee of publication. " +
-  "Both are always false through a token: a token never approves or rejects, " +
-  "an administrator's included. ";
+  "neither flag is a pending-status check or a guarantee of publication. " +
+  "Approving and rejecting happen in Axonity. ";
 
 const CURRENT_REQUEST_VERSION =
   "`version` is, for a request still pending, the version approving it " +
@@ -249,7 +248,7 @@ const QUEUE_FILTERS = {
     .enum(["mcp", "agent", "screen"])
     .optional()
     .describe(
-      "Where the requests came from: `mcp` (a token), `agent` (an internal " +
+      "Where the requests came from: `mcp` (a connector), `agent` (an internal " +
         "agent) or `screen`. Omit for all.",
     ),
   entityType: z
@@ -289,7 +288,7 @@ export function registerApprovalTools(
     "list_publish_approvals",
     "List the publish approvals you may see, with their status — how you find out " +
       "whether a request_publish_* was approved or rejected. Approving and rejecting " +
-      "are human-only actions in Axonity; no tool can do them." +
+      "happen in Axonity." +
       "\n\nTHE QUEUE CAN HOLD THOUSANDS OF REQUESTS, SO READ IT A PAGE AT A TIME " +
       "AND NOT ALL AT ONCE. One call answers one page (`limit`, 50 by default) " +
       "with `total` (how many match the whole filter), `hasMore` and " +
@@ -493,7 +492,7 @@ export function registerApprovalTools(
       "`blockers` that NAME the member in the way. If it is not ready, fix the " +
       "member the blocker names and request again — nothing was recorded as " +
       "approved. " +
-      "\n\nThe answer is read with your token's clearance: a member above it is " +
+      "\n\nThe answer is read with your clearance: a member above it is " +
       "left out, with the blockers that name it, and a blocker that names " +
       "something you may not read shows only its code. `ready` and the counts " +
       "stay the whole release's — so `ready: false` with no blocker you can see " +
@@ -532,7 +531,7 @@ export function registerApprovalTools(
       "request_publish_release, which had none: the connector could propose a " +
       "release and then had no way to see what became of it. Newest first, " +
       "optionally filtered by status. Approving and rejecting a release are " +
-      "human-only actions in Axonity; no tool can take them. " +
+      "happen in Axonity. " +
       WHOSE_REQUESTS +
       WHAT_A_REQUEST_SAYS +
       SAVED_RELEASE_VERSION +
@@ -576,7 +575,7 @@ export function registerApprovalTools(
       "its readiness RECOMPUTED as you read — so a blocker you saw when you " +
       "requested it may already be gone. This is how you follow up on a " +
       "request_publish_release rather than re-listing the queue. " +
-      "\n\nRead with your token's clearance: a member above it is left out, with " +
+      "\n\nRead with your clearance: a member above it is left out, with " +
       "the blockers that name it, and so is a skill, policy or reference doc " +
       "joining or leaving an agent. `ready` and the counts stay the whole " +
       "release's. " +
