@@ -958,8 +958,10 @@ a document to find out what the platform did.
   a Run a workflow step with no target, one pointing at itself, one whose target
   is deleted or was never published or has no invocation trigger, a constant
   with no value, and a trigger drawn on the canvas that nothing is wired to.
-  Some of those are warnings and still let a workflow publish — read the
-  \`severity\`, and read the \`code\`, which is stable where the message is not.
+  Read the \`severity\`, and read the \`code\`, which is stable where the message
+  is not. Through this connector a warning holds the publish request back
+  (request_publish_workflow refuses while any warning stands), so correct
+  warnings as well as errors.
 
 ## Triggers
 - A published workflow still does nothing until it has a trigger. A trigger has
@@ -971,8 +973,8 @@ a document to find out what the platform did.
 - **A webhook is NOT.** Its row must be created separately —
   \`create_webhook_trigger\` — and publishing will not create one. A webhook
   drawn and published with no row is an endpoint that does not exist; the
-  validator says so with \`trigger_not_wired\`, a WARNING, so the publish still
-  goes through. Take the warning seriously: nothing else will tell you.
+  validator says so with \`trigger_not_wired\`, a WARNING, and through this
+  connector a warning holds the publish request back until the row exists.
 - Trigger deletes are HARD deletes — no restore. Webhook tokens are shown once
   at create/rotate and are never retrievable; hand them straight to your human
   and never store one in an entity field.
