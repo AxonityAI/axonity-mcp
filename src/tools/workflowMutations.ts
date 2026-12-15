@@ -75,7 +75,7 @@ function hasAdjustments(a: MutationResponse["systemAdjustments"]): boolean {
  * carry the server's body (see `withDetail` in errors.ts) — which is another way
  * a document can reach the response.
  */
-const MAX_VALIDATION_ISSUES = 25;
+export const MAX_VALIDATION_ISSUES = 25;
 const MAX_REASON_CHARS = 1500;
 
 /** Shorten a string, saying so rather than truncating silently. */
@@ -286,6 +286,39 @@ export async function catalogVerdict(
   }
 }
 
+/**
+ * The sentence every workflow write's description carries: the answer has
+ * `validation`, and the agent corrects what it lists at once. Says what the
+ * tool does, not who may call it.
+ */
+export const WORKFLOW_VALIDATION_NOTE =
+  "\n\nThe answer carries `validation`: the catalog-checked verdict of " +
+  "validate_workflow on the stored workflow (`catalogChecked`, `launchable`, " +
+  "and every issue with its `code`, `severity`, `stepIds` and `edgeIds`). " +
+  "Correct each issue it lists right away, with a follow-up write; do not " +
+  "leave an error or a warning for the editor to show.";
+
+/**
+ * Put the catalog-checked verdict on the answer of a workflow write that is not
+ * a mutation (axonity-mcp#167): create, update, restore, duplicate a component,
+ * a webhook trigger made or removed. The write's own answer stays as it was,
+ * and `validation` rides beside it in the exact shape `apply_workflow_mutations`
+ * gives. Without a workflow id there is nothing to validate: the answer is
+ * returned untouched.
+ */
+export async function withCatalogVerdict(
+  client: AxonityClient,
+  workflowId: unknown,
+  answer: unknown,
+): Promise<unknown> {
+  if (typeof workflowId !== "string" || workflowId === "") return answer;
+  const base =
+    answer !== null && typeof answer === "object" && !Array.isArray(answer)
+      ? (answer as Record<string, unknown>)
+      : { result: answer };
+  return { ...base, validation: await catalogVerdict(client, workflowId) };
+}
+
 const STEP_OWNER_FIELDS =
   "The backend returns 422 for config.ownerAgentId on a Run a workflow step (type `subprocess`) and for " +
   "config.iteration.ownerAgentId or config.group.ownerAgentId on any step.";
@@ -305,7 +338,9 @@ export function registerWorkflowMutations(
       "the platform's CATALOG-CHECKED verdict on the stored workflow " +
       "(validate_workflow by id), run after the last command. The top-level " +
       "`launchable` is the mutation's structural answer; `validation` is the " +
-      "one that says whether it can run. Report its issues as they are. A real workflow " +
+      "one that says whether it can run. Its issues carry `code`, `severity`, " +
+      "`stepIds` and `edgeIds`: correct each one right away with a follow-up " +
+      "call, and do not leave an error or a warning for the editor to show. A real workflow " +
       "document can exceed the response limit, which would turn a call that " +
       "SUCCEEDED into an error you must not retry. Pass returnDocument: true, or " +
       "call read_workflow, when you need the document itself. " +
@@ -417,6 +452,7 @@ export function registerWorkflowMutations(
       "catalog-checked verdict of validate_workflow on the stored workflow), " +
       "not the stored document; pass returnDocument: true or call read_workflow " +
       "for that." +
+      WORKFLOW_VALIDATION_NOTE +
       "\n\n" + STEP_OWNER_FIELDS +
       "\n\nDOCUMENT METADATA: name and description in the document ARE stored — " +
       "they sync onto the workflow's own columns, an omitted key leaves the " +

@@ -37,6 +37,7 @@ import { z } from "zod";
 import type { AxonityClient } from "../client.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 
 export function registerComponentTools(
   server: McpServer,
@@ -95,7 +96,8 @@ export function registerComponentTools(
       "stale reference on the sites it did not hear about. Take the document " +
       "and the version as your new baseline. " +
       "\n\nAGENTS ONLY today — `kind` accepts nothing else, and the backend " +
-      "refuses anything else rather than half-doing it.",
+      "refuses anything else rather than half-doing it." +
+      WORKFLOW_VALIDATION_NOTE,
     {
       workflowId: pathId.describe("The workflow that should get its own copy."),
       kind: z
@@ -110,13 +112,12 @@ export function registerComponentTools(
         .describe("The shared component's id, from list_workflow_components."),
     },
     async ({ workflowId, kind, entityId }) =>
-      guard(async () =>
-        jsonResult(
-          await client.post(
-            `/api/v1/workflows/${seg(workflowId)}/components/duplicate`,
-            { kind, entityId },
-          ),
-        ),
-      ),
+      guard(async () => {
+        const copy = await client.post(
+          `/api/v1/workflows/${seg(workflowId)}/components/duplicate`,
+          { kind, entityId },
+        );
+        return jsonResult(await withCatalogVerdict(client, workflowId, copy));
+      }),
   );
 }

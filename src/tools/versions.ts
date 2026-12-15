@@ -37,6 +37,7 @@ import type { AxonityClient } from "../client.js";
 import { defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
 const CONFIRM = z
@@ -134,7 +135,8 @@ export function registerVersionTools(
       `current draft is snapshotted first, so this is itself undoable. ` +
       (restoreNote ??
         `It changes only the draft — what is live stays live until a human ` +
-          `approves a new publish.`),
+          `approves a new publish.`) +
+      (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
       versionId: pathId.describe("The version row's UUID."),
@@ -144,13 +146,15 @@ export function registerVersionTools(
         .describe("The draft version you last read — 409 if stale."),
     },
     async ({ id, versionId, expectedVersion }) =>
-      guard(async () =>
-        jsonResult(
-          await client.post(`${basePath}/${seg(id)}/versions/${seg(versionId)}/restore`, {
-            expectedVersion,
-          }),
-        ),
-      ),
+      guard(async () => {
+        const restored = await client.post(
+          `${basePath}/${seg(id)}/versions/${seg(versionId)}/restore`,
+          { expectedVersion },
+        );
+        return jsonResult(
+          singular === "workflow" ? await withCatalogVerdict(client, id, restored) : restored,
+        );
+      }),
   );
 
   tool(

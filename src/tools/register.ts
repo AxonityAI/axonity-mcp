@@ -30,6 +30,7 @@ import type { AxonityClient } from "../client.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
+import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 import { pathId, seg } from "../ids.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
@@ -390,6 +391,7 @@ export function registerEntityTools(
       `Create a new ${singular} draft. Pass the entity's fields (camelCase) in ` +
         `\`fields\`; the backend validates them. Returns the created ${singular} ` +
         `with its id and version.` +
+        (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
         (def.createNote ? `\n\n${def.createNote}` : ""),
       {
         fields: z
@@ -405,7 +407,10 @@ export function registerEntityTools(
         guard(async () => {
           const body = currentSpelling(fields, def.formerFields);
           guardFields?.(body);
-          return jsonResult(await client.post(basePath, body));
+          const created = await client.post(basePath, body);
+          if (singular !== "workflow") return jsonResult(created);
+          const createdId = (created as { id?: unknown } | null)?.id;
+          return jsonResult(await withCatalogVerdict(client, createdId, created));
         }),
     );
   }
@@ -424,6 +429,7 @@ export function registerEntityTools(
           `Whether it is archived is archive_${singular} / unarchive_${singular}, ` +
           `and the row says so in \`archivedAt\`.`
         : "") +
+      (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
       (def.updateWarning ? `\n\n${def.updateWarning}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
@@ -447,7 +453,9 @@ export function registerEntityTools(
           updateMethod === "PUT"
             ? await client.put(path, body)
             : await client.patch(path, body);
-        return jsonResult(data);
+        return jsonResult(
+          singular === "workflow" ? await withCatalogVerdict(client, id, data) : data,
+        );
       }),
   );
 

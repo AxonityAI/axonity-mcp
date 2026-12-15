@@ -23,6 +23,10 @@ import { z } from "zod";
 import type { AxonityClient } from "../client.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import {
+  WORKFLOW_VALIDATION_NOTE,
+  withCatalogVerdict,
+} from "./workflowMutations.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
 const CONFIRM = z
@@ -67,6 +71,22 @@ export function environmentWebhooks(body: unknown): {
   };
 }
 
+/** The workflow a webhook trigger belongs to, from the environment list; never throws. */
+async function webhookWorkflowId(
+  client: AxonityClient,
+  webhookId: string,
+): Promise<string | undefined> {
+  try {
+    const all = (await client.get("/api/v1/webhook-triggers/environment")) as {
+      webhooks?: { id?: unknown; workflowId?: unknown }[];
+    } | null;
+    const row = (all?.webhooks ?? []).find((w) => w?.id === webhookId);
+    return typeof row?.workflowId === "string" ? row.workflowId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function registerTriggerTools(
   server: McpServer,
   client: AxonityClient,
@@ -107,7 +127,8 @@ export function registerTriggerTools(
     "create_webhook_trigger",
     "Create a webhook trigger on a workflow. Returns the trigger AND its " +
       "plaintext token — shown ONCE and never retrievable again. Hand the token " +
-      "to your human immediately; do not store it in an entity field.",
+      "to your human immediately; do not store it in an entity field." +
+      WORKFLOW_VALIDATION_NOTE,
     {
       workflowId: pathId.describe("The workflow's id."),
       triggerId: pathId
@@ -118,14 +139,13 @@ export function registerTriggerTools(
         .describe("JSON schema the incoming payload must match. Defaults to {}."),
     },
     async ({ workflowId, triggerId, expectedInputSchema }) =>
-      guard(async () =>
-        jsonResult(
-          await client.post(`/api/v1/workflows/${seg(workflowId)}/webhook-triggers`, {
-            triggerId,
-            ...(expectedInputSchema ? { expectedInputSchema } : {}),
-          }),
-        ),
-      ),
+      guard(async () => {
+        const created = await client.post(
+          `/api/v1/workflows/${seg(workflowId)}/webhook-triggers`,
+          { triggerId, ...(expectedInputSchema ? { expectedInputSchema } : {}) },
+        );
+        return jsonResult(await withCatalogVerdict(client, workflowId, created));
+      }),
   );
 
   server.tool(
@@ -146,15 +166,31 @@ export function registerTriggerTools(
   server.tool(
     "delete_webhook_trigger",
     "Delete a webhook trigger. HARD delete — the row is removed and cannot be " +
-      "restored, and any caller using its token starts failing immediately.",
+      "restored, and any caller using its token starts failing immediately." +
+      WORKFLOW_VALIDATION_NOTE,
     {
       webhookId: pathId.describe("The webhook trigger's id."),
       confirm: CONFIRM,
     },
     async ({ webhookId }) =>
       guard(async () => {
+        // The delete route names no workflow, so find it before the row is gone.
+        const workflowId = await webhookWorkflowId(client, webhookId);
         await client.del(`/api/v1/webhook-triggers/${seg(webhookId)}`);
-        return jsonResult({ deleted: true, webhookId });
+        const answer = { deleted: true, webhookId };
+        if (workflowId !== undefined) {
+          return jsonResult(await withCatalogVerdict(client, workflowId, answer));
+        }
+        return jsonResult({
+          ...answer,
+          validation: {
+            catalogChecked: false,
+            unavailable: "the workflow of this webhook trigger could not be found",
+            note:
+              "The delete LANDED. Call validate_workflow with the workflowId " +
+              "the trigger belonged to. Do not retry the delete.",
+          },
+        });
       }),
   );
 
