@@ -127,7 +127,7 @@ export async function searchKnowledge(
   return { runId: start.id, status: "completed", finished: true, answer };
 }
 
-/** Said on every tool: an empty answer is about the token, not the graph. */
+/** Said on every tool: an empty answer is about the clearance, not the graph. */
 const CLEARANCE_NOTE =
   "\n\nYOU READ WITH YOUR CLEARANCE: what is above it is " +
   "left out entirely, so an empty answer means nothing visible to YOU, " +
@@ -296,14 +296,14 @@ export function registerKnowledgeGraphTools(
   registerFactMaintenanceTools(server, client);
 }
 
-/** Said on every maintaining tool: whose rights it acts with, and what a refusal means. */
+/** Said on every maintaining tool: in whose name it is recorded, and what a refusal means. */
 const MAINTAIN_NOTE =
-  "\n\nThe change is recorded in the name of the person this token belongs to. " +
-  "A refusal says why; it does not mean the fact is wrong. Returns the fact's card as it is now.";
+  "\n\nThe change is recorded in your name. A refusal says why; it does not " +
+  "mean the fact is wrong. Returns the fact's card as it is now.";
 
 const FACT_ID = pathId.describe("The fact's id, from a search, a topic or read_fact.");
 
-/** Confirm, reject, correct, archive, restore, relabel: one fact, as the token's person. */
+/** Confirm, reject, correct, archive, restore, relabel: one fact, in the caller's name. */
 function registerFactMaintenanceTools(server: McpServer, client: AxonityClient): void {
   const facts = `${KNOWLEDGE}/facts`;
 

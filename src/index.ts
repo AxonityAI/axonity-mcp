@@ -427,8 +427,8 @@ const LABEL_UPDATE_NOTE =
   "`level`, or an audience taken away. WIDENING — a lower level, or an " +
   "audience added — makes it readable for more people, which is publishing " +
   "it, which a colleague who maintains those audiences does in Axonity. A " +
-  "refusal says why, and the way forward is to ask that colleague, not to try another route. `audienceIds` replaces " +
-  "the whole set — send the ones it keeps too. `level: null` removes the " +
+  "refusal says why, and the way forward is to ask that colleague, not to try " +
+  "another route. `audienceIds` replaces the whole set — send the ones it keeps too. `level: null` removes the " +
   "label, which leaves it readable by nobody.";
 
 /** What an agent or a process may read (axonity-mcp#88, S2). */
@@ -905,7 +905,7 @@ export const ENTITIES: EntityDef[] = [
       "send the complete object, or a limit you left out is gone.",
     publishNote:
       "The limits are what an executor on a customer's machine is allowed to " +
-      "do, which is why only a human makes them live. Until the approval is " +
+      "do, which is why they are made live in Axonity. Until the approval is " +
       "decided, the executors keep the limits published before. " +
       "\n\nPublishing is also what rebuilds the application's act/observe " +
       "tools from the published version. To publish again WITHOUT a change — " +

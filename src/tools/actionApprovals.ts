@@ -26,21 +26,22 @@ const WHAT_A_REQUEST_SAYS =
   "you saw earlier may be gone, and `ok` means ok now. Once the request is decided " +
   "(`approved`, `rejected` or `expired`) `check` is null: read `status`, " +
   "`statusReason` and `result` instead. " +
-  "Approving and rejecting happen in Axonity; `canDecide` is whether you can decide here.";
+  "Approving and rejecting happen in Axonity; `canDecide` is true when this request " +
+  "can be decided here.";
 
 const VIEW = z
   .enum(["mine", "all"])
   .optional()
   .describe(
     "`mine` (the backend's default): the requests you sent yourself. " +
-      " `all`: every request of the workspace.",
+      "`all`: every request of the workspace.",
   );
 
 export function registerActionApprovalTools(server: McpServer, client: AxonityClient): void {
   server.tool(
     "list_action_approvals",
     "List the requests for administration changes (a mailbox, a member, a role, an " +
-      "audience, the executors of an application…) that a token proposed and a person " +
+      "audience, the executors of an application…) that a connector proposed and a person " +
       "decides — how you find out whether a call that answered `NOT DONE YET` was " +
       "approved. Newest first. Optionally filter by `status`. The answer is one page " +
       "{items, nextCursor, pageSize, hasMore}: while `hasMore` is true pass `nextCursor` " +

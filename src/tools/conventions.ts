@@ -734,7 +734,7 @@ get "into" a workflow — there is no attach route for it):
   validator flags a step whose owner agent or referenced tool no longer exists —
   \`validate_workflow\` is how you catch a bad reference before publishing.
 - The OWNER of a workflow is \`orchestratorAgentId\`. There is no
-  \`ownerAgentId\` on a workflow: sending one is refused, and a token that does
+  \`ownerAgentId\` on a workflow: sending one is refused, and a caller that does
   so reads the refusal as a rights problem when the name is simply wrong.
 - Prefer \`apply_workflow_mutations\` (e.g. \`add_step\`, \`update_step\`,
   \`add_edge\`) over hand-building this JSON: the backend fills defaults and
@@ -1206,8 +1206,8 @@ refused write says which rule applied.
   \`read_secret\`. An empty list means nobody has filled the secret in yet: the
   connector will author fine and fail at RUN time. Say so to your human, with the
   secret's name, rather than reporting the wiring as done.
-- You cannot create, change or delete a secret. That is a human act in Axonity →
-  Settings → Secrets, and the backend refuses it from this connector's token.
+- You cannot create, change or delete a secret. That is done in Axonity →
+  Settings → Secrets.
 - A secret's \`metadata\` (connection config, e.g. a session_cookie handshake)
   comes back with credential-shaped entries withheld, listed under
   \`metadataRedacted\`. If you need one of those values, a human reads it in
@@ -1337,14 +1337,14 @@ the rows; the rows come from \`read_data_table\`.
 ## Who may read what
 Every policy, skill, reference doc and table carries a label: \`level\`
 (public, internal, confidential) and \`audienceIds\`, whom it is meant for. An
-agent and a workflow carry a \`clearance\`; so does your token, and you read
-with it. Look audience ids up with \`list_audiences\` — never guess one, and
+agent and a workflow carry a \`clearance\`; so do you, and you read
+with your own. Look audience ids up with \`list_audiences\` — never guess one, and
 compare on id, never on name. \`level: null\` makes a thing readable by nobody.
 Narrowing a label is always allowed; widening it is done by a colleague in
 Axonity.
 
 ## Tenant
-- Your token fixes the tenant. You cannot act across tenants; never send a
+- You work in one tenant. You cannot act across tenants; never send a
   tenant id in a body.
 - \`read_model_tier_map\` says what \`capabilityTier\` actually RESOLVES TO on
   this tenant. The tier is the field you write; the model is what you are

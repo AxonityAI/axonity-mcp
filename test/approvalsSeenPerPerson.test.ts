@@ -187,8 +187,8 @@ describe("what a request says about itself (A2, A5a, A5b, H3b)", () => {
   ])("%s separates approval authority, rejection authority and pending status", async (tool) => {
     const { tools } = await connected();
     const description = tools.get(tool)!.description ?? "";
-    expect(description).toContain("`canDecide` is whether you can approve it here");
-    expect(description).toContain("`canReject` is whether you can reject it here");
+    expect(description).toContain("`canDecide` is true when this request can be approved here");
+    expect(description).toContain("`canReject` is true when it can be rejected here");
     expect(description).toContain("`status` must be `pending`");
     expect(description).not.toContain("whether approving it would succeed");
   });

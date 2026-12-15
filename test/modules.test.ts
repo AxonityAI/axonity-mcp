@@ -338,8 +338,8 @@ describe("personal module settings boundary", () => {
 describe("what the module settings tools say about writing, and where the tools stop", () => {
   const write = () => registered().tool("update_module_settings").description;
 
-  it("says what the write does, and that it is recorded under the token's person", () => {
-    expect(write()).toMatch(/recorded under the person the token belongs to/i);
+  it("says what the write does, and that it is recorded in your name", () => {
+    expect(write()).toMatch(/recorded in your name/i);
     expect(write()).not.toMatch(/service token|personal token|owner who is an administrator|author scope/i);
   });
 

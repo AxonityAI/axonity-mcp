@@ -187,13 +187,13 @@ const WHOSE_REQUESTS =
   "has `origin: mcp`. `all` is every request of the workspace, whatever it came through.";
 
 const WHAT_A_REQUEST_SAYS =
-  "\n\nEACH REQUEST SAYS WHERE IT CAME FROM AND WHETHER YOU MAY DECIDE IT: " +
+  "\n\nEACH REQUEST SAYS WHERE IT CAME FROM AND WHAT CAN BE DONE WITH IT: " +
   "`origin` is `mcp` (sent by a connector), `agent` (proposed by an internal " +
   "agent) or `screen` (requested at a screen). `requestedByName` is the person " +
   "who asked, or the agent's name when `origin` is `agent`; it is null when no " +
   "person asked and for an agent that has since been deleted. `canDecide` is " +
-  "whether you can approve it here; `canReject` is whether you can reject it here. These " +
-  "are separate: approval can be blocked by clearance or credential-routing " +
+  "true when this request can be approved here; `canReject` is true when it " +
+  "can be rejected here. These are separate: approval can be blocked by clearance or credential-routing " +
   "checks while rejection remains allowed. To make a new decision, `status` must be `pending`; " +
   "neither flag is a pending-status check or a guarantee of publication. " +
   "Approving and rejecting happen in Axonity. ";
@@ -227,8 +227,8 @@ const VIEW = z
   .enum(["mine", "all"])
   .optional()
   .describe(
-    "`mine` (the backend's default): the requests you sent through your own " +
-      "tokens. `all`: every request of the workspace.",
+    "`mine` (the backend's default): the requests you sent yourself. " +
+      "`all`: every request of the workspace.",
   );
 
 /**
@@ -530,7 +530,7 @@ export function registerApprovalTools(
     "List the RELEASE approvals you may see — the read-back for " +
       "request_publish_release, which had none: the connector could propose a " +
       "release and then had no way to see what became of it. Newest first, " +
-      "optionally filtered by status. Approving and rejecting a release are " +
+      "optionally filtered by status. Approving and rejecting a release " +
       "happen in Axonity. " +
       WHOSE_REQUESTS +
       WHAT_A_REQUEST_SAYS +
@@ -579,8 +579,8 @@ export function registerApprovalTools(
       "the blockers that name it, and so is a skill, policy or reference doc " +
       "joining or leaving an agent. `ready` and the counts stay the whole " +
       "release's. " +
-      "\n\nApproving publishes every member in dependency order, all-or-nothing, " +
-      "and only a human can do it in Axonity." +
+      "\n\nApproving, which happens in Axonity, publishes every member in " +
+      "dependency order, all-or-nothing." +
       ONLY_YOUR_OWN_OR_ADMIN +
       WHAT_A_REQUEST_SAYS +
       CURRENT_REQUEST_VERSION,

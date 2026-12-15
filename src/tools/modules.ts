@@ -87,7 +87,12 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "label describe the value type and human name; hasDefault distinguishes an " +
       "absent default from JSON null. group is the heading a screen shows the " +
       "setting under, and choiceLabels the label it shows for an option (the " +
-      "stored value is always the option, never the label). itemSelectedBy, on a list, names the start-input key whose value picks the one item a run reads. token is how a write to that setting is handled: `allow` (the default) — it is written; `approval` — the write is only a PROPOSAL: update_module_settings answers 202 and a person approves it in Axonity (Approvals → Admin requests), Mail's mailboxes are such a field; `deny` — a person changes it in Axonity. "+
+      "stored value is always the option, never the label). itemSelectedBy, on a list, " +
+      "names the start-input key whose value picks the one item a run reads. " +
+      "token is how a write to that setting is handled: `allow` (the default) — it is " +
+      "written; `approval` — the write is only a PROPOSAL: update_module_settings " +
+      "answers 202 and a person approves it in Axonity (Approvals → Admin requests), " +
+      "Mail's mailboxes are such a field; `deny` — a person changes it in Axonity. " +
       "Reading it " +
       "is unchanged in all three. fields and item describe " +
       "nested object/list " +
@@ -121,7 +126,7 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "override and own lock; follow_deploy uses the server's latest deployed value " +
       "and preserves the own lock. The backend validates field rights, levels, locks " +
       "and revisions, rejects duplicate keys, and derives who made the change, and through which route, from " +
-      "the authenticated request. The save is recorded under the person the token belongs to. " +
+      "the authenticated request. The save is recorded in your name. " +
       "Each field's `token` (read_module_settings_schema) says how its write is handled: `allow` " +
       "writes it; `approval` does NOT write it — the call answers 202 and the text " +
       "starts NOT DONE YET with an approval id, a person approves in Axonity " +

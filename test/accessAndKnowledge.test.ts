@@ -339,13 +339,14 @@ describe("maintaining a fact, as the person who made the token (axonity-flow#220
     });
   }
 
-  it("the fact routes are no longer excluded, and every tool says whose rights it uses", () => {
+  it("the fact routes are no longer excluded, and every tool says the change is recorded in your name", () => {
     const { descriptions } = setup();
     for (const action of ["archive", "restore", "confirm", "reject", "correct", "relabel", "right-version"]) {
       expect(forbids("POST", `/api/v1/knowledge/facts/f1/${action}`), action).toBe(false);
     }
     for (const name of cases.map(([n]) => n)) {
-      expect(descriptions.get(name), name).toMatch(/person who made this token/i);
+      expect(descriptions.get(name), name).toMatch(/recorded in your name/);
+      expect(descriptions.get(name), name).not.toMatch(/\btoken\b/i);
     }
   });
 });

@@ -246,7 +246,7 @@ describe("list_conversations", () => {
 
   it("says whose chats, which filters where, that it pages, and where the tile is", () => {
     const d = setup().descriptions.get("list_conversations")!;
-    expect(d).toMatch(/token belongs to/);
+    expect(d).toMatch(/only the chats you opened/);
     expect(d).toMatch(/With `dashboardId`.*`status`, `createdAfter`\/`createdBefore` and `q`/s);
     expect(d).toMatch(/Without `dashboardId`.*`status`, `createdAfter`\/`createdBefore`/s);
     expect(d).toMatch(/refused here rather than half-applied/);
@@ -369,8 +369,8 @@ describe("start_conversation", () => {
     expect(d).toMatch(/read_run_invocation_messages/);
     expect(d).toMatch(/read_measure/);
     expect(d).toMatch(/show_visual/);
-    expect(d).toMatch(/token belongs to/);
-    expect(d).toMatch(/through the token that started it/);
+    expect(d).toMatch(/THE CHAT IS OPENED AS YOU/);
+    expect(d).toMatch(/through this connector/);
     expect(d).not.toMatch(/service token|'author' scope|any token they minted/);
   });
 });
