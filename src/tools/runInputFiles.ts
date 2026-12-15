@@ -150,7 +150,7 @@ const descriptionWith = (howToGive: string): string =>
   "Upload a file that a workflow run will START with, and get back its " +
   "reference `{ fileId, filename, contentType, sizeBytes, sha256 }` — the " +
   "same upload the start form in Axonity makes. Nothing runs; the file is " +
-  "only stored. Needs a token with the `author` scope, like start_workflow_run." +
+  "only stored." +
   "\n\nUSE THE REFERENCE in start_workflow_run's `triggerInput`, as returned, " +
   "under a parameter the start declares as a file (`file`), or inside a list " +
   "under one declared as a list of files: `{ \"files\": [ref1, ref2] }`. " +
@@ -256,8 +256,7 @@ const REQUEST_UPLOAD_DESCRIPTION =
   "reference `{ fileId, filename, contentType, sizeBytes, sha256 }` that goes " +
   "into start_workflow_run's `triggerInput`, like the one upload_run_input_file " +
   "gives. This needs a client that can make an HTTP PUT (a shell or an HTTP " +
-  "tool); an agent that cannot cannot use this route." +
-  "\n\nNeeds a token with the `author` scope, like upload_run_input_file.";
+  "tool); an agent that cannot cannot use this route.";
 
 const CONFIRM_UPLOAD_DESCRIPTION =
   "Confirm an upload asked for with request_run_input_upload, after you PUT " +

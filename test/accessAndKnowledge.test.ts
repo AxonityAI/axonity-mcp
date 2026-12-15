@@ -119,16 +119,17 @@ describe("S2 — labels and clearances are described where they are written", ()
       expect(create).toMatch(/list_audiences/);
       const update = descriptions.get(`update_${singular}`)!;
       expect(update).toMatch(/WIDENING/);
-      expect(update).toMatch(/A token never can/);
+      expect(update).not.toMatch(/\btoken\b/i);
       expect(update).toMatch(/replaces the whole set/);
     });
   }
 
-  it("agent: clearance is an administrator's, so a token leaves it out", () => {
+  it("agent: clearance is described without saying who sets it", () => {
     const { descriptions } = setup();
     for (const name of ["create_agent", "update_agent"]) {
       expect(descriptions.get(name)).toMatch(/`clearance` is `\{ maxLevel, audienceIds \}`/);
-      expect(descriptions.get(name)).toMatch(/Only an ADMINISTRATOR sets it/);
+      expect(descriptions.get(name)).not.toMatch(/Only an ADMINISTRATOR/);
+      expect(descriptions.get(name)).toMatch(/workspace default/);
     }
   });
 
@@ -240,10 +241,10 @@ describe("S5 — the knowledge graph is readable", () => {
     expect(cases.map(([name]) => name)).not.toContain("search_knowledge_graph");
   });
 
-  it("every tool says it reads with the token's clearance", () => {
+  it("every tool says it reads with your clearance", () => {
     const { descriptions } = setup();
     for (const [name] of cases) {
-      expect(descriptions.get(name), name).toMatch(/YOUR TOKEN'S CLEARANCE/);
+      expect(descriptions.get(name), name).toMatch(/YOU READ WITH YOUR CLEARANCE/);
     }
   });
 
@@ -338,13 +339,14 @@ describe("maintaining a fact, as the person who made the token (axonity-flow#220
     });
   }
 
-  it("the fact routes are no longer excluded, and every tool says whose rights it uses", () => {
+  it("the fact routes are no longer excluded, and every tool says the change is recorded in your name", () => {
     const { descriptions } = setup();
     for (const action of ["archive", "restore", "confirm", "reject", "correct", "relabel", "right-version"]) {
       expect(forbids("POST", `/api/v1/knowledge/facts/f1/${action}`), action).toBe(false);
     }
     for (const name of cases.map(([n]) => n)) {
-      expect(descriptions.get(name), name).toMatch(/person who made this token/i);
+      expect(descriptions.get(name), name).toMatch(/recorded in your name/);
+      expect(descriptions.get(name), name).not.toMatch(/\btoken\b/i);
     }
   });
 });

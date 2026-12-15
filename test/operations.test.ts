@@ -130,14 +130,14 @@ describe("list_environment_webhook_triggers", () => {
     expect(result.content[0].text).not.toMatch(/read-only token/);
   });
 
-  it("says up front that it is for administrators and returns no secret", () => {
+  it("says what it returns (no secret), not who may call it", () => {
     const descriptions = new Map<string, string>();
     registerTriggerTools(
       { tool: (name: string, d: string) => descriptions.set(name, d) } as never,
       fakeClient() as never,
     );
     const d = descriptions.get("list_environment_webhook_triggers")!;
-    expect(d).toMatch(/ADMINISTRATOR ONLY/);
+    expect(d).not.toMatch(/ADMINISTRATOR ONLY|created by an administrator/);
     expect(d).toMatch(/No secret/);
     expect(d).toMatch(/Read-only/);
   });

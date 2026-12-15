@@ -80,10 +80,9 @@ describe("validate_workflow describes both routes as main runs them", () => {
     expect(description).toMatch(/`catalogChecked: false`[^.]*structurally\s+sound/);
   });
 
-  it("says which token each route takes", () => {
+  it("says what each route checks, not which token it takes", () => {
     const { description } = tool();
-    expect(description).toMatch(/document[^\n]*read-only token/);
-    expect(description).toMatch(/workflowId[^\n]*`author` scope/);
+    expect(description).not.toMatch(/read-only token|`author` scope/);
   });
 
   it("the guide says the same, not that the document route is stateless", () => {
@@ -91,10 +90,8 @@ describe("validate_workflow describes both routes as main runs them", () => {
     expect(CONVENTIONS).not.toMatch(/without a catalog it can only judge STRUCTURE/);
     expect(CONVENTIONS).toMatch(/`validate_workflow\(\{ document \}\)` judges the document against the same\s+catalog/);
     expect(CONVENTIONS).not.toMatch(/These four are stateless and work with\s+read-only tokens/);
-    // Review 14: the guide's own sentence on the stored route's scope.
-    expect(CONVENTIONS).toMatch(
-      /except \`validate_workflow\(\{ workflowId \}\)\`,\s+which needs the \`author\` scope|except `validate_workflow\(\{ workflowId \}\)`,\s+which needs the `author` scope/,
-    );
+    // The guide does not say which token the stored route takes.
+    expect(CONVENTIONS).not.toMatch(/which needs the \\?`author\\?` scope|needs a token with\s+the \\?`author\\?` scope/);
   });
 });
 

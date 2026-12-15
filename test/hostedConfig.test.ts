@@ -134,7 +134,7 @@ describe("the entry point in HTTP mode", () => {
       const tools = ((await res.json()) as { result: { tools: { name: string; description: string }[] } })
         .result.tools;
       const del = tools.find((t) => t.name === "delete_run")!;
-      expect(del.description).toMatch(/^NOT AVAILABLE WITH A PERSONAL TOKEN/);
+      expect(del.description).not.toMatch(/personal token|closed to tokens|not available with/i);
       expect(stderr).not.toContain("axp_entry");
     } finally {
       child.kill();

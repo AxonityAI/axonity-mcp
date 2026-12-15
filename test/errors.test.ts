@@ -161,3 +161,57 @@ describe("the structured error envelope", () => {
     expect(new NotFoundError().retryable).toBe(false);
   });
 });
+
+describe("a refused call says which rule applies and what the person can do on the screen", () => {
+  const forbidden = (message: string): string =>
+    shown(errorForStatus(403, { error: "forbidden", code: "forbidden", retryable: false, message }));
+
+  it("names the switch 'Run actions' as the token screen labels it", () => {
+    const said = "This token was made without 'Run actions'. Make a new token with it switched on.";
+    const text = forbidden(said);
+    expect(text).toContain("'RUN ACTIONS' IS OFF");
+    expect(text).toContain("'Run actions'");
+    expect(text).toContain("on the token screen");
+    expect(text).toContain(said);
+    expect(text).not.toMatch(/administration change answers/);
+  });
+
+  it("names the switch 'Build and change objects, request publication' exactly as the screen does", () => {
+    const text = forbidden(
+      "This token was made without 'Build and change objects, request publication'. " +
+        "Make a new token with it switched on.",
+    );
+    expect(text).toContain("'Build and change objects, request publication'");
+    expect(text).toContain("on the token screen");
+    expect(text).not.toContain("Build drafts");
+  });
+
+  it("says a route closed to tokens is a person's act in the browser", () => {
+    const text = forbidden("This route is closed to tokens. Use Axonity in the browser, or ask for it to be opened.");
+    expect(text).toContain("CLOSED TO TOKENS");
+    expect(text).toContain("a person does in Axonity, in the browser");
+  });
+
+  it("says a token with a read limit needs 'Everything I can read'", () => {
+    const text = forbidden(
+      "This token was made with a limit on what it reads, and this action reads data without that limit. " +
+        "Make a token with 'Everything I can read' to use it.",
+    );
+    expect(text).toContain("READ LIMIT");
+    expect(text).toContain("'Everything I can read'");
+  });
+
+  it("says a missing administrator role is the person's role, not a switch", () => {
+    const text = forbidden("This action needs an administrator. Your role in this workspace is not one.");
+    expect(text).toContain("ADMINISTRATOR ONLY");
+    expect(text).toContain("role of the person who created it");
+    expect(text).not.toContain("'Run actions'");
+  });
+
+  it("lists the two switches only as the fallback, when the platform says nothing it knows", () => {
+    const text = forbidden("Forbidden");
+    expect(text).toContain("'Run actions'");
+    expect(text).toContain("'Build and change objects, request publication'");
+    expect(text).not.toContain("Build drafts");
+  });
+});

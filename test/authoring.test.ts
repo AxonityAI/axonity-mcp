@@ -39,7 +39,7 @@ function setup(register: (s: never, c: never, d?: never) => void, def?: unknown)
 }
 
 describe("validation tools", () => {
-  it("the 4 analysis tools say whether a read-only token may call them", () => {
+  it("the 4 analysis tools say what they do, not which token may call them", () => {
     const captured: Record<string, string> = {};
     const capturingServer = {
       tool: (name: string, description: string) => {
@@ -55,7 +55,7 @@ describe("validation tools", () => {
     };
     registerValidationTools(capturingServer as never, {} as never);
     for (const tool of Object.keys(captured)) {
-      expect(captured[tool]).toMatch(/read-only/i);
+      expect(captured[tool]).not.toMatch(/read-only (service )?token|`author` scope/i);
     }
   });
 

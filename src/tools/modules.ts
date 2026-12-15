@@ -51,8 +51,8 @@ const SETTINGS_RESPONSE =
   "effectiveIsSet distinguishes no effective value from an effective JSON null. " +
   "hasDeployment says whether deploymentValue exists. locked is the effective lock; " +
   "ownLocked belongs to this workspace context. mayWrite reports current write " +
-  "permission; writeNeedsApproval is true when a write through a token is only a " +
-  "proposal a person approves (the field's `token` is `approval`); " +
+  "permission; writeNeedsApproval is true when a write is only a " +
+  "proposal a person approves in Axonity (the field's `token` is `approval`); " +
   "roleConflict and needsChoice report resolution state. " +
   "sources is a list of {level, subjectId, value, locked, via, changedAt, actorLabel} " +
   "records filtered by the server for this caller. via, changedAt and actorLabel " +
@@ -87,13 +87,13 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "label describe the value type and human name; hasDefault distinguishes an " +
       "absent default from JSON null. group is the heading a screen shows the " +
       "setting under, and choiceLabels the label it shows for an option (the " +
-      "stored value is always the option, never the label). itemSelectedBy, on a list, names the start-input key whose value picks the one item a run reads. token says what a token " +
-      "may do with that setting when it writes it: `allow` (the default) — the " +
-      "token writes it, within its owner's rights and its scope; `approval` — the " +
-      "token only PROPOSES the write: update_module_settings answers 202 and a " +
-      "person approves it in Axonity (Approvals → Admin requests), Mail's " +
-      "mailboxes are such a field; `deny` — no token writes it, a personal token of " +
-      "an administrator included, and a person changes it in Axonity. Reading it " +
+      "stored value is always the option, never the label). itemSelectedBy, on a list, " +
+      "names the start-input key whose value picks the one item a run reads. " +
+      "token is how a write to that setting is handled: `allow` (the default) — it is " +
+      "written; `approval` — the write is only a PROPOSAL: update_module_settings " +
+      "answers 202 and a person approves it in Axonity (Approvals → Admin requests), " +
+      "Mail's mailboxes are such a field; `deny` — a person changes it in Axonity. " +
+      "Reading it " +
       "is unchanged in all three. fields and item describe " +
       "nested object/list " +
       "values with {name, kind, label, description, required, agentReadsText, " +
@@ -126,26 +126,19 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "override and own lock; follow_deploy uses the server's latest deployed value " +
       "and preserves the own lock. The backend validates field rights, levels, locks " +
       "and revisions, rejects duplicate keys, and derives who made the change, and through which route, from " +
-      "the authenticated request. Who may write: a service token needs the author scope AND an " +
-      "owner who is an administrator of this workspace right now (checked live on " +
-      "every call, so a member's author token is refused, for writing and for " +
-      "proposing alike); a personal token also needs an owner who is an administrator; a personal " +
-      "token writes with that person's rights, needs the token's 'Run actions' choice, and " +
-      "the save is recorded under that person. " +
-      "Either can write permitted workspace fields, including admin-classified fields, " +
-      "within what each field's `token` says (read_module_settings_schema): `allow` " +
+      "the authenticated request. The save is recorded in your name. " +
+      "Each field's `token` (read_module_settings_schema) says how its write is handled: `allow` " +
       "writes it; `approval` does NOT write it — the call answers 202 and the text " +
       "starts NOT DONE YET with an approval id, a person approves in Axonity " +
       "(Approvals → Admin requests), and you poll get_action_approval and never repeat " +
-      "the call (a second identical request returns the same approval); `deny`: no " +
-      "token writes that one, a personal token of an administrator included, and a " +
-      "person changes it in Axonity. A whole PATCH is ONE request when any change in " +
+      "the call (a second identical request returns the same approval); `deny`: " +
+      "a person changes it in Axonity. A whole PATCH is ONE request when any change in " +
       "it needs approval: nothing is applied until it is approved, and then all of it. " +
       "The patch is checked before a request is made: a field that is wrong is a 422 " +
       "that names it, e.g. `mailboxes[0].address: <reason>` — fix that field and send " +
       "again; no request exists then. " +
       "Only the workspace level is written here: installation, role and personal settings " +
-      "are changed by a person in Axonity in the browser, never through a token. " +
+      "are changed by a person in Axonity in the browser. " +
       "A stale revision is refused: reread settings before deciding what to save. " +
       SETTINGS_RESPONSE,
     {
@@ -173,17 +166,10 @@ export function registerModuleTools(server: McpServer, client: AxonityClient): v
       "NOT DONE YET (`pending_approval`, the normal case): nothing is switched " +
       "yet; a PERSON " +
       "decides in Axonity (Approvals → Admin requests) — for a PLATFORM module " +
-      "such as Reader that person must be a platform administrator, for a " +
-      "workspace plug-in the workspace administrator. Poll get_action_approval " +
+      "such as Reader or a workspace plug-in. Poll get_action_approval " +
       "and never repeat the call (the same request returns the same approval); " +
-      "tell your human plainly that they have to decide it. `status: approved`: the " +
-      "environment allows its tokens to do this themselves " +
-      "(`token_self_publish`, off by default and never on in a protected " +
-      "environment), so the module is already on — check it with list_modules. " +
-      "For a platform module that also needs the token's owner to be a " +
-      "platform administrator; otherwise it stays pending." +
-      "\n\nNeeds a personal token with the `Run actions` choice whose owner is " +
-      "a workspace administrator.",
+      "tell your human plainly that they have to decide it. `status: approved`: " +
+      "the module is already on — check it with list_modules.",
     { id },
     async ({ id }) => guard(async () =>
       jsonResult(await client.put(`/api/v1/modules/${seg(id)}/enabled`, { enabled: true }))),

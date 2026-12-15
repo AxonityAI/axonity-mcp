@@ -291,8 +291,7 @@ export function registerCompanyTools(
       "every other entity, this does NOT publish — it creates a pending approval " +
       "a human approves in Axonity. Company is a singleton, so unlike the others " +
       "this takes NO id: the server resolves the one company from your tenant. " +
-      "(Direct company publish is closed to service tokens — this is the only " +
-      "path.)",
+      "(This is the only path to publish the company document.)",
     {
       changeSummary: z
         .string()

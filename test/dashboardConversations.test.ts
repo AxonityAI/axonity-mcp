@@ -246,7 +246,7 @@ describe("list_conversations", () => {
 
   it("says whose chats, which filters where, that it pages, and where the tile is", () => {
     const d = setup().descriptions.get("list_conversations")!;
-    expect(d).toMatch(/token belongs to/);
+    expect(d).toMatch(/only the chats you opened/);
     expect(d).toMatch(/With `dashboardId`.*`status`, `createdAfter`\/`createdBefore` and `q`/s);
     expect(d).toMatch(/Without `dashboardId`.*`status`, `createdAfter`\/`createdBefore`/s);
     expect(d).toMatch(/refused here rather than half-applied/);
@@ -362,19 +362,16 @@ describe("start_conversation", () => {
     });
   }
 
-  // The LOCAL text (a service token): its scope sentences are true there. The
-  // hosted text, for a personal token, is worded in test/routeClasses.test.ts.
-  it("says it executes, answers in the background, and as whom (local connector)", () => {
+  it("says it executes, answers in the background, and as whom", () => {
     const d = setup().descriptions.get("start_conversation")!;
     expect(d).toMatch(/EXECUTES/);
     expect(d).toMatch(/send_run_message/);
     expect(d).toMatch(/read_run_invocation_messages/);
     expect(d).toMatch(/read_measure/);
     expect(d).toMatch(/show_visual/);
-    expect(d).toMatch(/token belongs to/);
-    expect(d).toMatch(/lacks the 'author' scope/);
-    expect(d).toMatch(/read-only/);
-    expect(d).toMatch(/any token they minted/);
+    expect(d).toMatch(/THE CHAT IS OPENED AS YOU/);
+    expect(d).toMatch(/through this connector/);
+    expect(d).not.toMatch(/service token|'author' scope|any token they minted/);
   });
 });
 
@@ -400,11 +397,11 @@ describe("the run tools say where a conversation is", () => {
     expect(descriptions.get("read_run_trace")!).toMatch(/read_run_invocation_messages/);
   });
 
-  it("send_run_message names the follow-up refusals and its scope", () => {
+  it("send_run_message names the follow-up refusals", () => {
     const d = setup().descriptions.get("send_run_message")!;
     expect(d).toMatch(/not awaiting a message right now/);
     expect(d).toMatch(/404/);
-    expect(d).toMatch(/operate/);
+    expect(d).not.toMatch(/operate. scope/);
   });
 
   it("send_run_message hands 'still answering' back unchanged", async () => {

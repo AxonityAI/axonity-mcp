@@ -35,26 +35,15 @@ const EXECUTORS = "/api/v1/executors";
 const APPLICATION_ID = pathId.describe("The application's id.");
 const EXECUTOR_ID = pathId.describe("The executor's id.");
 
-const ADMIN_ONLY =
-  "ADMINISTRATOR ONLY on the platform: a token acts with the role of the " +
-  "person who created it, so this is refused with a 403 unless that person " +
-  "is an administrator. Do not retry with the same token — use a token " +
-  "created by an administrator, or ask an administrator (Digital Twin → " +
-  "Applications).";
-
 const PROPOSES =
-  "THROUGH A TOKEN THIS IS A PROPOSAL: the token's person must be an " +
-  "administrator, and the call is not done — it answers 202 and your result " +
+  "THIS IS A PROPOSAL: the call is not done — it answers 202 and your result " +
   "starts NOT DONE YET with an approval id. A person approves it in Axonity " +
   "(Approvals → Admin requests); poll get_action_approval and do not repeat " +
   "the call (a second identical request returns the same approval).";
 
-const ONLY_A_PERSON =
-  "ONLY A PERSON: no token writes an application's knowledge, whatever its " +
-  "scopes or its person's role — the platform refuses every token with a 403 " +
-  "and a retry will not change that. What an application learns is written by " +
-  "a person in Axonity (Digital Twin → Applications); read it with " +
-  "list_application_knowledge.";
+const KNOWLEDGE_NOTE =
+  "An application's knowledge is kept in Axonity (Digital Twin → " +
+  "Applications); read it with list_application_knowledge.";
 
 const PAGE_NOTE =
   "THE RESPONSE IS ONE PAGE: { items, nextCursor, pageSize, hasMore }. While " +
@@ -86,7 +75,7 @@ export function registerApplicationTools(
     "read_application_executors",
     "Which executors (machines) an application runs on: `{ executorIds }`. " +
       "Read it before set_application_executors, which replaces the whole " +
-      `set.\n\n${ADMIN_ONLY}`,
+      `set.`,
     { id: APPLICATION_ID },
     async ({ id }) =>
       guard(async () => jsonResult(await client.get(`${APPLICATIONS}/${seg(id)}/executors`))),
@@ -140,7 +129,7 @@ export function registerApplicationTools(
     "read_executor_applications",
     "The other side of read_application_executors: which applications one " +
       "executor may operate, `{ applicationIds }`. To change the link, use " +
-      `set_application_executors on the application.\n\n${ADMIN_ONLY}`,
+      `set_application_executors on the application.`,
     { id: EXECUTOR_ID },
     async ({ id }) =>
       guard(async () => jsonResult(await client.get(`${EXECUTORS}/${seg(id)}/applications`))),
@@ -216,7 +205,7 @@ export function registerApplicationTools(
       "\n- `lesson`: `{ text }`, at most 500 characters. " +
       "\nNever put a secret's value in an entry: a step types a secret with " +
       "`type_secret` and the secret's NAME." +
-      `\n\n${ONLY_A_PERSON}`,
+      `\n\n${KNOWLEDGE_NOTE}`,
     {
       id: APPLICATION_ID,
       kind: KIND.describe("What kind of entry this is."),
@@ -241,7 +230,7 @@ export function registerApplicationTools(
       "lesson. Not a delete: it is kept, marked forgotten, with its versions, " +
       "and restore_application_knowledge brings it back. Only the current " +
       "version of an entry can be forgotten." +
-      `\n\n${ONLY_A_PERSON}`,
+      `\n\n${KNOWLEDGE_NOTE}`,
     {
       id: APPLICATION_ID,
       knowledgeId: pathId.describe("The entry's id, from list_application_knowledge."),
@@ -261,7 +250,7 @@ export function registerApplicationTools(
       "you want back (from list_application_knowledge_versions), or the " +
       "forgotten entry's id to undo forget_application_knowledge. The " +
       "current version cannot be restored — it already is current." +
-      `\n\n${ONLY_A_PERSON}`,
+      `\n\n${KNOWLEDGE_NOTE}`,
     {
       id: APPLICATION_ID,
       knowledgeId: pathId

@@ -60,7 +60,7 @@ export function registerFlowAppTools(server: McpServer, client: AxonityClient): 
 
   server.tool(
     "check_flow_app_manifest",
-    "Check a candidate Flow-App manifest against this workspace, as the person behind this token " +
+    "Check a candidate Flow-App manifest against this workspace, as you " +
       "may read it: the schema, and that every table, workflow and agent it asks for exists, is " +
       "published and fits. Run it until it reports no problems, before the pull request. It writes " +
       "nothing; a name you may not read is reported as not existing.",

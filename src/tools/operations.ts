@@ -123,9 +123,8 @@ export function registerOperationsTools(
       "old the oldest item is, and whether dispatch is alive. One call rather " +
       "than three. " +
       "\n\nRead it when a run you started is not moving — the answer is usually " +
-      "here rather than in the run. Note the `dispatch` block's numbers are " +
-      "administrator-only and may come back withheld for this token; the rest " +
-      "is tenant-scoped and yours.",
+      "here rather than in the run. Note the `dispatch` block's numbers may come back withheld; the rest " +
+      "is tenant-scoped.",
     {},
     async () => guard(async () => jsonResult(await client.get("/api/v1/queues/overview"))),
   );

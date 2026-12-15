@@ -980,7 +980,7 @@ export function registerRunTools(
       "while the analyst is still answering the previous turn — read_run until " +
       "its status says it is waiting, then send — and a 404 on a dashboard " +
       "conversation someone else opened, because a dashboard chat belongs to " +
-      "the person who opened it. Needs a token with the `operate` scope.",
+      "the person who opened it.",
     {
       runId: pathId.describe("The conversation run's id."),
       message: z.string().min(1).describe("The user turn to submit."),
@@ -1003,7 +1003,7 @@ export function registerRunTools(
   // What one route has and the other has not (includeArchived with a
   // dashboard, q without one) is a local refusal rather than a quiet drop.
   // Both routes return
-  // only the token holder's own dashboard chats; the Builder chat never
+  // only the caller's own dashboard chats; the Builder chat never
   // appears (test/denyList.ts says why it stays out).
 
   server.tool(
@@ -1028,9 +1028,8 @@ export function registerRunTools(
       "The two lists read a bare `createdBefore` date differently; see that " +
       "argument. " +
       "\n\nWHAT CANNOT BE FILTERED AT ALL: who opened the chat. Both lists " +
-      "return only the chats opened by the person this connector's token " +
-      "belongs to (who minted it) — a colleague's chat in the app is never " +
-      "listed. " +
+      "return only the chats you opened — a colleague's chat in the app is " +
+      "never listed. " +
       "\n\nEach row: `id` (the run id), `question` (the opening question, null " +
       "when the chat was opened without one), `dashboardId`, `status`, " +
       "`createdAt`/`startedAt`/`completedAt`, `createdByName`. The tile a " +
@@ -1179,17 +1178,14 @@ export function registerRunTools(
       "and the tools it called (`read_measure`, `show_visual`, with their " +
       "arguments) are in the transcript — the orchestrator row of " +
       "`agentInvocations`, read with read_run_invocation_messages. " +
-      "\n\nTHE CHAT IS OPENED AS A PERSON: the one this connector's token " +
-      "belongs to. The analyst reads with that person's access, and the chat " +
-      "appears in THEIR history on that dashboard in the app. Only that person " +
-      "can continue it — in the app, or through any token they minted. " +
+      "\n\nTHE CHAT IS OPENED AS YOU: the analyst reads with your access, " +
+      "and the chat appears in YOUR history on that dashboard in the app. " +
+      "Only you can continue it — in the app, or through this connector. " +
       "\n\nRefusals come from the backend unchanged: 404 when the dashboard " +
-      "does not exist or is not shared with that person, or when the Dashboard " +
+      "does not exist or is not shared with you, or when the Dashboard " +
       "Analyst is not available in this workspace; 403 with the module's own " +
-      "sentence when the `insights` module is switched off here; 403 for a " +
-      "token that may not start one — \"This service token lacks the " +
-      "'author' scope\" (it has other write scopes, e.g. only `operate`) or " +
-      "\"This service token is read-only\"; 422 for an oversized focus.",
+      "sentence when the `insights` module is switched off here; 422 for an " +
+      "oversized focus.",
     {
       dashboardId: pathId
         .min(1)

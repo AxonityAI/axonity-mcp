@@ -127,10 +127,10 @@ export async function searchKnowledge(
   return { runId: start.id, status: "completed", finished: true, answer };
 }
 
-/** Said on every tool: an empty answer is about the token, not the graph. */
+/** Said on every tool: an empty answer is about the clearance, not the graph. */
 const CLEARANCE_NOTE =
-  "\n\nYOU READ WITH YOUR TOKEN'S CLEARANCE: what it may not read is " +
-  "left out entirely, so an empty answer means nothing THIS TOKEN may see, " +
+  "\n\nYOU READ WITH YOUR CLEARANCE: what is above it is " +
+  "left out entirely, so an empty answer means nothing visible to YOU, " +
   "not that nothing was learned. If Cortex is switched off in the " +
   "workspace, the call is refused and says so.";
 
@@ -223,7 +223,7 @@ export function registerKnowledgeGraphTools(
       "`shelfLifeUntil`, and whether it waits on a person (`doubtful`, " +
       "`pendingCorrection`, `questionOpen`). " +
       "\n\nTo check what a run learned, look for that run in `provenance` " +
-      "and `events[].runId`. A fact this token may not read answers as not " +
+      "and `events[].runId`. A fact above your clearance answers as not " +
       "found, exactly like one that does not exist." +
       CLEARANCE_NOTE,
     { id: pathId.describe("The fact's id, from a search or a topic.") },
@@ -296,17 +296,14 @@ export function registerKnowledgeGraphTools(
   registerFactMaintenanceTools(server, client);
 }
 
-/** Said on every maintaining tool: whose rights it acts with, and what a refusal means. */
+/** Said on every maintaining tool: in whose name it is recorded, and what a refusal means. */
 const MAINTAIN_NOTE =
-  "\n\nYOU ACT AS THE PERSON WHO MADE THIS TOKEN: the platform lets you do " +
-  "this only for a fact whose audience that person maintains (their roles, " +
-  "or every audience when they are an administrator), and records it in " +
-  "their name. A refusal means that person may not, not that the fact is " +
-  "wrong. Returns the fact's card as it is now.";
+  "\n\nThe change is recorded in your name. A refusal says why; it does not " +
+  "mean the fact is wrong. Returns the fact's card as it is now.";
 
 const FACT_ID = pathId.describe("The fact's id, from a search, a topic or read_fact.");
 
-/** Confirm, reject, correct, archive, restore, relabel: one fact, as the token's person. */
+/** Confirm, reject, correct, archive, restore, relabel: one fact, in the caller's name. */
 function registerFactMaintenanceTools(server: McpServer, client: AxonityClient): void {
   const facts = `${KNOWLEDGE}/facts`;
 
@@ -338,7 +335,7 @@ function registerFactMaintenanceTools(server: McpServer, client: AxonityClient):
 
   server.tool(
     "confirm_fact",
-    "Say the fact is right, as the group the token's person maintains it " +
+    "Say the fact is right, as the group that maintains it " +
       "under: its sources get '+1 right' and its certainty is recomputed. " +
       "Only for a fact that is still open (draft, not confirmed, active)." +
       MAINTAIN_NOTE,
@@ -388,7 +385,7 @@ function registerFactMaintenanceTools(server: McpServer, client: AxonityClient):
     "relabel_fact",
     "Give a fact a new label: up to which level and for which audiences it " +
       "may be read. Narrowing is always allowed; widening only to audiences " +
-      "the token's person maintains. Audience ids come from list_audiences." +
+      "you maintain. Audience ids come from list_audiences." +
       MAINTAIN_NOTE,
     {
       id: FACT_ID,

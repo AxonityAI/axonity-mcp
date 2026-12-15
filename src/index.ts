@@ -29,8 +29,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { AxonityClient } from "./client.js";
 import { loadConfig, loadHttpConfig, transportOf } from "./config.js";
 import { startHostedServer } from "./http.js";
-import { forPersonalTokens, routesPerTool } from "./routeClasses.js";
-import { TOKEN_ROUTE_CLASSES } from "./generated/tokenRouteClasses.js";
 import { type BackendPlan, type ProbeServer, followBackendContract } from "./contract.js";
 import { registerConventions } from "./tools/conventions.js";
 import { registerEntityContractTools } from "./tools/entityContract.js";
@@ -428,10 +426,9 @@ const LABEL_UPDATE_NOTE =
   "CHANGING WHO MAY READ IT. Narrowing is always allowed: a higher " +
   "`level`, or an audience taken away. WIDENING — a lower level, or an " +
   "audience added — makes it readable for more people, which is publishing " +
-  "it, and only a colleague who maintains those audiences may do that. A " +
-  "token never can: the refusal says so, and the way forward is to ask a " +
-  "colleague in Axonity, not to try another route. `audienceIds` replaces " +
-  "the whole set — send the ones it keeps too. `level: null` removes the " +
+  "it, which a colleague who maintains those audiences does in Axonity. A " +
+  "refusal says why, and the way forward is to ask that colleague, not to try " +
+  "another route. `audienceIds` replaces the whole set — send the ones it keeps too. `level: null` removes the " +
   "label, which leaves it readable by nobody.";
 
 /** What an agent or a process may read (axonity-mcp#88, S2). */
@@ -443,7 +440,7 @@ const CLEARANCE_SHAPE =
 const AGENT_CLEARANCE_NOTE =
   "WHAT THE AGENT MAY READ. " +
   CLEARANCE_SHAPE +
-  " Only an ADMINISTRATOR sets it, so a token sending it is refused: leave " +
+  " Leave " +
   "it out and the agent gets the workspace default, internal for Staff. " +
   "Inside a workflow the agent never reads more than the workflow's own " +
   "clearance.";
@@ -908,7 +905,7 @@ export const ENTITIES: EntityDef[] = [
       "send the complete object, or a limit you left out is gone.",
     publishNote:
       "The limits are what an executor on a customer's machine is allowed to " +
-      "do, which is why only a human makes them live. Until the approval is " +
+      "do, which is why they are made live in Axonity. Until the approval is " +
       "decided, the executors keep the limits published before. " +
       "\n\nPublishing is also what rebuilds the application's act/observe " +
       "tools from the published version. To publish again WITHOUT a change — " +
@@ -1204,19 +1201,17 @@ export const registerHosted = (server: ProbeServer, client: AxonityClient): void
 
 /**
  * The hosted connector (AXONITY_MCP_TRANSPORT=http), started by Axonity beside
- * its API. Every caller holds a personal token, so every tool is worded with
- * what such a token may do there (`routeClasses.ts`). No contract check at
- * startup: it ships in the same image as the API it calls.
+ * its API. Every caller holds a personal token; a tool's text is the same for
+ * every token, and what a token may do is enforced at the call. No contract
+ * check at startup: it ships in the same image as the API it calls.
  */
 async function mainHttp(): Promise<void> {
   const config = loadHttpConfig();
-  const routes = await routesPerTool(registerHosted);
   await startHostedServer({
     ...config,
     serverInfo: SERVER_INFO,
     register: registerHosted,
     ...HOSTED_SURFACE,
-    prepare: (tools) => forPersonalTokens(tools, routes, TOKEN_ROUTE_CLASSES),
   });
 }
 

@@ -50,7 +50,7 @@ export const ENTITY_CONTRACT_UNAVAILABLE =
   "contract. Until this deploy serves it, the authority is the platform's own " +
   "answer: the refusal on save, `validate_workflow`, and the readiness of " +
   "`request_publish_*` / `get_publish_release`. Tell your human which " +
-  "environment this token points at if you need the contract.";
+  "environment this connector points at if you need the contract.";
 
 /** What the tool answers: the live contract, the not-served notice, or the error. */
 export async function readEntityContract(client: AxonityClient, kinds?: string[]) {

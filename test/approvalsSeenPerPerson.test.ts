@@ -6,6 +6,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
+import { errorForStatus } from "../src/errors.js";
 import { buildServer } from "../src/index.js";
 import { forbids } from "./denyList.js";
 
@@ -114,15 +115,14 @@ describe("`view` on the two approval lists (A2)", () => {
     expect(property.default).toBeUndefined();
   });
 
-  it.each(LISTS)("%s says whose requests `mine` and `all` show, and who may ask for `all`", async (tool) => {
+  it.each(LISTS)("%s says whose requests `mine` and `all` show; who may ask for `all` is in the 403", async (tool) => {
     const { tools } = await connected();
     const description = tools.get(tool)!.description ?? "";
     expect(description).toMatch(/`view`/);
     expect(description).toMatch(/`mine`/);
     expect(description).toMatch(/`all`/);
-    expect(description).toMatch(/administrators?/);
-    expect(description).toMatch(/403/);
-    expect(description).toMatch(/service token/);
+    // Who may ask for `all` is what the 403 says, not the description.
+    expect(description).not.toMatch(/administrators?|403|service token/i);
   });
 
   it("neither list describes itself as the whole tenant's queue any more", async () => {
@@ -163,9 +163,20 @@ describe("what a request says about itself (A2, A5a, A5b, H3b)", () => {
     "get_publish_approval",
     "list_publish_releases",
     "get_publish_release",
-  ])("%s says a token never decides, so `canDecide` is false through one", async (tool) => {
+  ])("%s says what `canDecide` means, not who may decide", async (tool) => {
     const { tools } = await connected();
-    expect(tools.get(tool)!.description ?? "").toMatch(/token never/i);
+    const description = tools.get(tool)!.description ?? "";
+    expect(description).not.toMatch(/token never|administrator's included|through a token/i);
+    expect(description).toMatch(/Approving and rejecting happen in Axonity/);
+  });
+
+  it("a member asking for `all` gets the 403's own words: administrator only", () => {
+    const err = errorForStatus(403, {
+      error: "forbidden", code: "forbidden", retryable: false,
+      message: "Only administrators can perform this action",
+    });
+    expect(err.message).toMatch(/ADMINISTRATOR ONLY/);
+    expect(err.message).toMatch(/Only administrators can perform this action/);
   });
 
   it.each([
@@ -176,8 +187,8 @@ describe("what a request says about itself (A2, A5a, A5b, H3b)", () => {
   ])("%s separates approval authority, rejection authority and pending status", async (tool) => {
     const { tools } = await connected();
     const description = tools.get(tool)!.description ?? "";
-    expect(description).toContain("`canDecide` is your authority to approve");
-    expect(description).toContain("`canReject` is your authority to reject");
+    expect(description).toContain("`canDecide` is true when this request can be approved here");
+    expect(description).toContain("`canReject` is true when it can be rejected here");
     expect(description).toContain("`status` must be `pending`");
     expect(description).not.toContain("whether approving it would succeed");
   });

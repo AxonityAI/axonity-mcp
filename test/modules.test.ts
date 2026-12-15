@@ -8,13 +8,7 @@ import type { AxonityClient } from "../src/client.js";
 import { collectCalledRoutes } from "../src/contract.js";
 import { errorForStatus } from "../src/errors.js";
 import { TOKEN_ROUTE_CLASSES } from "../src/generated/tokenRouteClasses.js";
-import { buildServer, registerAll, registerHosted } from "../src/index.js";
-import {
-  RUN_ACTIONS,
-  forPersonalTokens,
-  recordTools,
-  routesPerTool,
-} from "../src/routeClasses.js";
+import { buildServer, registerAll } from "../src/index.js";
 import { CONVENTIONS } from "../src/tools/conventions.js";
 import { FORBIDDEN, forbids } from "./denyList.js";
 
@@ -339,43 +333,25 @@ describe("personal module settings boundary", () => {
 });
 
 
-// B84 (axonity-flow#1826): a personal token of an administrator writes workspace
-// settings with its person's rights; a service token needs the author scope;
-// installation, role and personal settings stay with a person in the browser.
-describe("who may write module settings, and where the tools stop", () => {
+// B84 (axonity-flow#1826): installation, role and personal settings stay with a
+// person in the browser; who may write the workspace level is enforced at the call.
+describe("what the module settings tools say about writing, and where the tools stop", () => {
   const write = () => registered().tool("update_module_settings").description;
 
-  it("names both token kinds that may write the workspace level", () => {
-    expect(write()).toMatch(/service token needs the author scope/i);
-    expect(write()).toMatch(/personal token/i);
-    expect(write()).toMatch(/owner who is an administrator/i);
-    expect(write()).toMatch(/with that person's rights/i);
+  it("says what the write does, and that it is recorded in your name", () => {
+    expect(write()).toMatch(/recorded in your name/i);
+    expect(write()).not.toMatch(/service token|personal token|owner who is an administrator|author scope/i);
   });
 
-  it("says installation, role and personal settings are never written through a token", () => {
+  it("says installation, role and personal settings are changed by a person in Axonity", () => {
     expect(write()).toMatch(/installation, role and personal settings/i);
     expect(write()).toMatch(/person in Axonity/i);
   });
 
-  it("the conventions repeat both token kinds, without a second rule set", () => {
+  it("the conventions say a refused write names its rule, not what a token may do", () => {
     const section = CONVENTIONS.split("## Modules and settings")[1].split("\n## ")[0];
-    expect(section).toMatch(/personal token/i);
-    expect(section).toMatch(/author scope/i);
-  });
-
-  async function hostedDescriptions() {
-    const tools = recordTools(registerHosted, {} as AxonityClient);
-    const routes = await routesPerTool(registerHosted);
-    return new Map(
-      forPersonalTokens(tools, routes, TOKEN_ROUTE_CLASSES).map((t) => [t.name, t.description]),
-    );
-  }
-
-  it("the hosted wording never calls the three reads closed to a personal token", async () => {
-    const hosted = await hostedDescriptions();
-    for (const name of ["list_modules", "read_module_settings_schema", "read_module_settings"]) {
-      expect(hosted.get(name), name).not.toMatch(/^WITH A PERSONAL TOKEN|^NOT AVAILABLE/);
-    }
+    expect(section).toMatch(/refused write says which rule applied/i);
+    expect(section).not.toMatch(/personal token|service token|author scope/i);
   });
 
   it.each([
@@ -396,19 +372,11 @@ describe("who may write module settings, and where the tools stop", () => {
   });
 
   // B84: the backend's table lets a personal token write the workspace level as an
-  // administrator who left "Run actions" on (class actie_beheerder). The hosted
-  // wording is derived from that row, so it says exactly those two conditions.
-  it("B84: the backend's table opens the workspace write to a personal token of an administrator", async () => {
+  // administrator who left "Run actions" on (class actie_beheerder). The
+  // description does not say so: the refusal does.
+  it("B84: the backend's table opens the workspace write to a personal token of an administrator", () => {
     expect(TOKEN_ROUTE_CLASSES["PATCH /api/v1/modules/{module_id}/settings"]?.class).toBe("actie_beheerder");
-    const text = (await hostedDescriptions()).get("update_module_settings") ?? "";
-    expect(text).not.toMatch(/^NOT AVAILABLE/);
-    expect(text).toMatch(/^WITH A PERSONAL TOKEN this needs /);
-    expect(text).toContain(`'${RUN_ACTIONS}' switched on`);
-    expect(text).toContain("an administrator role in this workspace");
-  });
-
-  it("the written description names the Run actions choice a personal token also needs", () => {
-    expect(write()).toMatch(/Run actions/);
+    expect(write()).not.toMatch(/personal token|Run actions|service token|author scope/i);
   });
 
   // `token` per setting (flow `feat/module-setting-token-category`): `allow`,
@@ -426,22 +394,16 @@ describe("who may write module settings, and where the tools stop", () => {
       expect(text).toMatch(/`deny`/);
       expect(text).not.toMatch(/humanOnly/);
     }
-    expect(registered().tool("read_module_settings_schema").description).toMatch(/\btoken\b[^.]*may do/);
+    expect(registered().tool("read_module_settings_schema").description).toMatch(/\btoken\b[^.]*how a write to that setting is handled/);
     expect(write()).toMatch(/NOT DONE YET/);
     expect(write()).toMatch(/get_action_approval/);
     expect(write()).toMatch(/mailboxes\[0\]\.address/);
     expect(write()).toMatch(/person changes it in Axonity/i);
   });
 
-  // Backend `module_settings.py` setting_write: a service token writes (allow)
-  // or proposes (approval) at workspace level only with `author` AND an owner
-  // who is an administrator of the workspace right now.
-  it("says a service token needs author AND an owner who is now an administrator, for allow and approval", () => {
-    expect(write()).toMatch(/service token[^.]*`?author`?[^.]*AND[^.]*(owner|person)[^.]*administrator/i);
-    expect(write()).toMatch(/now|live/i);
-    expect(write()).toMatch(/for writing and for proposing alike/);
-    expect(write()).not.toMatch(/a service token with the author scope, or/);
-    expect(write()).toMatch(/member's author token is refused/);
+  // Who may write at workspace level is enforced at the call; the text does not say.
+  it("does not say which token may write the workspace level", () => {
+    expect(write()).not.toMatch(/service token|author scope|member's author token|owner who is an administrator/i);
   });
 
   it("reads writeNeedsApproval off the settings response", () => {

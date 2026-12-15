@@ -31,10 +31,8 @@ import { seg } from "../ids.js";
  */
 const STATUS =
   "READ THE ANSWER'S `status`: `pending` means a person has still to approve it " +
-  "in Axonity; `approved` means it was approved and published at once, in the " +
-  "name of your token's owner, because this environment lets its tokens do " +
-  "that (`token_self_publish`; never in a protected environment) — say so to " +
-  "your human.";
+  "in Axonity; `approved` means it was approved and published at once — " +
+  "say so to your human.";
 const REFUSED =
   " A request with blockers is REFUSED with them (422 `publish_not_ready`, " +
   "per entity, with each blocker's code and message) and nothing is recorded: " +

@@ -86,8 +86,7 @@ export function registerAccessTools(server: McpServer, client: AxonityClient): v
       "colleague with several roles reads with the widest. " +
       "\n\nRoles are for people. An agent, a workflow and your own token " +
       "have a clearance of their own instead. An agent and a workflow never " +
-      "maintain anything; your token maintains what the person who made it " +
-      "maintains (their roles, or every audience for an administrator)." +
+      "maintain anything; you maintain what the person you act for maintains." +
       PAGE_NOTE,
     { limit: LIMIT, cursor: CURSOR },
     async ({ limit, cursor }) =>

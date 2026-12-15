@@ -384,7 +384,7 @@ describe("upload_run_input_file — what it says is what the platform does", () 
     const d = description();
     expect(d).toMatch(/machine this connector runs on/);
     expect(d).toContain("contentBase64");
-    expect(d).toMatch(/author/);
+    expect(d).not.toMatch(/author scope|\bscope\b/i);
   });
 
   it("start_workflow_run and the guide point at it", () => {

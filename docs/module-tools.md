@@ -34,9 +34,8 @@ read. `update_module_settings` writes the **workspace level only**:
   tokens) whose owner is an administrator of the workspace and who left "Run
   actions" on for the token (the backend's `actie_beheerder` class). It writes
   with that person's live rights and the save is recorded under that person,
-  with the token named (decision B84, 14/11/2026). In the hosted connector the
-  tool's description states both conditions, worded from
-  `src/generated/tokenRouteClasses.ts`.
+  with the token named (decision B84, 14/11/2026). The tool's description does
+  not state these conditions: a refused call says which one applied.
 
 Role, personal and installation settings are never written through a token: the
 backend refuses a token there (`module_settings_service.py` `context()`), the
