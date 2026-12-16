@@ -230,6 +230,25 @@ export function registerDataTableTools(
   );
 
   server.tool(
+    "count_data_table_rows",
+    "How many rows a table has, optionally only the rows with a cell " +
+      "containing a given text. Read-only. Answers `{ count }` without " +
+      "returning any row.",
+    {
+      tableId: pathId.describe("The table's id."),
+      q: z
+        .string()
+        .max(1000)
+        .optional()
+        .describe("Count only rows with a cell containing this text."),
+    },
+    async ({ tableId, q }) =>
+      guard(async () =>
+        jsonResult(await client.get(`${BASE}/${seg(tableId)}/rows/count`, { q })),
+      ),
+  );
+
+  server.tool(
     "refresh_data_table",
     "Fill a table from its query NOW instead of at its next scheduled time " +
       "— or at all, for a table with no `rhythm`, which fills only when " +

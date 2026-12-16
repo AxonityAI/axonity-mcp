@@ -168,7 +168,6 @@ const OPEN_FOR_DECISION_79: readonly string[] = [
   "GET /api/v1/conditional-triggers/{trigger_id}/checks",
   "GET /api/v1/consultant/settings",
   "GET /api/v1/data-sources/{source_id}/changes",
-  "GET /api/v1/data-tables/{table_id}/rows/count",
   "GET /api/v1/findings",
   "GET /api/v1/findings/{finding_id}",
   "GET /api/v1/invoices",
