@@ -56,6 +56,7 @@ import { registerAuthoringSpecTools } from "./tools/authoringSpec.js";
 import { registerCompanyTools } from "./tools/company.js";
 import { registerComponentTools } from "./tools/components.js";
 import { registerKnowledgeMapTools } from "./tools/knowledgeMap.js";
+import { registerFindCapabilityTools } from "./tools/findCapability.js";
 import { registerConceptTools } from "./tools/concepts.js";
 import { registerMeasureInfluenceTools } from "./tools/measureInfluences.js";
 import { registerKnowledgeGraphTools } from "./tools/knowledgeGraph.js";
@@ -1118,6 +1119,7 @@ export function registerAll(
     registerVersionTools(server as McpServer, client, def);
   }
   registerAuthoringSpecTools(server as McpServer, client);
+  registerFindCapabilityTools(server as McpServer, client);
   registerEntityContractTools(server as McpServer, client);
   registerWorkflowMutations(server as McpServer, client);
   registerValidationTools(server as McpServer, client);
