@@ -119,11 +119,35 @@ function findLists(value: unknown, path: Path, out: List[], deep = false): void 
     if (value.length < 2 || pretty(value).length < MIN_LIST) return;
     const inside: List[] = [];
     if (deep) value.forEach((row, i) => findLists(row, [...path, String(i)], inside, true));
-    if (inside.length > 0) out.push(...inside);
+    if (inside.length > 0) out.push(...withSiblings(value, path, inside));
     else out.push({ path, rows: value });
     return;
   }
   for (const [key, child] of Object.entries(value)) findLists(child, [...path, key], out, deep);
+}
+
+/**
+ * A list that is long in one row is cut in every row. A short one at the same
+ * place in another row (an invocation with 3 calls beside one with 400) would
+ * otherwise stay in the part that every part repeats: it is cut with the rest,
+ * so each of its rows comes once.
+ */
+function withSiblings(rows: unknown[], path: Path, inside: List[]): List[] {
+  const sep = "\u0000";
+  const relative = [...new Set(inside.map((list) => list.path.slice(path.length + 1).join(sep)))];
+  const known = new Set(inside.map((list) => list.path.join(sep)));
+  const all: List[] = [...inside];
+  rows.forEach((row, i) => {
+    for (const key of relative) {
+      const keys = key.split(sep);
+      const found = keys.reduce<unknown>((node, k) => (typeof node === "object" && node !== null ? (node as Record<string, unknown>)[k] : undefined), row);
+      const at = [...path, String(i), ...keys];
+      if (Array.isArray(found) && found.length > 0 && !known.has(at.join(sep))) all.push({ path: at, rows: found });
+    }
+  });
+  // Document order: the position of a row in the answer is the order of these lists.
+  const order = (list: List) => list.path.map((k) => (/^\d+$/.test(k) ? k.padStart(9, "0") : k)).join("\u0001");
+  return all.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0));
 }
 
 function replaceAt(node: unknown, path: Path, rows: unknown[]): unknown {

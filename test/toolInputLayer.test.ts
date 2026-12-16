@@ -79,7 +79,10 @@ describe("172 the layer changes no schema", () => {
     const layered = (await shape(client)).map(({ name, schema }) => {
       const properties = { ...(schema.properties ?? {}) };
       if (!(own.get(name)?.properties && "cursor" in own.get(name)!.properties!)) delete properties.cursor;
-      return { name, schema: { ...schema, properties } };
+      const out = { ...schema, properties };
+      // A tool without arguments now takes one, `cursor` (Jonathan: every reading tool gets it), so its schema is a closed object.
+      if (Object.keys(own.get(name)?.properties ?? {}).length === 0) delete out.additionalProperties;
+      return { name, schema: out };
     });
     // buildServer also registers the entry surface (prompts, resources), never tools.
     expect(layered).toEqual(unlayered.map(({ name, schema }) => ({ name, schema: { ...schema, properties: schema.properties ?? {} } })));
