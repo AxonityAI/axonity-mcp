@@ -112,6 +112,8 @@ export interface HostedServerOptions extends HttpConfig {
   instructions?: string;
   /** Register the prompts and resources onto each replayed server, as the caller (see `register`). */
   registerEntry?: (server: McpServer, client: AxonityClient) => void;
+  /** The server each replayed tool is registered on: reads a call before the SDK checks it (`toolInput.ts`). */
+  inputLayer?: (server: McpServer, client: AxonityClient) => Pick<McpServer, "tool">;
   /** Rewrite the recorded tools before they are served (their texts). */
   prepare?: (tools: RegisteredTool[]) => RegisteredTool[] | Promise<RegisteredTool[]>;
   /** Bind address. Loopback; a test may not change it either. */
@@ -430,11 +432,16 @@ async function listOnce(
 function replay(
   serverInfo: HostedServerOptions["serverInfo"],
   tools: RegisteredTool[],
-  entry: { instructions?: string; into?: (server: McpServer) => void } = {},
+  entry: {
+    instructions?: string;
+    into?: (server: McpServer) => void;
+    layer?: (server: McpServer) => Pick<McpServer, "tool">;
+  } = {},
 ): McpServer {
   const server = new McpServer(serverInfo, entry.instructions ? { instructions: entry.instructions } : undefined);
+  const registrar = entry.layer ? entry.layer(server) : server;
   for (const tool of tools) {
-    server.tool(tool.name, tool.description, tool.shape as never, tool.handler as never);
+    registrar.tool(tool.name, tool.description, tool.shape as never, tool.handler as never);
   }
   entry.into?.(server);
   return server;
@@ -602,6 +609,7 @@ export async function startHostedServer(options: HostedServerOptions): Promise<H
       const server = replay(options.serverInfo, tools, {
         instructions: options.instructions,
         into: options.registerEntry && ((target) => options.registerEntry!(target, client)),
+        layer: options.inputLayer && ((target) => options.inputLayer!(target, client)),
       });
       server.server.setRequestHandler(ListToolsRequestSchema, () => toolList);
       const transport = new StreamableHTTPServerTransport({

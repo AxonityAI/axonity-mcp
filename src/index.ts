@@ -87,6 +87,7 @@ import {
 import { type VersionedEntity, registerVersionTools } from "./tools/versions.js";
 import { registerWorkflowMutations } from "./tools/workflowMutations.js";
 import { registerWorkflowUnpublishTool } from "./tools/workflowUnpublish.js";
+import { withInputLayer } from "./toolInput.js";
 
 /**
  * What fills a table (axonity-flow#2013). The inline `provenance` bag is gone:
@@ -1160,8 +1161,23 @@ export function registerEntrySurface(server: McpServer, client: AxonityClient): 
   registerFlowAppResources(server, client);
 }
 
+/** The list route of each kind that has `read_<kind>_published`, for an id of 8 characters (toolInput.ts). */
+const ENTITY_PATHS: ReadonlyMap<string, string> = new Map(
+  VERSIONED.flatMap((def): [string, string][] => [
+    [def.singular, def.basePath],
+    ...(def.formerSingular ? ([[def.formerSingular, def.basePath]] as [string, string][]) : []),
+  ]),
+);
+
+/** Reads a call before the SDK checks it: other names, short ids, clearer refusals (toolInput.ts). */
+const inputLayer = (server: McpServer, client: AxonityClient) => withInputLayer(server, client, ENTITY_PATHS);
+
 /** What the hosted connector replays per request beside its tools, the same as the local one. */
-export const HOSTED_SURFACE = { instructions: SERVER_INSTRUCTIONS, registerEntry: registerEntrySurface };
+export const HOSTED_SURFACE = {
+  instructions: SERVER_INSTRUCTIONS,
+  registerEntry: registerEntrySurface,
+  inputLayer,
+};
 
 /**
  * A server that registers every tool except `hidden` — the tools whose routes
@@ -1188,7 +1204,7 @@ export function buildServer(
     ? `${SERVER_INSTRUCTIONS}\n\n${plan.notice}`
     : SERVER_INSTRUCTIONS;
   const server = new McpServer(SERVER_INFO, { instructions });
-  registerAll(withoutTools(server, new Set(plan.hidden?.keys() ?? [])), client);
+  registerAll(withoutTools(inputLayer(server, client), new Set(plan.hidden?.keys() ?? [])), client);
   registerEntrySurface(server, client);
   return server;
 }
