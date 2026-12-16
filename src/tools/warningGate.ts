@@ -15,6 +15,9 @@
  * is not gated this way: the connector cannot read a release's members before
  * it asks, and the platform names them (see READ_THE_STATUS_RELEASE).
  *
+ * In a bulk, one warning is solved by the bulk itself: `catalog_workflow_unpublished`
+ * on a step whose called workflow is a workflow of the same bulk (axonity-mcp#185).
+ *
  * Errors are not refused here: the server's own readiness already names them
  * as blockers, and some resolve by the very release being requested (a tool
  * that is only unpublished is published by it). The same is true of the one
@@ -58,8 +61,11 @@ export const WARNING_HOLDS_BACK =
 export const READ_THE_STATUS_BULK =
   STATUS + REFUSED + WARNING_HOLDS_BACK + " In a bulk, a blocker that only says a dependency is " +
   "unpublished counts as solved when that dependency is in the same bulk; any " +
-  "other blocker refuses the whole bulk. THE WARNING CHECK COVERS THE WHOLE BULK: " +
-  "before anything is sent every entry is checked, and a warning on ANY entry, or " +
+  "other blocker refuses the whole bulk. A warning `catalog_workflow_unpublished` " +
+  "counts as solved when the workflow its step calls (`config.targetWorkflowId`) is a " +
+  "workflow in the same bulk; any other warning refuses the whole bulk. " +
+  "THE WARNING CHECK COVERS THE WHOLE BULK: " +
+  "before anything is sent every entry is checked, and a warning on ANY entry that is not solved, or " +
   "an entry whose check cannot be made (no id for a kind that needs one, an id " +
   "that is not a UUID, the platform not answering), refuses the whole bulk and " +
   "sends nothing. The refusal names each entry by its kind and id.";
@@ -104,10 +110,38 @@ function isReleaseMemberAgentWarning(issue: ValidationIssue, document: WorkflowD
   });
 }
 
+/**
+ * `catalog_workflow_unpublished` on a subprocess step only says the workflow
+ * the step calls was never published. It is solved when that workflow
+ * (`config.targetWorkflowId`) is itself a workflow of the same bulk. Flow's
+ * warning names the step, not the target, so the target is read from the draft;
+ * a step, target or shape that is not plainly readable is not solved.
+ */
+function callsWorkflowInBulk(
+  issue: ValidationIssue,
+  document: WorkflowDocument,
+  inBulk: ReadonlySet<string>,
+): boolean {
+  if (issue.code !== "catalog_workflow_unpublished" || !issue.stepIds?.length) return false;
+
+  const steps = document.steps?.all;
+  if (!Array.isArray(steps)) return false;
+  return issue.stepIds.every((stepId) =>
+    steps.some((step) => {
+      if (!step || typeof step !== "object") return false;
+      const item = step as { id?: unknown; config?: { targetWorkflowId?: unknown; targetWorkflowFrom?: unknown } };
+      const target = item.config?.targetWorkflowId;
+      // A step with a dynamic target (targetWorkflowFrom) has more than this one target.
+      if (item.config?.targetWorkflowFrom != null) return false;
+      return item.id === stepId && typeof target === "string" && inBulk.has(target);
+    }),
+  );
+}
+
 export async function refuseWhileWorkflowWarns(
   client: AxonityClient,
   workflowId: string,
-  options: { release?: boolean } = {},
+  options: { release?: boolean; inBulk?: ReadonlySet<string> } = {},
 ): Promise<void> {
   const verdict = (await client.post(`/api/v1/workflows/${seg(workflowId)}/validate`)) as {
     issues?: ValidationIssue[];
@@ -115,6 +149,16 @@ export async function refuseWhileWorkflowWarns(
   const warnings = (verdict?.issues ?? []).filter((i) => i?.severity === "warning");
   if (warnings.length === 0) return;
 
+  const { inBulk } = options;
+  if (inBulk) {
+    if (!warnings.some((w) => w.code === "catalog_workflow_unpublished")) throwForWarnings(workflowId, warnings);
+    const draft = (await client.get(`/api/v1/workflows/${seg(workflowId)}`)) as {
+      document?: WorkflowDocument;
+    } | null;
+    const open = warnings.filter((w) => !callsWorkflowInBulk(w, draft?.document ?? {}, inBulk));
+    if (open.length > 0) throwForWarnings(workflowId, open);
+    return;
+  }
   if (!options.release) throwForWarnings(workflowId, warnings);
 
   // Flow's stored-workflow validation deliberately only names the warned step,

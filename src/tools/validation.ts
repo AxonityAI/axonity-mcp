@@ -462,9 +462,10 @@ export function registerApprovalTools(
     },
     async ({ requests }) =>
       guard(async () => {
-        for (const r of requests) {
-          if (r.entityType === "workflow" && r.entityId) await refuseWhileWorkflowWarns(client, r.entityId);
-        }
+        const workflowsInBulk = new Set(
+          requests.flatMap((r) => (r.entityType === "workflow" && r.entityId ? [r.entityId] : [])),
+        );
+        for (const id of workflowsInBulk) await refuseWhileWorkflowWarns(client, id, { inBulk: workflowsInBulk });
         // `flow` is the old word for `method`; the readiness route has the new one.
         await refuseWhileObjectsWarn(
           client,

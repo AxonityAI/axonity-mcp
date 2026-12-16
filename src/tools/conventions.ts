@@ -138,7 +138,9 @@ has run cleanly once, at its current version.
   before you ask.
 - **In a bulk, what is in the same bulk counts as solved.**
   \`request_publish_bulk\` resolves a \`…_unpublished\` blocker (a new agent, tool
-  or schema the workflow uses) when that dependency is itself in the bulk. Put
+  or schema the workflow uses) when that dependency is itself in the bulk, and
+  the same holds for the warning \`catalog_workflow_unpublished\` on a workflow
+  that calls another workflow of the bulk. Put
   the workflow and what it needs in ONE bulk, or use \`request_publish_release\`
   for a workflow and its whole closure: a release is refused with its blockers
   the same way, and what is in the same release counts as solved. One refused
@@ -966,7 +968,10 @@ a document to find out what the platform did.
   toolbox, company, …): a write answers with \`readiness\` (its blockers and
   warnings, each with a code and a message), and request_publish_<kind>, the
   entries of request_publish_bulk and request_publish_company refuse while a
-  warning stands. A release does not: the warnings of its members come in the
+  warning stands. One exception: an entry of request_publish_bulk is not held
+  back by \`catalog_workflow_unpublished\` when the workflow that step calls
+  (\`config.targetWorkflowId\`) is itself a workflow of the same bulk; any other
+  warning still refuses the whole bulk. A release does not: the warnings of its members come in the
   answer of request_publish_release.
 
 ## Triggers
