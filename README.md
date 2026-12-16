@@ -843,6 +843,21 @@ copy kept here.
   `axonity://flow-app/manifest-schema`. The same content is available through
   the tool, for clients that do not read resources.
 
+### Build guide for tenant work
+
+For an agent that builds or changes an agent, workflow or knowledge in a
+workspace, the server instructions carry a second rule: read
+`axonity_conventions` and call `get_entity_authoring_contract` before the first
+write. The guide itself is offered twice, with the same text:
+
+- **Prompt `build-or-change-agent`** and **resource `axonity://authoring/guide`**:
+  the working method (read the published version live, a placement map, the
+  smallest change, one release, test on the real workflow), one line per layer
+  for where a rule belongs (knowledge table, skill, reference doc, policy,
+  persona, output schema with validator, code, model), and the placement rules
+  this deployment serves, read live on every request. When those cannot be
+  read, the guide says that part is not available and the rest stays usable.
+
 Local and hosted give the same instructions, prompt and resources
 (`test/hosted.prompts.test.ts`); the hosted connector replays them per request
 beside its tools, as the caller. None of these tools touches `/config/` or

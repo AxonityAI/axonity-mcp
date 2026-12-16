@@ -1435,6 +1435,30 @@ async function readServedRules(
   );
 }
 
+/**
+ * Where a piece of knowledge belongs, for the layers around the prompt elements
+ * (story 170). It names no rule of Flow's own elements: where persona, policy,
+ * skill, reference doc and step activities meet is the platform's rule, served
+ * live next to this text (`readPlacementRules`). This adds the knowledge table,
+ * the output schema, code and the model, one line each.
+ */
+export const PLACEMENT_MAP_SECTION = `## Where does a rule belong
+
+The boundary between persona, policy, skill, reference doc and step activities
+is in the rules served by this deploy, below this section; they are the source
+for it. These lines add the layers around them. A rule lives in exactly one of
+them.
+
+- **Knowledge table** — what holds: facts per subject, as rows the steps read; not an instruction and not a step.
+- **Skill** — how to do one kind of task; not a fact that changes per case and not a hard rule.
+- **Reference doc** — fixed material the agent consults as it stands; not a rule that must hold and not facts per subject.
+- **Policy** — a hard rule that holds everywhere; not how to do a task and not a preference.
+- **Persona** — who the agent is; never rules.
+- **Output schema with validator** — enforcing a shape or a check, not asking for it in prose; a failed check goes back to the model once, with its reason.
+- **Code** — fetching, preparing and enforcing; never writing sentences and never overriding a decision of the model.
+- **Model** — drafting and choosing; not looking up, counting or enforcing.
+`;
+
 /** Read this deploy's placement rules, or say why not. Exported for testing. */
 export async function readPlacementRules(client: AxonityClient): Promise<string> {
   return readServedRules(
@@ -1552,7 +1576,7 @@ export function registerConventions(server: McpServer, client: AxonityClient): v
       content: [
         {
           type: "text" as const,
-          text: `${CONVENTIONS}\n${await readPlacementRules(client)}`,
+          text: `${CONVENTIONS}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
         },
       ],
     }),
