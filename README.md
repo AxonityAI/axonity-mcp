@@ -52,7 +52,7 @@ approval of each call is the guard.
 
 ## Tools
 
-587 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
+589 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
 rules — drafts vs live, optimistic locking, per-entity fields, delete/restore,
 and how to tell a retryable error from one that will never succeed.
 `axonity_semantic_conventions` is its counterpart for one job only: building a
@@ -316,6 +316,11 @@ across these routes — the tool parameter names say which.
   optional `workflowId` for the **composed runtime view** — what the agent's
   prompt actually assembles inside that workflow, with a `linkSource` per row
   saying why each item is there.
+- **Which knowledge does an agent reach?**: `read_agent_knowledge_map({ agentId?, workflowId? })`
+  puts the skills, policies, reference docs and tables an agent reaches in one
+  answer: the link that brings each (`linkSource`), the step or tool that leads
+  to it, a table's `versioning` and row count, and what no link leads to. A
+  table a function tool reads in its code is not seen, and the answer says so.
 - **What uses this?**: `list_workflows_using({ entityKind, entityId })` names
   the workflows that reference a tool, agent, method, output schema or workflow,
   **and the steps they reference it in**, with `draft`/`published` per hit.
@@ -394,6 +399,8 @@ across these routes — the tool parameter names say which.
     would yield), `toolId` (whether a row exists) and `isLive` (whether a run
     can reach it) separately — an author who ticked "may add rows" and has not
     published has granted nothing yet.
+  - `count_data_table_rows` answers how many rows a table has (optionally only
+    those matching a text) without returning any row.
 - **Databases and the model** (`table_database`, axonity-flow #2444): a
   database is a named group of tables (`kind` `data_model`, `shared` or
   `workspace`), and a table says which one it is in (`update_data_table` with

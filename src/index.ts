@@ -55,6 +55,7 @@ import { registerAccessTools } from "./tools/access.js";
 import { registerAuthoringSpecTools } from "./tools/authoringSpec.js";
 import { registerCompanyTools } from "./tools/company.js";
 import { registerComponentTools } from "./tools/components.js";
+import { registerKnowledgeMapTools } from "./tools/knowledgeMap.js";
 import { registerConceptTools } from "./tools/concepts.js";
 import { registerMeasureInfluenceTools } from "./tools/measureInfluences.js";
 import { registerKnowledgeGraphTools } from "./tools/knowledgeGraph.js";
@@ -1151,6 +1152,7 @@ export function registerAll(
   registerMeasureInfluenceTools(server as McpServer, client);
   registerQueryTools(server as McpServer, client);
   registerComponentTools(server as McpServer, client);
+  registerKnowledgeMapTools(server as McpServer, client);
   registerApplicationTools(server as McpServer, client);
   registerAccessTools(server as McpServer, client);
   registerKnowledgeGraphTools(server as McpServer, client);
