@@ -11,6 +11,20 @@ diff in review.
 
 ## Provenance
 
+- **Two forms accepted for `GET /api/v1/workflows/operations` (Refs axonity-flow#3468), 2026-12-17.**
+  Flow #3468 (`d338b8659`) added `stepSettings` to the answer of this route, so its form
+  hash moved from `755290396001` (the pinned snapshot) to `5eab2e441541`. Staging runs that
+  Flow, production does not yet, so old and new Flow run at the same time and the connector
+  must accept both: the old hash stays the pin, the new one is listed in `OTHER_FORMS` of
+  `scripts/generate-route-shapes.py` and comes out as a `ROUTE_SHAPE_VARIANTS` entry (the
+  same list that holds the file-field spellings, `src/contract.ts` reads one list). The
+  snapshot itself is NOT re-taken, for the reason of the entry below. How the new hash was
+  computed: a clean `git archive` of axonity-flow `origin/main` (`9fc9a21fe`, which contains
+  `d338b8659`; the same archive at `d338b8659` gives the same hash), Flow's own
+  `backend/scripts/dump_openapi.py` (`ENVIRONMENT=development`, no database), then
+  `shapes_of` of `scripts/generate-route-shapes.py` on that dump. Drop the `OTHER_FORMS`
+  entry when the snapshot is re-taken on a Flow that every deploy runs.
+
 - **One more route added (axonity-mcp#184), 2026-12-16.**
   `GET /api/v1/publish-approvals/release/readiness` (axonity-flow#3444, merged as
   `67a6d855e`), taken from Flow's own `scripts/dump_openapi.py` run on a clean
