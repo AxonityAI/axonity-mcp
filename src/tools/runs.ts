@@ -335,7 +335,10 @@ export function registerRunTools(
     "list_runs",
     "List workflow runs across the tenant, newest first. Archived runs are " +
       "excluded unless includeArchived is true, and the platform's own work " +
-      "(labelled `isPlatform`) unless includePlatform is true. To list runs of ONE workflow, " +
+      "unless includePlatform is true. That work includes what modules do, " +
+      "such as the mail triage per mailbox. Of the runs includePlatform " +
+      "decides on, `isPlatform` on a run says exactly whether this list " +
+      "leaves it out without includePlatform. To list runs of ONE workflow, " +
       "use list_workflow_runs instead — this route has no workflow filter." +
       "\n\nTHE RESPONSE IS ONE PAGE, NOT THE FULL LIST: " +
       "{ items, nextCursor, pageSize, hasMore }. Default page size is 20, max " +
@@ -372,8 +375,9 @@ export function registerRunTools(
         .boolean()
         .optional()
         .describe(
-          "Also the platform's own work (Maintain knowledge, Learn from a run), " +
-            "each row labelled `isPlatform`. Defaults to false: left out, those " +
+          "Also the platform's own work (Maintain knowledge, Learn from a run) " +
+            "and what modules do, such as the mail triage per mailbox, each " +
+            "row labelled `isPlatform`. Defaults to false: left out, those " +
             "runs are not in the list.",
         ),
       limit: z

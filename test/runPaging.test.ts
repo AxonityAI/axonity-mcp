@@ -31,15 +31,17 @@ interface ToolResult {
 function setup(getImpl?: () => Promise<unknown>) {
   const handlers = new Map<string, Handler>();
   const descriptions = new Map<string, string>();
+  const schemas = new Map<string, Record<string, { description?: string }>>();
   const server = {
     tool: (
       name: string,
       description: string,
-      _schema: unknown,
+      schema: Record<string, { description?: string }>,
       handler: (a: never) => Promise<ToolResult>,
     ) => {
       handlers.set(name, handler as Handler);
       descriptions.set(name, description);
+      schemas.set(name, schema);
     },
   };
   const client = {
@@ -48,7 +50,7 @@ function setup(getImpl?: () => Promise<unknown>) {
     del: vi.fn(async () => ({ ok: true })),
   };
   registerRunTools(server as never, client as unknown as AxonityClient);
-  return { handlers, descriptions, client };
+  return { handlers, descriptions, schemas, client };
 }
 
 function body(r: ToolResult): Record<string, unknown> {
@@ -195,6 +197,16 @@ describe("the run lists say what kind of answer they are (#37)", () => {
     expect(params.include_platform).toBe(true);
     const d = setup().descriptions.get("list_runs")!;
     expect(d).toMatch(/isPlatform/);
+  });
+
+  it("3440-AC6: list_runs says includePlatform also shows what modules do, and isPlatform says what the list hides (axonity-flow#3448)", () => {
+    const d = setup().descriptions.get("list_runs")!;
+    // What modules do, with the mail triage per mailbox as the example.
+    expect(d).toMatch(/modules?\b[^.]*mail triage per mailbox/i);
+    // `isPlatform` of a run says exactly whether the list leaves it out without includePlatform.
+    expect(d).toMatch(/`isPlatform`[^.]*exactly[^.]*(leaves|hides)[^.]*without includePlatform/i);
+    // The parameter says the same.
+    expect(setup().schemas.get("list_runs")!.includePlatform.description).toMatch(/modules?\b[^.]*mail triage per mailbox/i);
   });
 });
 
