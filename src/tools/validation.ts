@@ -13,7 +13,12 @@ import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
 import { guard, jsonResult } from "./result.js";
-import { READ_THE_STATUS_BULK, READ_THE_STATUS_RELEASE, refuseWhileWorkflowWarns } from "./warningGate.js";
+import {
+  READ_THE_STATUS_BULK,
+  READ_THE_STATUS_RELEASE,
+  refuseWhileObjectWarns,
+  refuseWhileWorkflowWarns,
+} from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
 
 export function registerValidationTools(
@@ -457,8 +462,15 @@ export function registerApprovalTools(
     async ({ requests }) =>
       guard(async () => {
         for (const r of requests) {
-          if (r.entityType === "workflow" && r.entityId) {
-            await refuseWhileWorkflowWarns(client, r.entityId);
+          if (r.entityType === "workflow") {
+            if (r.entityId) await refuseWhileWorkflowWarns(client, r.entityId);
+          } else {
+            // `flow` is the old word for `method`; the readiness route has the new one.
+            await refuseWhileObjectWarns(
+              client,
+              r.entityType === "flow" ? "method" : r.entityType,
+              r.entityId,
+            );
           }
         }
         // `flow` is what a method was called: the platform's kinds have `method`.

@@ -48,6 +48,7 @@ import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
 import { assertPlaceholderCredentials } from "./credentials.js";
+import { READINESS_NOTE, withReadinessVerdict } from "./readiness.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
 
@@ -109,7 +110,8 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
       "discover_tools advert to decide whether to look inside the box, so it " +
       "must say what the tools DO. An empty one is rejected. " +
       "\n\n`name` is unique per tenant; a duplicate is a 422. Check " +
-      "list_toolboxes first — the box you want usually already exists.",
+      "list_toolboxes first — the box you want usually already exists." +
+      READINESS_NOTE,
     {
       name: z.string().describe('Display name, e.g. "Carerix".'),
       description: z
@@ -120,9 +122,12 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
         ),
     },
     async ({ name, description }) =>
-      guard(async () =>
-        jsonResult(await client.post("/api/v1/toolboxes", { name, description })),
-      ),
+      guard(async () => {
+        const created = await client.post("/api/v1/toolboxes", { name, description });
+        return jsonResult(
+          await withReadinessVerdict(client, "toolbox", (created as { id?: unknown } | null)?.id, created),
+        );
+      }),
   );
 
   server.tool(
@@ -135,7 +140,8 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
       "re-read and retry rather than force. Pass only what you are changing; an " +
       "omitted field is left alone. Renaming to a name another box holds is a " +
       "422, and so is an empty description. An archived box is not edited: " +
-      "\"… is archived. Unarchive it first.\" — call unarchive_toolbox first.",
+      "\"… is archived. Unarchive it first.\" — call unarchive_toolbox first." +
+      READINESS_NOTE,
     {
       toolboxId: pathId.describe("The toolbox's id."),
       expectedVersion: z
@@ -149,15 +155,14 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
         .describe("New description. Omit to leave unchanged."),
     },
     async ({ toolboxId, expectedVersion, name, description }) =>
-      guard(async () =>
-        jsonResult(
-          await client.put(`/api/v1/toolboxes/${seg(toolboxId)}`, {
-            expectedVersion,
-            ...(name !== undefined ? { name } : {}),
-            ...(description !== undefined ? { description } : {}),
-          }),
-        ),
-      ),
+      guard(async () => {
+        const updated = await client.put(`/api/v1/toolboxes/${seg(toolboxId)}`, {
+          expectedVersion,
+          ...(name !== undefined ? { name } : {}),
+          ...(description !== undefined ? { description } : {}),
+        });
+        return jsonResult(await withReadinessVerdict(client, "toolbox", toolboxId, updated));
+      }),
   );
 
   server.tool(

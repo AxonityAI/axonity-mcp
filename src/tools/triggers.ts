@@ -80,7 +80,11 @@ async function webhookWorkflowId(
     const all = (await client.get("/api/v1/webhook-triggers/environment")) as {
       webhooks?: { id?: unknown; workflowId?: unknown }[];
     } | null;
-    const row = (all?.webhooks ?? []).find((w) => w?.id === webhookId);
+    // An id may be spelt in capitals by the caller; the row is the same one.
+    const wanted = webhookId.toLowerCase();
+    const row = (all?.webhooks ?? []).find(
+      (w) => typeof w?.id === "string" && w.id.toLowerCase() === wanted,
+    );
     return typeof row?.workflowId === "string" ? row.workflowId : undefined;
   } catch {
     return undefined;

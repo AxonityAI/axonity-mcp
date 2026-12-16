@@ -307,6 +307,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/prompt-snippets/{snippet_id}/versions/{version}": "b18e38893ac6",
   "GET /api/v1/publish-approvals": "199ec0db7d5d",
   "GET /api/v1/publish-approvals/pending-count": "91957ea3e4a3",
+  "GET /api/v1/publish-approvals/readiness": "a053eba279fe",
   "GET /api/v1/publish-approvals/release": "e9c648dd866c",
   "GET /api/v1/publish-approvals/release/{release_id}": "f2aa31a14828",
   "GET /api/v1/publish-approvals/summary": "8aa9509d700a",

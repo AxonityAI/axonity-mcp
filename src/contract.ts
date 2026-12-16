@@ -22,6 +22,7 @@
 import type { AxonityClient } from "./client.js";
 import { ROUTE_SHAPES, ROUTE_SHAPE_VARIANTS } from "./generated/routeShapes.js";
 import { CONNECTOR_VERSION } from "./version.js";
+import { READINESS_PATH } from "./tools/readiness.js";
 import { AxonityApiError, ROUTES_ADDED_IN, SKEW_EITHER_WAY } from "./errors.js";
 // A cycle (routeClasses reads PROBE_ARGS from here), safe because each side
 // uses the other only inside functions, never while the module loads.
@@ -438,7 +439,11 @@ export async function followBackendContract(
   const hidden = new Map<string, string[]>();
   const changed = new Set<string>();
   const expectedRoutes = Object.keys(ROUTE_SHAPES);
-  for (const [tool, calls] of await routesPerTool(register)) {
+  for (const [tool, allCalls] of await routesPerTool(register)) {
+    // A route a tool can do without: the readiness read after a write. A deploy
+    // that lacks it (an older Flow) must not switch off every create and update;
+    // the answer says there is no verdict instead.
+    const calls = allCalls.filter((call) => call.path !== READINESS_PATH);
     const missing = missingFromContract(calls, routes);
     for (const call of calls) {
       const remote = routeFor(call, routes);

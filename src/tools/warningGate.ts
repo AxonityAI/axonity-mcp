@@ -8,6 +8,12 @@
  * request_publish_bulk — first validate the STORED workflow against the
  * catalog and refuse while any issue is a warning.
  *
+ * The same holds for every other publishable object (axonity-mcp#167, round 3):
+ * `request_publish_<kind>` and the entries of `request_publish_bulk` first read
+ * the object's publish readiness and refuse while it carries a warning
+ * (`refuseWhileObjectWarns`). A release is not gated this way: its members are
+ * the platform's to name.
+ *
  * Errors are not refused here: the server's own readiness already names them
  * as blockers, and some resolve by the very release being requested (a tool
  * that is only unpublished is published by it). The same is true of the one
@@ -17,6 +23,7 @@
 
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
+import { readinessWarnings } from "./readiness.js";
 
 /**
  * What a request's answer says, per kind of request. Said in each tool's
@@ -40,9 +47,14 @@ const REFUSED =
 
 /** `request_publish_<kind>`. */
 export const READ_THE_STATUS = STATUS + REFUSED;
+/** `request_publish_<kind>` of a kind that is not a workflow: what a warning does. */
+export const WARNING_HOLDS_BACK =
+  " While the object has a WARNING in its readiness (the `readiness` a write " +
+  "answers with) the request is not sent: this connector refuses it, with the " +
+  "warnings, until they are fixed.";
 /** `request_publish_bulk`: what is in the same bulk counts as solved. */
 export const READ_THE_STATUS_BULK =
-  STATUS + REFUSED + " In a bulk, a blocker that only says a dependency is " +
+  STATUS + REFUSED + WARNING_HOLDS_BACK + " In a bulk, a blocker that only says a dependency is " +
   "unpublished counts as solved when that dependency is in the same bulk; any " +
   "other blocker refuses the whole bulk.";
 /** `request_publish_release`: the same rule, for the members of one release. */
@@ -119,6 +131,27 @@ function throwForWarnings(workflowId: string, warnings: ValidationIssue[]): neve
       "not put in the approval queue. Fix each one — change the design, not " +
       "the reviewer's patience — then request again. validate_workflow with " +
       "this workflowId shows them with their step ids.\n" +
+      lines.join("\n"),
+  );
+}
+
+/**
+ * Refuse a publish request for any object that is not a workflow while its
+ * readiness carries a warning. Errors are Flow's to refuse. A deploy without
+ * the readiness route cannot say, and does not stop the request.
+ */
+export async function refuseWhileObjectWarns(
+  client: AxonityClient,
+  entityType: string,
+  entityId: string | undefined,
+): Promise<void> {
+  const warnings = await readinessWarnings(client, entityType, entityId);
+  if (warnings.length === 0) return;
+  const lines = warnings.map((w) => `- ${String(w.code ?? "warning")}: ${String(w.message ?? "")}`);
+  throw new Error(
+    `The ${entityType}${entityId ? ` ${entityId}` : ""} still has ${warnings.length} warning(s), so it is ` +
+      "not put in the approval queue. Fix each one, then request again. " +
+      "A write answers with them in `readiness`.\n" +
       lines.join("\n"),
   );
 }
