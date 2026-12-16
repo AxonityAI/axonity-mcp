@@ -153,6 +153,10 @@ export interface ObjectRef {
   entityId?: string;
 }
 
+type ReadOutcome =
+  | { ref: ObjectRef; warnings: { code?: unknown; message?: unknown }[]; failure?: undefined }
+  | { ref: ObjectRef; failure: string };
+
 const label = (ref: ObjectRef) => `${ref.entityType}${ref.entityId ? ` ${ref.entityId}` : ""}`;
 
 /**
@@ -169,7 +173,7 @@ export async function refuseWhileObjectsWarn(
   const lines: string[] = [];
   for (let i = 0; i < refs.length; i += READ_GROUP) {
     const outcomes = await Promise.all(
-      refs.slice(i, i + READ_GROUP).map(async (ref) => {
+      refs.slice(i, i + READ_GROUP).map(async (ref): Promise<ReadOutcome> => {
         try {
           return { ref, warnings: await readinessWarnings(client, ref.entityType, ref.entityId) };
         } catch (err) {
@@ -178,7 +182,7 @@ export async function refuseWhileObjectsWarn(
       }),
     );
     for (const outcome of outcomes) {
-      if ("failure" in outcome) {
+      if (outcome.failure !== undefined) {
         lines.push(
           `- ${label(outcome.ref)}: its readiness could not be checked (${cap(outcome.failure, MAX_REASON_CHARS)}). ` +
             "Nothing was requested, so asking again is safe.",
