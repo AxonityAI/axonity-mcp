@@ -173,6 +173,19 @@ describe("185-AC2 the called workflow is not in the bulk, or not readable: the g
     expect(bulkPosts(backend)).toEqual([]);
   });
 
+  it("185-AC2 a step with a dynamic target stays a gate, even next to a fixed target in the bulk", async () => {
+    const document = {
+      steps: { all: [{ id: STEP, type: "subprocess", config: { targetWorkflowId: CHILD, targetWorkflowFrom: "x" } }] },
+    };
+    const { client, backend } = await connected({
+      issues: { [PARENT]: [UNPUBLISHED] },
+      documents: { [PARENT]: document },
+    });
+    const { result } = await bulk(client, PARENT_AND_CHILD);
+    expect(result.isError).toBe(true);
+    expect(bulkPosts(backend)).toEqual([]);
+  });
+
   it("185-AC2 a warning without a step id stays a gate", async () => {
     const { client, backend } = await connected({
       issues: { [PARENT]: [{ ...UNPUBLISHED, stepIds: undefined }] },

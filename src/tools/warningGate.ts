@@ -129,8 +129,10 @@ function callsWorkflowInBulk(
   return issue.stepIds.every((stepId) =>
     steps.some((step) => {
       if (!step || typeof step !== "object") return false;
-      const item = step as { id?: unknown; config?: { targetWorkflowId?: unknown } };
+      const item = step as { id?: unknown; config?: { targetWorkflowId?: unknown; targetWorkflowFrom?: unknown } };
       const target = item.config?.targetWorkflowId;
+      // A step with a dynamic target (targetWorkflowFrom) has more than this one target.
+      if (item.config?.targetWorkflowFrom != null) return false;
       return item.id === stepId && typeof target === "string" && inBulk.has(target);
     }),
   );
@@ -148,7 +150,7 @@ export async function refuseWhileWorkflowWarns(
   if (warnings.length === 0) return;
 
   const { inBulk } = options;
-  if (inBulk && !options.release) {
+  if (inBulk) {
     if (!warnings.some((w) => w.code === "catalog_workflow_unpublished")) throwForWarnings(workflowId, warnings);
     const draft = (await client.get(`/api/v1/workflows/${seg(workflowId)}`)) as {
       document?: WorkflowDocument;
