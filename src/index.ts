@@ -70,8 +70,10 @@ import { type EntityDef, registerEntityTools } from "./tools/register.js";
 import { registerTrashTools } from "./tools/trash.js";
 import { registerRunTools } from "./tools/runs.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
+import { registerBuildOrChangeAgentPrompt } from "./prompts/buildOrChangeAgent.js";
 import { registerNewFlowAppPrompt } from "./prompts/newFlowApp.js";
 import { registerActionApprovalTools } from "./tools/actionApprovals.js";
+import { registerAuthoringGuideResource } from "./resources/authoringGuide.js";
 import { registerFlowAppResources } from "./resources/flowApp.js";
 import { PERSONA_RULE, PLACEMENT_WARNINGS_NOTE } from "./tools/personaRule.js";
 import { registerRunInputFileTools } from "./tools/runInputFiles.js";
@@ -1154,10 +1156,12 @@ export function registerAll(
 /** How the server introduces itself, on either transport. */
 export const SERVER_INFO = { name: "axonity", version: "0.1.0" };
 
-/** The entry a new Flow-App starts from besides the tools: one prompt, three resources. */
+/** The entries besides the tools: the Flow-App prompt and resources, and the build guide as prompt and resource. */
 export function registerEntrySurface(server: McpServer, client: AxonityClient): void {
   registerNewFlowAppPrompt(server, client);
   registerFlowAppResources(server, client);
+  registerBuildOrChangeAgentPrompt(server, client);
+  registerAuthoringGuideResource(server, client);
 }
 
 /** What the hosted connector replays per request beside its tools, the same as the local one. */

@@ -16,6 +16,7 @@ import type { AxonityClient } from "../src/client.js";
 import { AxonityApiError } from "../src/errors.js";
 import {
   CONVENTIONS,
+  PLACEMENT_MAP_SECTION,
   PLACEMENT_ROUTE,
   registerConventions,
 } from "../src/tools/conventions.js";
@@ -71,6 +72,14 @@ describe("axonity_conventions appends the platform's placement rules", () => {
     const versionAt = text.indexOf("pp-0123abcd");
     expect(versionAt).toBeGreaterThan(guideEnd - 1);
     expect(versionAt).toBeLessThan(rulesStart);
+  });
+
+  it("170 puts the placement map between the guide and the served rules", async () => {
+    const { call } = harness(async () => PLACEMENT_RESPONSE);
+    const text = await call();
+    const at = text.indexOf(PLACEMENT_MAP_SECTION);
+    expect(at).toBe(CONVENTIONS.length + 1);
+    expect(at).toBeLessThan(text.indexOf("pp-0123abcd"));
   });
 
   it.each([
