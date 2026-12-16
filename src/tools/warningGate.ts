@@ -12,8 +12,8 @@
  * `request_publish_<kind>` and the entries of `request_publish_bulk` first read
  * the object's publish readiness and refuse while it carries a warning
  * (`refuseWhileObjectWarns`), and so does `request_publish_company`. A release
- * is not gated this way: the connector cannot read a release's members before
- * it asks, and the platform names them (see READ_THE_STATUS_RELEASE).
+ * is gated by its members: `refuseWhileReleaseMembersWarn` reads what the
+ * release would meet (axonity-flow#3444) and refuses while any member warns.
  *
  * In a bulk, one warning is solved by the bulk itself: `catalog_workflow_unpublished`
  * on a step whose called workflow is a workflow of the same bulk (axonity-mcp#185).
@@ -27,7 +27,7 @@
 
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
-import { readinessWarnings } from "./readiness.js";
+import { readReleaseMembers, readinessWarnings } from "./readiness.js";
 import { MAX_REASON_CHARS, cap } from "./workflowMutations.js";
 
 /**
@@ -74,10 +74,12 @@ export const READ_THE_STATUS_RELEASE =
   STATUS + REFUSED + " In a release, a blocker that only says a member is " +
   "unpublished counts as solved when that member is in the same release (the " +
   "release publishes its members together, in dependency order). A WARNING ON A " +
-  "MEMBER DOES NOT HOLD A RELEASE BACK here: this connector cannot read the members " +
-  "before it asks, so the approval is recorded and each member in the answer " +
-  "lists its own `warnings`. Read them, and fix what they name before a person " +
-  "decides; a workflow's own warnings do hold the request back.";
+  "MEMBER HOLDS A RELEASE BACK: before anything is sent the members of the release " +
+  "are read, and a warning on any member of it, or the members not being readable " +
+  "(the platform not answering), refuses the request and sends nothing. The refusal " +
+  "names each member by its kind, id and name, with its warnings; when the members " +
+  "could not be read it says so, and that nothing was requested. A workflow's own " +
+  "warnings hold the request back too.";
 
 interface ValidationIssue {
   code?: string;
@@ -176,6 +178,40 @@ export async function refuseWhileWorkflowWarns(
   if (blocking.length === 0) return;
 
   throwForWarnings(workflowId, blocking);
+}
+
+/**
+ * Refuse a release while any member it would carry has a warning, or while its
+ * members cannot be read: nothing is requested, and the refusal names each
+ * member. Errors are Flow's to refuse. A deploy without the route (an older
+ * Flow) cannot say, and does not stop the request.
+ */
+export async function refuseWhileReleaseMembersWarn(client: AxonityClient, workflowId: string): Promise<void> {
+  let members;
+  try {
+    members = await readReleaseMembers(client, workflowId);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new Error(
+      `The members of the release of workflow ${workflowId} could not be checked (${cap(reason, MAX_REASON_CHARS)}). ` +
+        "Nothing was requested, so asking again is safe.",
+    );
+  }
+  const lines: string[] = [];
+  for (const member of members) {
+    const warnings = Array.isArray(member.warnings) ? (member.warnings as { code?: unknown; message?: unknown }[]) : [];
+    const who = `${String(member.entityType ?? "member")} ${String(member.entityId ?? "")}`.trim();
+    const name = typeof member.name === "string" && member.name !== "" ? ` (${cap(member.name, MAX_REASON_CHARS)})` : "";
+    for (const w of warnings) {
+      lines.push(`- ${who}${name}: ${String(w.code ?? "warning")}: ${cap(String(w.message ?? ""), MAX_REASON_CHARS)}`);
+    }
+  }
+  if (lines.length === 0) return;
+  throw new Error(
+    "Not put in the approval queue, and nothing was requested: a member of the release " +
+      "has the warnings below. Fix each one, then request again.\n" +
+      lines.join("\n"),
+  );
 }
 
 function throwForWarnings(workflowId: string, warnings: ValidationIssue[]): never {

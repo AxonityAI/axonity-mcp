@@ -21,6 +21,8 @@ import { AxonityApiError } from "../errors.js";
 import { MAX_REASON_CHARS, MAX_VALIDATION_ISSUES, cap } from "./workflowMutations.js";
 
 export const READINESS_PATH = "/api/v1/publish-approvals/readiness";
+/** What one workflow's release would meet (axonity-flow#3444): its members, each with its own blockers and warnings. */
+export const RELEASE_READINESS_PATH = "/api/v1/publish-approvals/release/readiness";
 
 // The limit of 25 entries and the cut of a long text are the ones of a workflow
 // write's `validation` (#21, `workflowMutations.ts`): one rule, kept there.
@@ -40,8 +42,12 @@ interface ReadinessResponse {
  * (`loc: ["path", "approval_id"]`, the envelope of Flow's validation handler).
  * Any other 422 is the route's own refusal of the input (`entityType`,
  * `entityId`) and is not skew.
+ *
+ * The release route is read the same way: a Flow from before it reads
+ * `release/readiness` as the id of `GET /publish-approvals/release/{release_id}`
+ * and answers 422 on `release_id`; a 422 on `workflowId` is the route's own.
  */
-function routeIsMissing(err: unknown): boolean {
+function routeIsMissing(err: unknown, pathId = "approval_id"): boolean {
   if (!(err instanceof AxonityApiError)) return false;
   if (err.status === 404 || err.status === 405) return true;
   if (err.status !== 422) return false;
@@ -50,7 +56,7 @@ function routeIsMissing(err: unknown): boolean {
     Array.isArray(detail) &&
     detail.some((issue) => {
       const loc = (issue as { loc?: unknown } | null)?.loc;
-      return Array.isArray(loc) && loc.includes("approval_id");
+      return Array.isArray(loc) && loc.includes(pathId);
     })
   );
 }
@@ -70,6 +76,28 @@ async function readReadiness(
     // Only a route that is not there is skew; any other failure is the
     // caller's to report.
     if (routeIsMissing(err)) return null;
+    throw err;
+  }
+}
+
+export interface ReleaseMember {
+  entityType?: unknown;
+  entityId?: unknown;
+  name?: unknown;
+  warnings?: unknown;
+}
+
+/**
+ * The members of the release of one workflow, with their warnings, as Flow
+ * answers them; none when this deploy has no such route (an older Flow). A
+ * failed read throws.
+ */
+export async function readReleaseMembers(client: AxonityClient, workflowId: string): Promise<ReleaseMember[]> {
+  try {
+    const found = await client.get<{ members?: unknown }>(RELEASE_READINESS_PATH, { workflowId });
+    return list(found?.members) as ReleaseMember[];
+  } catch (err) {
+    if (routeIsMissing(err, "release_id")) return [];
     throw err;
   }
 }
