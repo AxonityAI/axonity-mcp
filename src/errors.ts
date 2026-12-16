@@ -154,10 +154,24 @@ function describeBody(body: unknown): string | undefined {
   }
 
   if (Array.isArray(env.affectedEntities) && env.affectedEntities.length > 0) {
-    parts.push(`Affects: ${env.affectedEntities.map(String).join(", ")}`);
+    parts.push(`Affects: ${env.affectedEntities.map(entityLabel).join(", ")}`);
   }
 
   return parts.length ? parts.join(" ") : describeDetail(body);
+}
+
+/**
+ * One of the backend's `affectedEntities` as a name. They are `{id, name}`
+ * objects for most kinds and plain strings for others; `String()` of an object
+ * is "[object Object]", which names nothing.
+ */
+function entityLabel(entity: unknown): string {
+  if (typeof entity === "object" && entity !== null) {
+    const { name, title, id } = entity as { name?: unknown; title?: unknown; id?: unknown };
+    for (const label of [name, title, id]) if (typeof label === "string" && label) return label;
+    return JSON.stringify(entity);
+  }
+  return String(entity);
 }
 
 /** Append the server's rendered body to a base message, when there is one. */
@@ -224,6 +238,80 @@ export class ReferenceConflictError extends AxonityApiError {
       env?.retryable ?? false,
     );
     this.name = "ReferenceConflictError";
+  }
+}
+
+/**
+ * 409 with the plain code `conflict` — the backend refused because of the state
+ * the entity is in (published, locked, a name taken), not because the caller's
+ * copy is out of date. Reading again and retrying changes nothing, so it must not be
+ * told as a `VersionConflictError`; only `version_conflict` (or a 409 with no
+ * code at all) is that.
+ */
+export class ConflictError extends AxonityApiError {
+  constructor(body?: unknown) {
+    const env = asEnvelope(body);
+    super(
+      withDetail(
+        "Refused (409): the entity is in a state that does not allow this. This is " +
+          "NOT about a changed copy — reading it again and retrying the same call " +
+          "will not help; change the state the message names first.",
+        body,
+      ),
+      409,
+      body,
+      env?.code ?? "conflict",
+      env?.retryable ?? false,
+    );
+    this.name = "ConflictError";
+  }
+}
+
+/**
+ * An archive the backend refused because the entity is published. The backend
+ * says only `conflict`; the connector read the published state before it chose
+ * this code, so the code is the state, not a guess from the sentence.
+ */
+export class ArchiveRefusedPublishedError extends AxonityApiError {
+  constructor(singular: string, body?: unknown) {
+    const next =
+      singular === "workflow"
+        ? "Next step: unpublish_workflow (a person approves the request), then " +
+          "archive_workflow again."
+        : "Next step: a person unpublishes it in Axonity (no tool does), then " +
+          `archive_${singular} again.`;
+    super(
+      `Archive refused (archive_refused_published): this ${singular} is published, ` +
+        `and only a draft can be archived. ${next} Retrying now, or re-reading, ` +
+        "will not help." +
+        (asEnvelope(body)?.message ? ` The platform says: ${asEnvelope(body)?.message}` : ""),
+      409,
+      body,
+      "archive_refused_published",
+      false,
+    );
+    this.name = "ArchiveRefusedPublishedError";
+  }
+}
+
+/** An archive the backend refused because something still uses the entity. */
+export class ArchiveRefusedInUseError extends AxonityApiError {
+  constructor(singular: string, body?: unknown) {
+    const env = asEnvelope(body);
+    const affected = env?.affectedEntities;
+    const users = Array.isArray(affected) ? affected.map(entityLabel).join(", ") : "";
+    super(
+      `Archive refused (archive_refused_in_use): this ${singular} is still in use` +
+        (users ? `, by: ${users}` : "") +
+        ". Next step: stop that use (detach it there, or unpublish what uses it), " +
+        `then archive_${singular} again. Retrying now, or re-reading, will not help.` +
+        (env?.message ? ` The platform says: ${env.message}` : ""),
+      409,
+      body,
+      "archive_refused_in_use",
+      false,
+    );
+    this.name = "ArchiveRefusedInUseError";
   }
 }
 
@@ -438,6 +526,8 @@ export function errorForStatus(status: number, body?: unknown): AxonityApiError 
       return new VersionConflictError(body);
     case "reference_conflict":
       return new ReferenceConflictError(body);
+    case "conflict":
+      return new ConflictError(body);
     case "not_found":
       return new NotFoundError(body);
     case "unauthorized":

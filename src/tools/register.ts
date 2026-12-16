@@ -27,6 +27,11 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
+import {
+  ArchiveRefusedInUseError,
+  ArchiveRefusedPublishedError,
+  AxonityApiError,
+} from "../errors.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
@@ -603,6 +608,34 @@ export function registerEntityTools(
   );
 }
 
+/** Kinds whose published snapshot is `/{id}/published`; every other kind has `/{id}/versions/published`. */
+const PUBLISHED_ON_THE_ENTITY = new Set(["workflow", "agent", "tool", "method"]);
+
+/**
+ * Turn the backend's archive refusal into one that names the state. The backend
+ * says `conflict` for a published item and for a locked one alike, so the code
+ * is chosen from the published state read back, never from the sentence; a
+ * refusal that is not about publication stays the backend's own.
+ */
+async function nameArchiveRefusal(
+  err: unknown,
+  client: AxonityClient,
+  def: EntityDef,
+  id: string,
+): Promise<unknown> {
+  if (!(err instanceof AxonityApiError)) return err;
+  if (err.code === "reference_conflict") return new ArchiveRefusedInUseError(def.singular, err.detail);
+  if (err.code !== "conflict" || def.publishable === false) return err;
+  try {
+    const published = await client.get(
+      `${def.basePath}/${seg(id)}${PUBLISHED_ON_THE_ENTITY.has(def.singular) ? "" : "/versions"}/published`,
+    );
+    return published ? new ArchiveRefusedPublishedError(def.singular, err.detail) : err;
+  } catch {
+    return err;
+  }
+}
+
 /**
  * `archive_<entity>` and `unarchive_<entity>` (Levenscyclus R3).
  *
@@ -646,13 +679,25 @@ function registerArchiveTools(
           `delete_${singular}.`
         : "") +
       (def.archiveGuard === "locked" ? ` A locked ${singular} is refused.` : "") +
+      (versioned
+        ? ` Refused for being published, it answers \`archive_refused_published\` with the next step.`
+        : "") +
+      (def.archiveGuard === "in_use"
+        ? ` Refused for being in use, it answers \`archive_refused_in_use\` and names what uses it.`
+        : "") +
       ` Archiving an archived ${singular} is not an error: it answers ` +
       `\`changed: false\`. A ${singular} in the Trash is not found here: restore ` +
       `it first. Answers { id, archived, changed, archivedAt }. Archived is not ` +
       `deleted: delete_${singular} is the Trash.`,
     { id: pathId.describe(`The ${singular}'s id.`) },
     async ({ id }) =>
-      guard(async () => jsonResult(await client.post(`${basePath}/${seg(id)}/archive`))),
+      guard(async () => {
+        try {
+          return jsonResult(await client.post(`${basePath}/${seg(id)}/archive`));
+        } catch (err) {
+          throw await nameArchiveRefusal(err, client, def, id);
+        }
+      }),
   );
 
   tool(
