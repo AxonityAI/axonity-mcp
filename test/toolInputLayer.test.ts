@@ -73,10 +73,19 @@ describe("172 the layer changes no schema", () => {
 
     const shape = async (c: Client) =>
       (await c.listTools()).tools.map((t) => ({ name: t.name, schema: t.inputSchema }));
-    const layered = await shape(client);
     const unlayered = await shape(plain);
+    // The answer limit (#171) adds one optional `cursor` to the reading tools; every other field is the tool's own.
+    const own = new Map(unlayered.map((t) => [t.name, t.schema]));
+    const layered = (await shape(client)).map(({ name, schema }) => {
+      const properties = { ...(schema.properties ?? {}) };
+      if (!(own.get(name)?.properties && "cursor" in own.get(name)!.properties!)) delete properties.cursor;
+      const out = { ...schema, properties };
+      // A tool without arguments now takes one, `cursor` (Jonathan: every reading tool gets it), so its schema is a closed object.
+      if (Object.keys(own.get(name)?.properties ?? {}).length === 0) delete out.additionalProperties;
+      return { name, schema: out };
+    });
     // buildServer also registers the entry surface (prompts, resources), never tools.
-    expect(layered).toEqual(unlayered);
+    expect(layered).toEqual(unlayered.map(({ name, schema }) => ({ name, schema: { ...schema, properties: schema.properties ?? {} } })));
     expect(layered.length).toBeGreaterThan(400);
   });
 });

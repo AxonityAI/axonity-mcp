@@ -751,6 +751,33 @@ paged the same way — `{ items, nextCursor, pageSize, hasMore }`, walked with
 `cursor`. It stopped answering with a bare array when the backend converted the
 route; the `offset` it used to take is no longer read.
 
+**Long answers come in parts.** A client refuses an answer that is too long to
+read (Claude Code saves one over 50,000 characters to a file), and the call that
+worked turns into an error. The reading tools (`read_*`, `list_*`, `get_*`, and
+the two guides) therefore give at most 40,000 characters at once. A longer
+answer comes in one of two shapes, and both carry a `nextCursor`:
+
+- **An answer with long lists** (a trace, a run list, a workflow): the same
+  fields, a window of each long list, `answerLimit` (what is shown of each list,
+  out of how many, and a note), `hasMore` and `nextCursor`. A list that shows no
+  rows in one part is not empty: its rows came earlier or come later. A list
+  whose rows are each too wide, such as `view: toolCalls` with hundreds of calls
+  in one invocation, is cut one level deeper (`invocations.0.toolCalls`).
+- **Text** (the two guides, a long `read_run_value`, any answer without a long
+  list): a piece of the text with a first line `[This answer was too long ...
+  characters a-b of n]` and a last line that holds `hasMore` and `nextCursor`.
+  The piece is a stretch of the answer's JSON, not valid JSON by itself: read the
+  parts in order.
+
+Send `nextCursor` back as `cursor`, with the same arguments, for the next part;
+the last part has `hasMore: false`. A cursor made for a run that has gone on
+since, or for other arguments, is refused with how to start again; nothing is
+kept on the server. Each part reads the answer again from Flow, so a part of a
+very long answer costs as much as the whole of it: ask for the compact view
+(`view: toolCalls`, `read_run_outline`) before walking a long one.
+`list_workflow_runs` keeps the cursor of Flow: a part of a page ends with Flow's
+own `nextCursor`.
+
 A run row in both lists carries `ownerAgentId` (the agent that owns the run's
 workflow; null when there is none) and `currentStepName` (the step the run is in,
 for an active run; null otherwise).

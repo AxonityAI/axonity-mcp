@@ -89,6 +89,7 @@ import {
 import { type VersionedEntity, registerVersionTools } from "./tools/versions.js";
 import { registerWorkflowMutations } from "./tools/workflowMutations.js";
 import { registerWorkflowUnpublishTool } from "./tools/workflowUnpublish.js";
+import { withAnswerLimit } from "./answerLimit.js";
 import { withInputLayer } from "./toolInput.js";
 
 /**
@@ -1180,7 +1181,8 @@ const inputLayer = (
   server: McpServer,
   client: AxonityClient,
   track?: <T>(work: Promise<T>) => Promise<T>,
-) => withInputLayer(server, client, ENTITY_PATHS, track);
+  // The answer limit sits outside the input layer, so the `cursor` it adds is in the schema the layer reads.
+) => withAnswerLimit(withInputLayer(server, client, ENTITY_PATHS, track));
 
 /** What the hosted connector replays per request beside its tools, the same as the local one. */
 export const HOSTED_SURFACE = {
