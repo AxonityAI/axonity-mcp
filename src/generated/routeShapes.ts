@@ -970,8 +970,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/users/{user_id}/roles": "880f6e03570e",
   "PUT /api/v1/workflows/{workflow_id}": "ccaff97e7eea"
 };
-// Other accepted spellings of the same form (file fields): see FILE_SPELLINGS in the generator.
+// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and OTHER_FORMS, both in the generator.
 export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  "GET /api/v1/workflows/operations": [
+    "5eab2e441541"
+  ],
   "POST /api/v1/app-surface/workflows/{workflow}/files": [
     "52174cb27703",
     "84b117655d52"
