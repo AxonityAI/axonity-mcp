@@ -24,6 +24,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import type { AxonityClient } from "./client.js";
+import { AxonityApiError } from "./errors.js";
 
 /** Where the object behind an id is listed, and what to call it. */
 export interface IdKind {
@@ -262,7 +263,7 @@ async function resolveShort(arg: string, kind: IdKind, short: string, ctx: Input
   if (matches.length > 1) {
     const names = matches.map((c) => `${c.name ? `${c.name} ` : ""}(${c.id})`).join("; ");
     throw new Error(
-      `\`${short}\` could be any of ${matches.length}${truncated ? " or more" : ""} ${kind.label}s: ${names}. ` +
+      `\`${short}\` could be at least ${matches.length} ${kind.label}s: ${names}. ` +
         `Not guessing — pass the full id of the one you mean.`,
     );
   }
@@ -329,6 +330,9 @@ export async function readInput(
 /** The notes of a call, by the arguments object the handler is given. */
 const NOTES = new WeakMap<object, string[]>();
 
+/** Ends the unit of work of a call (see `InputLayer`), by the arguments object the handler is given. */
+const ENDS = new WeakMap<object, () => void>();
+
 type ParseIn = Parameters<z.ZodTypeAny["_parse"]>[0];
 
 /**
@@ -340,23 +344,35 @@ class InputLayer extends z.ZodObject<z.ZodRawShape> {
   constructor(
     def: z.ZodObject<z.ZodRawShape>["_def"],
     private readonly read: (data: unknown) => Promise<{ data: unknown; notes: string[] }>,
+    /** Counts a call as one piece of work: from the reading of it until its handler is done. */
+    private readonly track: <T>(work: Promise<T>) => Promise<T> = (work) => work,
   ) {
     super(def);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   _parse(input: ParseIn): any {
-    return this.read(input.data).then(({ data, notes }) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const attach = (result: any) => {
-        if (notes.length > 0 && result.status !== "aborted" && typeof result.value === "object" && result.value !== null) {
-          NOTES.set(result.value, notes);
-        }
-        return result;
-      };
-      const result = super._parse({ ...input, data });
-      return result instanceof Promise ? result.then(attach) : attach(result);
-    });
+    // One unit of work: the lookup and the handler after it. It ends when the
+    // handler is done, or here when there is no handler to wait for.
+    let end!: () => void;
+    void this.track(new Promise<void>((resolve) => (end = resolve)));
+    return this.read(input.data)
+      .then(({ data, notes }) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const attach = (result: any) => {
+          const object = typeof result.value === "object" && result.value !== null;
+          if (result.status === "valid" && object) ENDS.set(result.value, end);
+          else end();
+          if (notes.length > 0 && result.status !== "aborted" && object) NOTES.set(result.value, notes);
+          return result;
+        };
+        const result = super._parse({ ...input, data });
+        return result instanceof Promise ? result.then(attach) : attach(result);
+      })
+      .catch((error) => {
+        end();
+        throw error;
+      });
   }
 }
 
@@ -419,8 +435,9 @@ function lookupWith(client: AxonityClient): Lookup {
     if (mine.matches.length > 0 || mine.truncated) return { ...mine, ownOnly: false };
     try {
       return { ...(await search(client, kind, short, "all")), ownOnly: false };
-    } catch {
-      return { ...mine, ownOnly: true };
+    } catch (error) {
+      if (error instanceof AxonityApiError && error.status === 403) return { ...mine, ownOnly: true };
+      throw error;
     }
   };
 }
@@ -434,11 +451,11 @@ export function withInputLayer(
   server: ToolRegistrar,
   client: AxonityClient,
   entityPaths: ReadonlyMap<string, string>,
-  /** Counts the work of a lookup with the request that started it (the hosted connector's seat). */
+  /** Counts a call (its lookup and its handler) as one piece of work of the request (the hosted connector's seat). */
   track: <T>(work: Promise<T>) => Promise<T> = (work) => work,
 ): ToolRegistrar {
   const find = lookupWith(client);
-  const ctx: InputContext = { entityPaths, lookup: (kind, short) => track(find(kind, short)) };
+  const ctx: InputContext = { entityPaths, lookup: find };
   const register = server.tool as unknown as (...args: unknown[]) => unknown;
   const tool = (name: string, ...rest: unknown[]) => {
     const last = rest.length - 1;
@@ -446,17 +463,20 @@ export function withInputLayer(
     if (at < 0 || typeof rest[last] !== "function") return register.call(server, name, ...rest);
     const shape = rest[at] as z.ZodRawShape;
     const handler = rest[last] as Handler;
-    const answering: Handler = async (args, extra) =>
-      withNotes(
-        await handler(args, extra),
-        typeof args === "object" && args !== null ? NOTES.get(args) : undefined,
-      );
+    const answering: Handler = async (args, extra) => {
+      const mine = typeof args === "object" && args !== null ? args : undefined;
+      try {
+        return withNotes(await handler(args, extra), mine && NOTES.get(mine));
+      } finally {
+        if (mine) ENDS.get(mine)?.();
+      }
+    };
     const registered = register.call(server, name, ...rest.slice(0, last), answering) as
       | { inputSchema?: { _def?: z.ZodObject<z.ZodRawShape>["_def"] } }
       | undefined;
     const built = registered?.inputSchema?._def;
     if (registered && built) {
-      registered.inputSchema = new InputLayer(built, (data) => readInput(name, shape, data, ctx)) as never;
+      registered.inputSchema = new InputLayer(built, (data) => readInput(name, shape, data, ctx), track) as never;
     }
     return registered;
   };

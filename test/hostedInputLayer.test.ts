@@ -36,6 +36,8 @@ let inFlight = 0;
 let maxInFlight = 0;
 /** While set, the API holds every request for the release list until it is released. */
 let held: Promise<void> | undefined;
+/** The same for the read of one release by its full id, the tool the lookup is for. */
+let heldTool: Promise<void> | undefined;
 
 beforeAll(async () => {
   api = createServer(async (req: IncomingMessage, res) => {
@@ -47,6 +49,7 @@ beforeAll(async () => {
       /* drain */
     }
     if (held && path === RELEASE_LIST) await held;
+    if (heldTool && path === `${RELEASE_LIST}/${FULL}`) await heldTool;
     inFlight -= 1;
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(ANSWERS[path] ?? { sawBearer: req.headers.authorization ?? null }));
@@ -66,6 +69,7 @@ afterEach(async () => {
   inFlight = 0;
   maxInFlight = 0;
   held = undefined;
+  heldTool = undefined;
 });
 
 async function start(overrides: Partial<{ maxInFlight: number; maxQueued: number }> = {}) {
@@ -171,5 +175,42 @@ describe("172 a lookup is work of the request, like the tool call after it", () 
     // Nothing leaked: once the lookup is done, a new call is served.
     const after = await post(base, call("get_publish_release", { releaseId: FULL }), "axp_after");
     expect(after.status).toBe(200);
+  });
+
+  it("172-AC1 a caller that hangs up in the lookup keeps its seat until the tool after it is done", async () => {
+    // The lookup and the tool are one piece of work: the seat does not come
+    // back when the lookup ends and the tool is still to run.
+    let releaseLookup!: () => void;
+    let releaseTool!: () => void;
+    held = new Promise<void>((r) => (releaseLookup = r));
+    heldTool = new Promise<void>((r) => (releaseTool = r));
+    const base = await start({ maxInFlight: 1, maxQueued: 32 });
+    const controller = new AbortController();
+    const gone = fetch(`${base}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: "Bearer axp_hangs" },
+      body: JSON.stringify(call("get_publish_release", { releaseId: "5b0f6f0e" })),
+      signal: controller.signal,
+    }).catch(() => undefined);
+    for (let t = 0; t < 100 && inFlight === 0; t++) await new Promise((r) => setTimeout(r, 10));
+    controller.abort();
+    await gone;
+    await new Promise((r) => setTimeout(r, 50));
+
+    // The second caller waits for the seat; only the lookup of the first is let go.
+    const second = post(base, call("get_publish_release", { releaseId: FULL }, 2), "axp_waits");
+    releaseLookup();
+    for (let t = 0; t < 100 && !seen.some((s) => s.path === `${RELEASE_LIST}/${FULL}`); t++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    await new Promise((r) => setTimeout(r, 150));
+    // The first caller's tool is running (held), and nobody else was let in.
+    expect(seen.map((s) => s.authorization)).toEqual(["Bearer axp_hangs", "Bearer axp_hangs"]);
+    expect(maxInFlight).toBe(1);
+
+    releaseTool();
+    const answered = await second;
+    expect(answered.status).toBe(200);
+    expect(maxInFlight).toBe(1);
   });
 });

@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
+import { AxonityApiError } from "../src/errors.js";
 import { SERVER_INFO, buildServer, registerAll } from "../src/index.js";
 
 /**
@@ -117,7 +118,9 @@ describe("172-AC1 a short id that names one object is read as that object", () =
       "/api/v1/agents": [{ id: OTHER, name: "Writer" }],
     });
     await call(client, "validate_workflow", { workflowId: "5b0f6f0e" });
-    expect(askedPaths(get).some((p) => p.includes(FULL))).toBe(true);
+    // validate_workflow is a POST: the lookup is the one GET, the tool the POST.
+    expect(askedPaths(get)).toContain("/api/v1/workflows");
+    expect(backend.post.mock.calls.map((c) => c[0])).toContain(`/api/v1/workflows/${FULL}/validate`);
 
     await call(client, "list_agent_versions", { id: "5b0f6f0e" });
     expect(askedPaths(get)).toContain(`/api/v1/agents/${OTHER}/versions`);
@@ -170,13 +173,26 @@ describe("172-AC2 a short id that names none or several is refused", () => {
   it("172-AC2 not an administrator: the refusal says only your own were searched", async () => {
     const { client } = await connected({
       "/api/v1/publish-approvals": (query: Query) => {
-        if (query?.view === "all") throw new Error("403 Forbidden");
+        if (query?.view === "all") throw new AxonityApiError("Forbidden", 403);
         return approvalsPage([]);
       },
     });
     const { result, text } = await call(client, "get_publish_approval", { approvalId: "deadbeef" });
     expect(result.isError).toBe(true);
     expect(text).toMatch(/among your own requests/);
+  });
+
+  it("172-AC2 any other failure of the administrator's view is not reported as 'only your own'", async () => {
+    const { client } = await connected({
+      "/api/v1/publish-approvals": (query: Query) => {
+        if (query?.view === "all") throw new AxonityApiError("Server error", 500);
+        return approvalsPage([]);
+      },
+    });
+    const { result, text } = await call(client, "get_publish_approval", { approvalId: "deadbeef" });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("Server error");
+    expect(text).not.toMatch(/among your own requests/);
   });
 
   it("172-AC2 a list that goes on past what is read does not say none", async () => {
