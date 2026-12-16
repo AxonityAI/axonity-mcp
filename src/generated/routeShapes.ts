@@ -970,7 +970,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/users/{user_id}/roles": "880f6e03570e",
   "PUT /api/v1/workflows/{workflow_id}": "ccaff97e7eea"
 };
-// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and OTHER_FORMS, both in the generator.
+// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and the forms in Flow's exports (test/fixtures/flow-contracts/).
 export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
   "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": [
     "3bb0e1d6e21d"

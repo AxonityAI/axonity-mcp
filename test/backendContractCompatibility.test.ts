@@ -15,7 +15,7 @@ const contract = JSON.parse(readFileSync(
 it("hides zero tools against the real backend contract used to refresh the pin", async () => {
   const plan = await followBackendContract(
     { get: async () => contract } as unknown as AxonityClient,
-    (server, client) => registerAll(server as never, client as never),
+    (server, client) => registerAll(server as never, client),
     { apiUrl: "https://backend-contract.fixture", log: () => {} },
   );
   console.log(JSON.stringify({ backendBuild: contract.buildVersion,

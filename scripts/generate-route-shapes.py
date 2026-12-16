@@ -138,7 +138,7 @@ if __name__ == "__main__":
     shapes = shapes_of(spec)
     output = "// Generated from the pinned OpenAPI snapshot by scripts/generate-route-shapes.py.\n"
     output += "export const ROUTE_SHAPES: Readonly<Record<string, string>> = " + json.dumps(shapes, indent=2) + ";\n"
-    output += ("// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and OTHER_FORMS, both in the generator.\n"
+    output += ("// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and the forms in Flow's exports (test/fixtures/flow-contracts/).\n"
                "export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = "
                + json.dumps(variants_of(spec, shapes), indent=2) + ";\n")
     if "--stdout" in sys.argv:

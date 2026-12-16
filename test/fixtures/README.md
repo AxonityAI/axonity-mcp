@@ -20,7 +20,7 @@ diff in review.
   `9fc9a21febcb` (`origin/main` on 2026-12-17; 992 routes, `235d53d56aef`). Taken from a clean
   `git archive origin/main backend` and `git archive b45224aa1 backend` of axonity-flow, each in a
   venv with `pip install .[sandbox]` (python 3.13, fastapi 0.168.1, pydantic 2.14.4; Flow has no lock
-  file), with a script that imports `src.main:app` and writes `compute_contract(app)` as JSON.
+  file), with `scripts/export-flow-contract.py` (see "Taking an export" below).
   `scripts/generate-route-shapes.py` reads these files: every form a file reports for a route of the
   pin, when it is not the pin itself, becomes a `ROUTE_SHAPE_VARIANTS` entry for that route (so the pin
   and its variants are the old form, the production form and the `main` form of a route, and only of
@@ -28,8 +28,23 @@ diff in review.
   `main` file. `test/backendContractCompatibility.test.ts` runs the connector's own startup check on
   every file and fails, naming tool and route, when a tool is hidden; it also fails when the
   production or `main` file is missing, empty or has no `buildVersion`. To refresh: replace the file of
-  that Flow version (new sha in the name), run `npm run build`, run `npm test`. `openapi.snapshot.json`
+  that Flow version (new sha in the name). A red pin test (tool and route named) means a form of that
+  route changed: first look at what changed (`shapes_of` of `scripts/generate-route-shapes.py` on the
+  OpenAPI of both sides, or a diff of the two exports) and whether the tool still fits the new form;
+  only then run `npm run build` (it ACCEPTS the new form: every form an export reports becomes a
+  variant, also one that breaks a tool), and `npm test`. `openapi.snapshot.json`
   is NOT re-taken: the conformance tests read it, and a re-take is its own change.
+
+- **Taking an export** (the whole sequence; `<kind>` is `production` or `main`, `<sha>` the full Flow sha):
+  ```
+  mkdir x && git -C <axonity-flow> archive <sha> backend | tar -x -C x
+  python3.13 -m venv x/venv && x/venv/bin/pip install 'x/backend[sandbox]'
+  ENVIRONMENT=development x/venv/bin/python scripts/export-flow-contract.py x/backend <sha> <prod-export|main-export> \
+    test/fixtures/flow-contracts/<kind>-<first 9 of sha>.json
+  ```
+  The script prints the sha, the number of routes and the contract hash; the last equals the one
+  `/api/v1/contract` of that Flow serves. `AXONITY_FLOW_CONTRACTS_DIR` (read in `test/flowPin.ts`)
+  is only for tests: `test/pinDrift.test.ts` uses it to run the CI pin test on another set of exports.
 
 - **Two forms accepted for `GET /api/v1/workflows/operations` (Refs axonity-flow#3468), 2026-12-17.** (Since axonity-mcp#195 the `OTHER_FORMS` list named below is replaced by `flow-contracts/`; the hashes are the same.)
   Flow #3468 (`d338b8659`) added `stepSettings` to the answer of this route, so its form

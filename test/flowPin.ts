@@ -1,11 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { AxonityClient } from "../src/client.js";
 import { followBackendContract } from "../src/contract.js";
 import { registerAll } from "../src/index.js";
 
-/** Flow's own contract exports (compute_contract), one file per Flow version: `<production|main>-<sha>.json`. */
+/** Flow's own contract exports (compute_contract), one file per Flow version: `<production|main>-<sha>.json`.
+ *  The env var only lets test/pinDrift.test.ts run the CI pin test on another set; it is not a setting. */
 export const FLOW_CONTRACTS = process.env.AXONITY_FLOW_CONTRACTS_DIR
-  ?? new URL("./fixtures/flow-contracts/", import.meta.url).pathname;
+  ?? fileURLToPath(new URL("./fixtures/flow-contracts/", import.meta.url));
 
 export interface FlowContract {
   buildVersion: string;
