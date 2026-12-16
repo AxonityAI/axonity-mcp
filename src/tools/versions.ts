@@ -68,6 +68,17 @@ export interface VersionedEntity {
   formerSingular?: string;
 }
 
+/** The route of a kind's published snapshot: the one place that says where it lives. */
+export function publishedRoute(
+  basePath: string,
+  publishedPath: VersionedEntity["publishedPath"],
+  id: string,
+): string {
+  return publishedPath === "entity"
+    ? `${basePath}/${seg(id)}/published`
+    : `${basePath}/${seg(id)}/versions/published`;
+}
+
 export function registerVersionTools(
   server: McpServer,
   client: AxonityClient,
@@ -285,11 +296,7 @@ export function registerVersionTools(
     async ({ id }) =>
       guard(async () =>
         jsonResult(
-          await client.get(
-            publishedPath === "entity"
-              ? `${basePath}/${seg(id)}/published`
-              : `${basePath}/${seg(id)}/versions/published`,
-          ),
+          await client.get(publishedRoute(basePath, publishedPath, id)),
         ),
       ),
   );

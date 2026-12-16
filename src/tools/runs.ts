@@ -49,6 +49,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
+import { AxonityApiError } from "../errors.js";
 import { guard, jsonResult } from "./result.js";
 import { readLocalFile } from "./runInputFiles.js";
 import { pathId, seg } from "../ids.js";
@@ -173,6 +174,21 @@ const WHOSE_AND_WHERE_A_ROW_IS =
   "waiting) the one that started first; null for a run that has ended or has " +
   "no open step.";
 
+/** The statuses after which a run no longer moves (the backend's `RUN_TERMINAL_STATUSES`). */
+const FINISHED = new Set(["completed", "failed", "cancelled", "expired"]);
+
+/** The run's status when it has finished, else undefined (also when it cannot be read). */
+async function finishedStatus(client: AxonityClient, runId: string): Promise<string | undefined> {
+  try {
+    const run = await client.get<{ status?: unknown } | null>(`/api/v1/runs/${seg(runId)}`, {
+      includeSnapshot: false,
+    });
+    return typeof run?.status === "string" && FINISHED.has(run.status) ? run.status : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function registerRunTools(
   server: McpServer,
   client: AxonityClient,
@@ -273,10 +289,30 @@ export function registerRunTools(
   server.tool(
     "cancel_run",
     "Cancel an in-flight run. Stops further steps; already-completed steps and " +
-      "their side effects are not undone.",
+      "their side effects are not undone. A run that has already finished " +
+      "(completed, failed, cancelled or expired) is not an error: the answer is " +
+      "`{ alreadyFinished: true, runId, status, changed: false, next }`.",
     { runId: pathId.describe("The run's id.") },
     async ({ runId }) =>
-      guard(async () => jsonResult(await client.post(`/api/v1/runs/${seg(runId)}/cancel`))),
+      guard(async () => {
+        try {
+          return jsonResult(await client.post(`/api/v1/runs/${seg(runId)}/cancel`));
+        } catch (err) {
+          // The backend checks the right to cancel first, then the state, and answers a
+          // finished run with a 422. Only that status asks for the state; the run says
+          // what it is, so the answer is not guessed from the sentence.
+          if (!(err instanceof AxonityApiError) || err.status !== 422) throw err;
+          const status = await finishedStatus(client, runId);
+          if (!status) throw err;
+          return jsonResult({
+            alreadyFinished: true,
+            runId,
+            status,
+            changed: false,
+            next: `Nothing was changed. read_run with runId ${runId} shows how it ended.`,
+          });
+        }
+      }),
   );
 
   server.tool(
