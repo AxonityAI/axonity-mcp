@@ -27,9 +27,15 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
 import type { AxonityClient } from "../client.js";
+import {
+  ArchiveRefusedInUseError,
+  ArchiveRefusedPublishedError,
+  AxonityApiError,
+} from "../errors.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
+import { type VersionedEntity, publishedRoute } from "./versions.js";
 import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 import { pathId, seg } from "../ids.js";
 
@@ -211,6 +217,18 @@ export interface EntityDef {
    * reference doc, method, application, query, dashboard).
    */
   archiveGuard?: "in_use" | "locked";
+  /**
+   * Set to `false` where the in-use refusal is NOT a `reference_conflict` that
+   * names what uses it (table_database: a plain 409 `conflict`; measure: a 422),
+   * so the tool does not promise `archive_refused_in_use` there.
+   */
+  archiveInUseCode?: false;
+  /**
+   * Where the published snapshot lives, copied from `VERSIONED` in `index.ts`
+   * (the one source) when the entity is registered. Needed to read the
+   * published state behind an archive refusal.
+   */
+  publishedPath?: VersionedEntity["publishedPath"];
   /**
    * The restore route takes an optional `name` (`RestoreEntityRequest`): a
    * kind whose name is unique, so a live item may have taken it while this one
@@ -604,6 +622,29 @@ export function registerEntityTools(
 }
 
 /**
+ * Turn the backend's archive refusal into one that names the state. The backend
+ * says `conflict` for a published item and for a locked one alike, so the code
+ * is chosen from the published state read back, never from the sentence; a
+ * refusal that is not about publication stays the backend's own.
+ */
+async function nameArchiveRefusal(
+  err: unknown,
+  client: AxonityClient,
+  def: EntityDef,
+  id: string,
+): Promise<unknown> {
+  if (!(err instanceof AxonityApiError)) return err;
+  if (err.code === "reference_conflict") return new ArchiveRefusedInUseError(def.singular, err.detail);
+  if (err.code !== "conflict" || def.publishable === false || !def.publishedPath) return err;
+  try {
+    const published = await client.get(publishedRoute(def.basePath, def.publishedPath, id));
+    return published ? new ArchiveRefusedPublishedError(def.singular, err.detail) : err;
+  } catch {
+    return err;
+  }
+}
+
+/**
  * `archive_<entity>` and `unarchive_<entity>` (Levenscyclus R3).
  *
  * Archived is an explicit choice beside Draft and Published: out of use and out
@@ -646,13 +687,25 @@ function registerArchiveTools(
           `delete_${singular}.`
         : "") +
       (def.archiveGuard === "locked" ? ` A locked ${singular} is refused.` : "") +
+      (versioned
+        ? ` Refused for being published, it answers \`archive_refused_published\` with the next step.`
+        : "") +
+      (def.archiveGuard === "in_use" && def.archiveInUseCode !== false
+        ? ` Refused for being in use, it answers \`archive_refused_in_use\` and names what uses it.`
+        : "") +
       ` Archiving an archived ${singular} is not an error: it answers ` +
       `\`changed: false\`. A ${singular} in the Trash is not found here: restore ` +
       `it first. Answers { id, archived, changed, archivedAt }. Archived is not ` +
       `deleted: delete_${singular} is the Trash.`,
     { id: pathId.describe(`The ${singular}'s id.`) },
     async ({ id }) =>
-      guard(async () => jsonResult(await client.post(`${basePath}/${seg(id)}/archive`))),
+      guard(async () => {
+        try {
+          return jsonResult(await client.post(`${basePath}/${seg(id)}/archive`));
+        } catch (err) {
+          throw await nameArchiveRefusal(err, client, def, id);
+        }
+      }),
   );
 
   tool(

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ArchiveRefusedInUseError,
+  ArchiveRefusedPublishedError,
   AuthError,
   AxonityApiError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   ReferenceConflictError,
@@ -213,5 +216,95 @@ describe("a refused call says which rule applies and what the person can do on t
     expect(text).toContain("'Run actions'");
     expect(text).toContain("'Build and change objects, request publication'");
     expect(text).not.toContain("Build drafts");
+  });
+});
+
+describe("173-AC4 a plain conflict is not a version conflict", () => {
+  const refusal = {
+    error: "conflict",
+    code: "conflict",
+    retryable: false,
+    message: "Workflow 'Intake' is published. Unpublish it first: only a draft can be archived.",
+  };
+
+  it("173-AC4 a 409 with code conflict is a ConflictError: no re-read advice, not retryable", () => {
+    const err = errorForStatus(409, refusal);
+    expect(err).toBeInstanceOf(ConflictError);
+    expect(err).not.toBeInstanceOf(VersionConflictError);
+    expect(err.code).toBe("conflict");
+    expect(err.retryable).toBe(false);
+    expect(shown(err)).toContain("is published");
+    expect(shown(err)).not.toMatch(/read it again|stale/i);
+  });
+
+  it("173-AC4 a name-taken conflict gets no advice about a state to change", () => {
+    const err = errorForStatus(409, {
+      error: "conflict",
+      code: "conflict",
+      retryable: false,
+      message: "A schema named 'Intake' already exists.",
+    });
+    expect(err).toBeInstanceOf(ConflictError);
+    expect(shown(err)).toContain("A schema named 'Intake' already exists.");
+    expect(shown(err)).not.toMatch(/state that does not allow|change the state/i);
+  });
+
+  it("173-AC3 an affected entity {id, name, type} prints its name; `title` is not read", () => {
+    const err = errorForStatus(409, {
+      code: "reference_conflict",
+      message: "Cannot delete: still referenced",
+      affectedEntities: [
+        { id: "1", name: "Onboarding", type: "workflow" },
+        { id: "2", title: "Nope" },
+      ],
+    });
+    expect(shown(err)).toContain("Affects: Onboarding, 2");
+    expect(shown(err)).not.toContain("Nope");
+  });
+
+  it("173-AC4 a 409 with code version_conflict, and a 409 without a code, stay as they were", () => {
+    expect(errorForStatus(409, { code: "version_conflict", message: "x" })).toBeInstanceOf(
+      VersionConflictError,
+    );
+    expect(errorForStatus(409, "Cannot delete: legacy")).toBeInstanceOf(VersionConflictError);
+    expect(errorForStatus(409, { message: "no code" })).toBeInstanceOf(VersionConflictError);
+  });
+});
+
+describe("173-AC2 / AC3 the archive refusals", () => {
+  it("173-AC2 published: own code, the state and the next step in the words", () => {
+    const err = new ArchiveRefusedPublishedError("workflow", { message: "is published" });
+    expect(err.code).toBe("archive_refused_published");
+    expect(err.status).toBe(409);
+    expect(err.retryable).toBe(false);
+    expect(shown(err)).toContain("unpublish_workflow");
+    const other = new ArchiveRefusedPublishedError("agent", { message: "is published" });
+    expect(shown(other)).not.toContain("unpublish_workflow");
+    expect(shown(other)).toMatch(/person/i);
+  });
+
+  it("173-AC3 in use: own code, the objects named by their name", () => {
+    const err = new ArchiveRefusedInUseError("agent", {
+      code: "reference_conflict",
+      message: "Cannot archive: agent is directly referenced",
+      affectedEntities: [{ id: "a", name: "Intake" }, { id: "b" }, "plain"],
+    });
+    expect(err.code).toBe("archive_refused_in_use");
+    expect(err.retryable).toBe(false);
+    expect(shown(err)).toContain("Intake");
+    expect(shown(err)).toContain("b");
+    expect(shown(err)).toContain("plain");
+    expect(shown(err)).not.toContain("[object Object]");
+  });
+
+  it("173-AC3 affectedEntities that are objects print by name in every reference conflict", () => {
+    const err = errorForStatus(409, {
+      code: "reference_conflict",
+      retryable: false,
+      message: "Cannot delete: still referenced",
+      affectedEntities: [{ id: "1", name: "Onboarding" }],
+    });
+    expect(shown(err)).toContain("Affects: Onboarding");
+    expect(shown(err)).not.toContain("[object Object]");
   });
 });

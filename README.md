@@ -213,7 +213,12 @@ no body and no version, and answer `{ id, archived, changed, archivedAt }`;
 doing it twice is `changed: false`, not an error. What the backend refuses is
 said in the tool: a published item of a kind with versions (a person unpublishes it in Axonity — no
 tool does), one the platform ships, and, on the kinds whose delete has the same
-guard, one that is still in use, in the words delete uses. An archived item is
+guard, one that is still in use, in the words delete uses. A published item answers
+`archive_refused_published` and an item in use `archive_refused_in_use` (naming
+what uses it) with the next step; both are named from what the platform said
+and the published state read back, never a version conflict. A database that
+still holds tables and a measure that is on a dashboard keep the platform's own
+sentence. An archived item is
 out of use (no run reads it), cannot be edited until it is unarchived, and is
 left out of every `list_<plural>` unless `archived` is `include` or `only`;
 each row carries `archivedAt`. The `status` that used to say the same is gone
@@ -610,7 +615,7 @@ rule); `"agent"` makes the beat a run whose first step asks an agent.
 ### Runs — evaluating what you built
 
 `start_workflow_run` (test a workflow you built — it runs the **published**
-workflow and really executes), `upload_run_input_file`, `cancel_run`, `delete_run`, `list_runs`,
+workflow and really executes), `upload_run_input_file`, `cancel_run` (a run that has already finished answers `changed: false` with its status and `read_run` as next step, not an error), `delete_run`, `list_runs`,
 `list_workflow_runs`, `read_run`, `read_run_trace`, `read_run_cost`,
 `read_runs_summary`, `archive_run` / `unarchive_run`, `bulk_archive_runs` /
 `bulk_delete_runs`. There is no findings endpoint — evaluation means reading a
