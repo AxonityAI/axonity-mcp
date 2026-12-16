@@ -95,7 +95,7 @@ describe("local and hosted offer the same Flow-App entry", () => {
     answer = STARTER(1);
     const [local, remote] = [await localClient(), await hostedClient()];
     const [a, b] = [await local.listPrompts(), await remote.listPrompts()];
-    expect(a.prompts.map((p) => p.name)).toEqual(["new-flow-app"]);
+    expect(a.prompts.map((p) => p.name).sort()).toEqual(["build-or-change-agent", "new-flow-app"]);
     expect(b).toEqual(a);
     const [pa, pb] = [
       await local.getPrompt({ name: "new-flow-app", arguments: { slug: "notes" } }),
@@ -114,10 +114,11 @@ describe("local and hosted offer the same Flow-App entry", () => {
     await remote.close();
   });
 
-  it("the same three resources, each reading the same content from the authoring route", async () => {
+  it("the same four resources, each reading the same content from its route", async () => {
     const [local, remote] = [await localClient(), await hostedClient()];
     const [a, b] = [await local.listResources(), await remote.listResources()];
     expect(a.resources.map((r) => r.uri).sort()).toEqual([
+      "axonity://authoring/guide",
       "axonity://flow-app/contract",
       "axonity://flow-app/manifest-schema",
       "axonity://flow-app/surface/v1",
@@ -131,6 +132,10 @@ describe("local and hosted offer the same Flow-App entry", () => {
     for (const { uri } of a.resources) {
       const [x, y] = [await local.readResource({ uri }), await remote.readResource({ uri })];
       expect(y).toEqual(x);
+      if (uri === "axonity://authoring/guide") {
+        expect(x.contents[0].text as string).toContain("Working method");
+        continue;
+      }
       expect(JSON.parse(x.contents[0].text as string), uri).toEqual(expected[uri]);
     }
     await local.close();
