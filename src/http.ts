@@ -419,8 +419,10 @@ async function readBody(req: IncomingMessage, limit: number, maxStructure: numbe
 async function listOnce(
   serverInfo: HostedServerOptions["serverInfo"],
   tools: RegisteredTool[],
+  layer?: (server: McpServer) => Pick<McpServer, "tool">,
 ): Promise<ListToolsResult> {
-  const server = replay(serverInfo, tools);
+  // Through the same layers as a call, so the schema a client reads is the one a call is read with.
+  const server = replay(serverInfo, tools, { layer });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: "axonity-tool-list", version: "0" });
@@ -475,7 +477,11 @@ export async function startHostedServer(options: HostedServerOptions): Promise<H
 
   const recorded = recordTools(options.register, client);
   const prepared = options.prepare ? await options.prepare(recorded) : recorded;
-  const toolList = await listOnce(options.serverInfo, prepared);
+  const toolList = await listOnce(
+    options.serverInfo,
+    prepared,
+    options.inputLayer && ((target) => options.inputLayer!(target, client, (work) => work)),
+  );
   // Every tool call, and every lookup the input layer makes before it, is
   // counted with the request that started it.
   const track = <T>(work: Promise<T>): Promise<T> => {

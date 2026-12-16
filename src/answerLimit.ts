@@ -1,14 +1,16 @@
 /**
  * How long an answer may be, and how the rest is read (#171).
  *
- * A client refuses an answer past its own limit (Claude Code: a token limit),
- * and the call that SUCCEEDED turns into an error: 351 of 56,515 calls in the
+ * A client refuses an answer past its own limit (Claude Code: 25,000 tokens
+ * and a fixed 50,000 characters), and the call that SUCCEEDED turns into an error: 351 of 56,515 calls in the
  * chat analysis, the smallest answer refused about 54 KB, the largest about
  * 15 MB. This layer measures every answer of a read tool at the one place all
  * of them pass, and an answer past `ANSWER_LIMIT` is given in parts:
  *
  * - an answer with long lists is cut between rows: each part holds the same
  *   fields, with a window of every long list, so the part reads like the whole;
+ * - a list whose rows are too wide for that (one invocation with hundreds of
+ *   tool calls) is cut one level deeper, between the rows of the lists inside;
  * - an answer without such lists (text, a long string, one huge row) is cut
  *   into pieces of text, at a line end where there is one;
  * - every part says what it shows and what is left, `nextCursor` and `hasMore`
@@ -35,20 +37,24 @@ import type { ToolRegistrar } from "./toolInput.js";
 /**
  * The most characters of one answer.
  *
- * Claude Code refuses an answer past 25,000 tokens, and the smallest refused
- * answer in the data was about 54,000 characters of indented JSON: so a
- * refused answer has at most about 2.2 characters per token. 40,000 characters
- * is then at most about 18,500 tokens, a quarter below the refusal, and leaves
- * room for the parts of the answer that are not text of the tool (the
- * client's own framing). Clients with a smaller window still get parts; they
- * just have more of them.
+ * Claude Code (docs: "MCP output limits and warnings", code.claude.com/docs/en/mcp)
+ * saves a successful text result to a file once it is longer than 50,000
+ * characters, whatever its token count, and warns past 25,000 tokens (the
+ * default of `MAX_MCP_OUTPUT_TOKENS`, which a user may change). The smallest
+ * answer refused in the chat analysis was about 54,000 characters, which fits
+ * the fixed 50,000 characters. 40,000 stays under that with room for what a
+ * client or another layer adds (a second text block of the input layer), and
+ * is at most about 25,000 tokens from 1.6 characters per token up; indented
+ * JSON is about 3. The token limit is the risk for a part full of ids or
+ * hashes; clients with a smaller window get parts too, only more of them.
  */
 export const ANSWER_LIMIT = 40_000;
 
-/** Room kept for the fields a part adds (cursor, what is shown) and a part's own header and footer. */
+/** Room kept for the fields a part adds (cursor, what is shown, the note) and a part's own header and footer; they measure about 1,000. */
 const RESERVE = 1_500;
 /** A list shorter than this stays whole in every part: it is part of the shape, not the bulk. */
 const MIN_LIST = 1_000;
+/** How deep a list is looked for; a list deeper than this is not cut between rows (the text is). */
 const MAX_DEPTH = 6;
 const PREFIX = "mcp1.";
 
@@ -102,18 +108,31 @@ interface List {
   rows: unknown[];
 }
 
-/** The long lists of an answer, in the order they are written; never inside a row. */
-function findLists(value: unknown, path: Path, out: List[]): void {
+/**
+ * The long lists of an answer, in the order they are written. Never inside a
+ * row, unless `deep`: then a list whose rows hold long lists of their own is
+ * not cut itself (its rows stay, emptied of those lists) but the lists inside.
+ */
+function findLists(value: unknown, path: Path, out: List[], deep = false): void {
   if (path.length > MAX_DEPTH || typeof value !== "object" || value === null) return;
   if (Array.isArray(value)) {
-    if (value.length >= 2 && pretty(value).length >= MIN_LIST) out.push({ path, rows: value });
+    if (value.length < 2 || pretty(value).length < MIN_LIST) return;
+    const inside: List[] = [];
+    if (deep) value.forEach((row, i) => findLists(row, [...path, String(i)], inside, true));
+    if (inside.length > 0) out.push(...inside);
+    else out.push({ path, rows: value });
     return;
   }
-  for (const [key, child] of Object.entries(value)) findLists(child, [...path, key], out);
+  for (const [key, child] of Object.entries(value)) findLists(child, [...path, key], out, deep);
 }
 
 function replaceAt(node: unknown, path: Path, rows: unknown[]): unknown {
   if (path.length === 0) return rows;
+  if (Array.isArray(node)) {
+    const copy = [...node];
+    copy[Number(path[0])] = replaceAt(node[Number(path[0])], path.slice(1), rows);
+    return copy;
+  }
   const record = node as Record<string, unknown>;
   return { ...record, [path[0]]: replaceAt(record[path[0]], path.slice(1), rows) };
 }
@@ -147,9 +166,15 @@ function asObject(text: string): Record<string, unknown> | undefined {
 }
 
 /** One part of an answer with long lists, or `undefined` when cutting between rows cannot bring a part under the limit. */
-function cutLists(root: Record<string, unknown>, from: number, cursorFor: (next: number) => string, limit: number): Cut | undefined {
+function cutLists(
+  root: Record<string, unknown>,
+  from: number,
+  cursorFor: (next: number) => string,
+  limit: number,
+  deep: boolean,
+): Cut | undefined {
   const lists: List[] = [];
-  findLists(root, [], lists);
+  findLists(root, [], lists, deep);
   if (lists.length === 0) return undefined;
 
   const bare = lists.reduce<unknown>((node, list) => replaceAt(node, list.path, []), root);
@@ -171,6 +196,7 @@ function cutLists(root: Record<string, unknown>, from: number, cursorFor: (next:
     });
     const part = shown.reduce<unknown>((node, one) => replaceAt(node, one.list.path, one.list.rows.slice(one.lo, one.hi)), root) as Record<string, unknown>;
     const more = end < total;
+    const hidden = shown.some(({ list, lo, hi }) => lo === hi && list.rows.length > 0);
     return pretty({
       ...part,
       // A tool that pages by itself keeps its own answer on the last part.
@@ -179,7 +205,11 @@ function cutLists(root: Record<string, unknown>, from: number, cursorFor: (next:
       answerLimit: {
         note:
           "This answer was too long to give at once, so a part of each long list is shown. " +
-          (more ? "Pass nextCursor back as cursor, unchanged, for the next part." : "This is the last part."),
+          (more ? "Pass nextCursor back as cursor, unchanged, for the next part." : "This is the last part.") +
+          (hidden ? " A list that shows no rows here is not empty: its rows came in an earlier part or come in a later one (see from, to, total)." : "") +
+          (!more && typeof part.total === "number" && "offset" in part
+            ? " The tool also pages by offset and limit: more rows may follow this page, see total."
+            : ""),
         lists: shown.map(({ list, lo, hi }) => ({ list: list.path.join("."), from: lo, to: hi, total: list.rows.length })),
       },
     });
@@ -202,9 +232,11 @@ function cutText(text: string, from: number, cursorFor: (next: number) => string
   if (end < text.length) {
     const lineEnd = text.lastIndexOf("\n", end - 1);
     if (lineEnd > from + room / 2) end = lineEnd + 1;
+    // Never between the two halves of a character outside the basic plane.
+    else if (/[\ud800-\udbff]/.test(text[end - 1])) end -= 1;
   }
   const more = end < text.length;
-  const head = `[This answer was too long to give at once: characters ${from}-${end} of ${text.length}.]`;
+  const head = `[This answer was too long to give at once: characters ${from}-${end} of ${text.length}. This is a piece of the answer's JSON text, not valid JSON by itself: read the parts in order.]`;
   const foot = more
     ? `[hasMore: true. ${text.length - end} characters are left. nextCursor: ${cursorFor(end)} — pass it back as cursor, unchanged, for the next part.]`
     : "[hasMore: false. This is the last part.]";
@@ -219,7 +251,10 @@ function cutText(text: string, from: number, cursorFor: (next: number) => string
 export function cut(text: string, from: number, cursorFor: (next: number) => string, limit: number = ANSWER_LIMIT): Cut {
   if (from === 0 && text.length <= limit) return { text };
   const root = asObject(text);
-  return (root && cutLists(root, from, cursorFor, limit)) || cutText(text, from, cursorFor, limit);
+  return (
+    (root && (cutLists(root, from, cursorFor, limit, false) ?? cutLists(root, from, cursorFor, limit, true))) ||
+    cutText(text, from, cursorFor, limit)
+  );
 }
 
 type Handler = (args: unknown, extra: unknown) => Promise<unknown> | unknown;
@@ -273,7 +308,7 @@ export function withAnswerLimit(server: ToolRegistrar, limit: number = ANSWER_LI
             .string()
             .optional()
             .describe(
-              "The nextCursor of a previous answer of this call, unchanged: the next part of an answer that was too long to give at once. Omit it for the first part.",
+              "Next part of a long answer: the nextCursor of the previous part. Omit for the first.",
             ),
         };
 

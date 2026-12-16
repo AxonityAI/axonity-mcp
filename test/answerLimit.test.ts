@@ -123,8 +123,9 @@ async function walk(client: Client, name: string, args: Record<string, unknown>)
 const TRACE_PATH = `/api/v1/runs/${RUN}/trace`;
 
 describe("171-AC1 an answer past the limit is compact, with what is left out", () => {
-  it("171-AC1 the limit is under the smallest answer a client refused (about 54 KB)", () => {
-    expect(ANSWER_LIMIT).toBeLessThan(54_000);
+  it("171-AC1 the limit is under the fixed 50,000 characters of Claude Code, and the smallest answer refused (about 54 KB) comes in parts", () => {
+    // Claude Code saves a text result of more than 50,000 characters to a file, whatever its tokens (docs: MCP output limits and warnings).
+    expect(ANSWER_LIMIT).toBeLessThan(50_000);
     // The smallest refused answer, as indented JSON in the shape of the trace: the first part is under the limit.
     let rows = 1;
     while (pretty(trace(rows, 1_000)).length < 54_000) rows++;
@@ -186,6 +187,49 @@ describe("171-AC1 an answer past the limit is compact, with what is left out", (
     const first = cut(huge, 0, (o) => encodeCursor({ t: "t", a: "a", f: "f", o }));
     expect(first.text.length).toBeLessThanOrEqual(ANSWER_LIMIT);
     expect(first.next).toBeDefined();
+  });
+});
+
+describe("171-AC1 one row too wide for a part is cut one level deeper, and a piece of text keeps whole characters", () => {
+  const invocation = (id: number, calls: number) => ({
+    invocationId: `inv-${id}`,
+    agentName: "Screener",
+    toolCalls: Array.from({ length: calls }, (_, i) => ({ name: "search_people", startedAt: "2026-12-16T09:00:00Z", seconds: 1.5, status: "completed", note: words(100, i) })),
+  });
+
+  it("171-AC1 view toolCalls with one invocation of 400 calls gives parts that are valid JSON, every call once", async () => {
+    const body = { runId: RUN, invocations: [invocation(1, 400), invocation(2, 3)] };
+    expect(pretty(body).length).toBeGreaterThan(2 * ANSWER_LIMIT);
+    const { client } = await connected({ [TRACE_PATH]: body });
+    const parts = await walk(client, "read_run_trace", { runId: RUN, view: "toolCalls" });
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.flatMap((p) => p.invocations[0].toolCalls)).toEqual(body.invocations[0].toolCalls);
+    expect(parts.flatMap((p) => p.invocations[1].toolCalls)).toEqual(body.invocations[1].toolCalls);
+    expect(parts[0].answerLimit.lists[0].list).toBe("invocations.0.toolCalls");
+    expect(parts[0].answerLimit.note).toContain("not empty");
+    expect(parts.at(-1)!.hasMore).toBe(false);
+  });
+
+  it("171-AC1 a piece of text is never cut between the two halves of an emoji", () => {
+    const text = "a".repeat(38_499) + "😀" + "b".repeat(5_000);
+    const first = cut(text, 0, (o) => `c${o}`);
+    expect(first.text).not.toMatch(/\ud83d(?![\ude00-\udfff])/);
+    expect(first.text).not.toMatch(/(?<![\ud800-\udbff])[\ude00-\udfff]/);
+    const second = cut(text, first.next!, (o) => `c${o}`);
+    expect(second.text).toContain("😀".slice(0, 1) + "😀".slice(1));
+  });
+
+  it("171-AC1 the last part of a page that pages by offset says that more rows may follow", () => {
+    const body = { items: Array.from({ length: 100 }, (_, i) => ({ id: i, text: words(700, i) })), limit: 100, offset: 0, total: 400 };
+    let from = 0;
+    let last = "";
+    for (let i = 0; i < 20; i++) {
+      const part = cut(pretty(body), from, (o) => `c${o}`);
+      last = part.text;
+      if (part.next === undefined) break;
+      from = part.next;
+    }
+    expect(JSON.parse(last).answerLimit.note).toContain("more rows may follow this page");
   });
 });
 
