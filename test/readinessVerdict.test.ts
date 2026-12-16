@@ -5,10 +5,11 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
-import { AxonityApiError } from "../src/errors.js";
+import { AxonityApiError, errorForStatus } from "../src/errors.js";
 import { followBackendContract } from "../src/contract.js";
 import { buildServer, registerAll } from "../src/index.js";
-import { MAX_READINESS_ENTRIES } from "../src/tools/readiness.js";
+import { withReadinessVerdict } from "../src/tools/readiness.js";
+import { MAX_REASON_CHARS, MAX_VALIDATION_ISSUES } from "../src/tools/workflowMutations.js";
 
 /**
  * axonity-mcp#167, round 3: after a write the answer carries what publishing
@@ -52,6 +53,23 @@ const verdict = (entityType: string, over: Record<string, unknown> = {}) => ({
 });
 
 type Query = Record<string, unknown> | undefined;
+
+// What Flow's validation handler answers (main.py, request_validation_handler):
+// the envelope with `detail` as a list of loc/msg/type, built as the client builds it.
+const refusal = (loc: string[], msg: string, type: string) =>
+  errorForStatus(422, {
+    error: "validation_error",
+    code: "validation_error",
+    retryable: false,
+    message: "Request validation failed",
+    detail: [{ loc, msg, type }],
+  });
+// A Flow from before the route reads `readiness` as the uuid of `GET /publish-approvals/{approval_id}`.
+const OLDER_FLOW = refusal(["path", "approval_id"], "Input should be a valid UUID, invalid character", "uuid_parsing");
+// The route itself refusing its input, on a Flow that has it.
+function realRefusal(field: "entityId" | "entityType") {
+  return refusal(["query", field], field === "entityId" ? "Input should be a valid UUID" : "Input should be a valid enum", "uuid_parsing");
+}
 
 async function connected(readiness: (query: Query) => unknown = (q) => verdict(String(q?.entityType))) {
   const get = vi.fn(async (path: string, query?: Query) => {
@@ -144,13 +162,82 @@ describe("167-AC5 a write answers with what publishing the object would meet", (
   });
 
   it("caps long lists, says how many were cut, and keeps the totals", async () => {
-    const many = Array.from({ length: MAX_READINESS_ENTRIES + 4 }, (_, i) => ({ ...BLOCKER, code: `b${i}` }));
+    const many = Array.from({ length: MAX_VALIDATION_ISSUES + 4 }, (_, i) => ({ ...BLOCKER, code: `b${i}` }));
     const { client } = await connected((q) => verdict(String(q?.entityType), { blockers: many }));
     const { text } = await call(client, "create_agent", { fields: { name: "A" } });
     const readiness = body(text).readiness as Record<string, unknown>;
-    expect((readiness.blockers as unknown[]).length).toBe(MAX_READINESS_ENTRIES);
-    expect(readiness.blockerCount).toBe(MAX_READINESS_ENTRIES + 4);
+    expect((readiness.blockers as unknown[]).length).toBe(MAX_VALIDATION_ISSUES);
+    expect(readiness.blockerCount).toBe(MAX_VALIDATION_ISSUES + 4);
     expect(readiness.blockersTruncated).toBe(4);
+  });
+
+  it("cuts a very long message of one entry, and says how much", async () => {
+    const long = { ...BLOCKER, message: "x".repeat(MAX_REASON_CHARS + 50) };
+    const { client } = await connected((q) => verdict(String(q?.entityType), { blockers: [long] }));
+    const { text } = await call(client, "create_agent", { fields: { name: "A" } });
+    const blocker = ((body(text).readiness as Record<string, unknown>).blockers as { message: string; code: string }[])[0];
+    expect(blocker.code).toBe("missing_name");
+    expect(blocker.message).toContain("[truncated 50 of");
+    expect(blocker.message.length).toBeLessThan(MAX_REASON_CHARS + 100);
+  });
+
+  it("a restore of any publishable kind answers with `readiness`, a workflow's with `validation`", async () => {
+    const { client, get } = await connected();
+    const restored = await call(client, "restore_agent_version", { id: ID, versionId: OTHER, expectedVersion: 2 });
+    expect(readinessCalls(get)).toEqual([[ROUTE, { entityType: "agent", entityId: ID }]]);
+    expect(body(restored.text).readiness).toMatchObject({ checked: true, blockers: [BLOCKER], warnings: [WARNING] });
+
+    const workflow = await call(client, "restore_workflow_version", { id: ID, versionId: OTHER, expectedVersion: 2 });
+    expect(body(workflow.text).validation).toBeDefined();
+    expect(body(workflow.text).readiness).toBeUndefined();
+    expect(readinessCalls(get)).toHaveLength(1);
+  });
+
+  it.each([
+    ["update_company", { expectedVersion: 1, document: { mission: "m" } }],
+    ["apply_company_mutation", { type: "add_stage", payload: { name: "Intake" }, expectedVersion: 1 }],
+    ["restore_company_version", { versionId: OTHER, expectedVersion: 1 }],
+  ])("%s answers with the company's `readiness`, asked without an id", async (tool, args) => {
+    const { client, get } = await connected();
+    const { result, text } = await call(client, tool, args);
+    expect(result.isError).toBeUndefined();
+    expect(readinessCalls(get)).toEqual([[ROUTE, { entityType: "company" }]]);
+    expect(body(text)).toMatchObject({ id: ID, readiness: { checked: true, blockers: [BLOCKER], warnings: [WARNING] } });
+  });
+
+  it("the restore and company writes say `readiness` comes", async () => {
+    const { client } = await connected();
+    const tools = (await client.listTools()).tools;
+    for (const name of ["restore_agent_version", "restore_data_table_version", "update_company", "apply_company_mutation", "restore_company_version"]) {
+      expect(tools.find((t) => t.name === name)?.description, name).toContain("`readiness`");
+    }
+    expect(tools.find((t) => t.name === "restore_workflow_version")?.description).not.toContain("`readiness`");
+  });
+
+  it("the verdict is the platform's: it takes the place of a `readiness` key the answer already had", async () => {
+    const answer = await withReadinessVerdict(
+      { get: async () => verdict("agent") } as unknown as AxonityClient,
+      "agent",
+      ID,
+      { id: ID, readiness: "old" },
+    );
+    expect((answer as { readiness: { checked: boolean } }).readiness.checked).toBe(true);
+  });
+
+  it.each([
+    ["a time-out", new AxonityApiError("The Axonity API did not answer within 30 s", 0)],
+    ["a 500", errorForStatus(500, { message: "boom" })],
+    ["a 404 (the route, or an object that may not be read)", errorForStatus(404, { code: "not_found", message: "Not Found" })],
+    ["a real 422 of the route (input refused)", realRefusal("entityId")],
+  ])("%s does not fail the write", async (_name, failure) => {
+    const { client } = await connected(() => {
+      throw failure;
+    });
+    const { result, text } = await call(client, "update_agent", { id: ID, expectedVersion: 1, fields: { name: "A" } });
+    expect(result.isError).toBeUndefined();
+    const readiness = body(text).readiness as Record<string, unknown>;
+    expect(readiness.checked).toBe(false);
+    expect(String(readiness.note)).toMatch(/Do not retry the write/);
   });
 
   it("a read that fails does not fail the write, and says there is no verdict", async () => {
@@ -256,6 +343,130 @@ describe("167-AC6 a warning on any object holds the publish request back", () =>
     const { client, get } = await connected();
     await call(client, "request_publish_workflow", { id: ID });
     expect(readinessCalls(get)).toEqual([]);
+  });
+
+  it("a Flow from before the route (its 422 on `approval_id`) does not stop the request", async () => {
+    const { client, post } = await connected(() => {
+      throw OLDER_FLOW;
+    });
+    const { result } = await call(client, "request_publish_agent", { id: ID });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals", { entityType: "agent", entityId: ID });
+  });
+
+  it("a Flow from before the route says there is no verdict after a write, and the write stands", async () => {
+    const { client } = await connected(() => {
+      throw OLDER_FLOW;
+    });
+    const { result, text } = await call(client, "update_agent", { id: ID, expectedVersion: 1, fields: { name: "A" } });
+    expect(result.isError).toBeUndefined();
+    const readiness = body(text).readiness as Record<string, unknown>;
+    expect(readiness.checked).toBe(false);
+    expect(String(readiness.unavailable)).toMatch(/no readiness route/);
+  });
+
+  it("a real 422 of the route itself (the input refused) stops the request and says what", async () => {
+    const { client, post } = await connected(() => {
+      throw realRefusal("entityId");
+    });
+    const { result, text } = await call(client, "request_publish_agent", { id: ID });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("could not be checked");
+    expect(text).toContain(`agent ${ID}`);
+    expect(text).toContain("Nothing was requested");
+    expect(post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/publish-approvals");
+  });
+
+  it("a time-out of the read stops the request and says that asking again is safe", async () => {
+    const { client, post } = await connected(() => {
+      throw new AxonityApiError("The Axonity API did not answer within 30 s", 0);
+    });
+    const { result, text } = await call(client, "request_publish_tool", { id: ID });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("did not answer within 30 s");
+    expect(text).toContain("asking again is safe");
+    expect(post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/publish-approvals");
+  });
+
+  it("request_publish_company refuses while the company warns, and posts nothing", async () => {
+    const { client, post, get } = await connected((q) => verdict(String(q?.entityType), { blockers: [] }));
+    const { result, text } = await call(client, "request_publish_company", { changeSummary: "why" });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("credential_advice");
+    expect(readinessCalls(get)).toEqual([[ROUTE, { entityType: "company" }]]);
+    expect(post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/publish-approvals");
+  });
+
+  it("request_publish_company is sent when the company has no warning, without an id", async () => {
+    const { client, post } = await connected((q) =>
+      verdict(String(q?.entityType), { ready: true, blockers: [], warnings: [] }),
+    );
+    const { result } = await call(client, "request_publish_company", { changeSummary: "why" });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals", { entityType: "company", changeSummary: "why" });
+  });
+
+  it("request_publish_company on a Flow from before the route is sent", async () => {
+    const { client, post } = await connected(() => {
+      throw OLDER_FLOW;
+    });
+    await call(client, "request_publish_company", {});
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals", { entityType: "company" });
+  });
+
+  it("a bulk names every warned entry and every entry it could not check, and sends nothing", async () => {
+    const THIRD = "5b0f6f0e-7777-4d1e-9a7e-0c6a1f6a9c33";
+    const { client, post } = await connected((q) => {
+      if (q?.entityId === THIRD) throw new AxonityApiError("The Axonity API did not answer within 30 s", 0);
+      if (q?.entityType === "tool") return verdict("tool", { blockers: [] });
+      if (q?.entityId === undefined) throw realRefusal("entityId");
+      return verdict("agent", { ready: true, blockers: [], warnings: [] });
+    });
+    const { result, text } = await call(client, "request_publish_bulk", {
+      requests: [
+        { entityType: "agent", entityId: ID },
+        { entityType: "tool", entityId: OTHER },
+        { entityType: "agent" },
+        { entityType: "data_table", entityId: THIRD },
+      ],
+    });
+    expect(result.isError).toBe(true);
+    expect(text).toContain(`tool ${OTHER}: credential_advice`);
+    expect(text).toContain("- agent: its readiness could not be checked");
+    expect(text).toContain(`data_table ${THIRD}: its readiness could not be checked`);
+    expect(text).not.toContain(`agent ${ID}`);
+    expect(post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/publish-approvals/bulk");
+  });
+
+  it("a bulk of many entries is read in groups, in order, and sent whole when clean", async () => {
+    const ids = Array.from({ length: 23 }, (_, i) => `5b0f6f0e-${String(i).padStart(4, "0")}-4d1e-9a7e-0c6a1f6a9c11`);
+    const { client, post, get } = await connected((q) =>
+      verdict(String(q?.entityType), { ready: true, blockers: [], warnings: [] }),
+    );
+    const requests = ids.map((entityId) => ({ entityType: "agent", entityId }));
+    const { result } = await call(client, "request_publish_bulk", { requests });
+    expect(result.isError).toBeUndefined();
+    expect(readinessCalls(get).map((c) => (c[1] as { entityId: string }).entityId)).toEqual(ids);
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/bulk", { requests });
+  });
+
+  it("a release is not held back for a member's warning, and its description says so", async () => {
+    const { client, post, get } = await connected();
+    const { result } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID });
+    expect(readinessCalls(get)).toEqual([]);
+    const tools = (await client.listTools()).tools;
+    expect(tools.find((t) => t.name === "request_publish_release")?.description).toMatch(
+      /WARNING ON A MEMBER DOES NOT HOLD A RELEASE BACK/,
+    );
+  });
+
+  it("the bulk's and the company's descriptions say what a warning does", async () => {
+    const { client } = await connected();
+    const tools = (await client.listTools()).tools;
+    expect(tools.find((t) => t.name === "request_publish_bulk")?.description).toMatch(/COVERS THE WHOLE BULK/);
+    expect(tools.find((t) => t.name === "request_publish_company")?.description).toMatch(/WARNING in its readiness/);
   });
 
   it("the descriptions say a warning holds the request back", async () => {

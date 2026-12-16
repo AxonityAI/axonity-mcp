@@ -962,6 +962,12 @@ a document to find out what the platform did.
   is not. Through this connector a warning holds the publish request back
   (request_publish_workflow refuses while any warning stands), so correct
   warnings as well as errors.
+- The same holds for every other publishable object (agent, tool, skill, table,
+  toolbox, company, …): a write answers with \`readiness\` (its blockers and
+  warnings, each with a code and a message), and request_publish_<kind>, the
+  entries of request_publish_bulk and request_publish_company refuse while a
+  warning stands. A release does not: the warnings of its members come in the
+  answer of request_publish_release.
 
 ## Triggers
 - A published workflow still does nothing until it has a trigger. A trigger has

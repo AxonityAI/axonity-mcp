@@ -76,10 +76,10 @@ function hasAdjustments(a: MutationResponse["systemAdjustments"]): boolean {
  * a document can reach the response.
  */
 export const MAX_VALIDATION_ISSUES = 25;
-const MAX_REASON_CHARS = 1500;
+export const MAX_REASON_CHARS = 1500;
 
 /** Shorten a string, saying so rather than truncating silently. */
-function cap(text: string, limit: number): string {
+export function cap(text: string, limit: number): string {
   if (text.length <= limit) return text;
   return `${text.slice(0, limit)}… [truncated ${text.length - limit} of ${text.length} characters]`;
 }

@@ -16,7 +16,7 @@ import { guard, jsonResult } from "./result.js";
 import {
   READ_THE_STATUS_BULK,
   READ_THE_STATUS_RELEASE,
-  refuseWhileObjectWarns,
+  refuseWhileObjectsWarn,
   refuseWhileWorkflowWarns,
 } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
@@ -400,8 +400,9 @@ export function registerApprovalTools(
       "publish and does NOT approve: a human still decides, in Axonity. " +
       "\n\n" + READ_THE_STATUS_BULK + " (A new agent and the workflow that " +
       "uses it: one bulk.)" +
-      "\n\nNOT TRANSACTIONAL for failures other than blockers (an unknown id, " +
-      "an unsupported kind): those are per entry and do not undo the others. The response is " +
+      "\n\nNOT TRANSACTIONAL for failures Flow finds once the request is sent " +
+      "(an unknown id, an unsupported kind): those are per entry and do not undo the " +
+      "others. The response is " +
       "`{ results: [{ id, success, status, error }], succeededCount, " +
       "failedCount }`. Read the per-entry results — retrying the whole list " +
       "because failedCount is non-zero double-requests everything that worked." +
@@ -462,17 +463,15 @@ export function registerApprovalTools(
     async ({ requests }) =>
       guard(async () => {
         for (const r of requests) {
-          if (r.entityType === "workflow") {
-            if (r.entityId) await refuseWhileWorkflowWarns(client, r.entityId);
-          } else {
-            // `flow` is the old word for `method`; the readiness route has the new one.
-            await refuseWhileObjectWarns(
-              client,
-              r.entityType === "flow" ? "method" : r.entityType,
-              r.entityId,
-            );
-          }
+          if (r.entityType === "workflow" && r.entityId) await refuseWhileWorkflowWarns(client, r.entityId);
         }
+        // `flow` is the old word for `method`; the readiness route has the new one.
+        await refuseWhileObjectsWarn(
+          client,
+          requests
+            .filter((r) => r.entityType !== "workflow")
+            .map((r) => ({ entityType: r.entityType === "flow" ? "method" : r.entityType, entityId: r.entityId })),
+        );
         // `flow` is what a method was called: the platform's kinds have `method`.
         const current = requests.map((r) =>
           r.entityType === "flow" ? { ...r, entityType: "method" as const } : r,

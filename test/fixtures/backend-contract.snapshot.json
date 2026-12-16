@@ -1,6 +1,6 @@
 {
   "buildVersion": "ac5e38fc8b8a512923482719de37d6d8bbc4b72a",
-  "contractHash": "38c35ee73f3e",
+  "contractHash": "d1df229de3a2",
   "environment": "staging-export",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {

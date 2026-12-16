@@ -17,9 +17,13 @@ diff in review.
   `schemas/publish_approval.py` on that commit; the same line in
   `token-route-classes.snapshot.json` (class `lezen`) and in the routes and route
   shapes of `backend-contract.snapshot.json`, with the shape hash that
-  `scripts/generate-route-shapes.py` gives. This is not a re-take: nothing else of
-  Flow changed here and the contract hash above is the old one. The next re-take
-  from a clean checkout replaces these lines.
+  `scripts/generate-route-shapes.py` gives. `contractHash` is recomputed from the
+  988 route shapes with Flow's own `stable_hash` (`utils/stable_hash.py`: sha256 of
+  the sorted-key, compact JSON, first 12 characters), no Flow run needed: the same
+  formula gives the old `38c35ee73f3e` for the old 987 and `d1df229de3a2` now. This
+  is not a re-take: the OpenAPI lines for the route and `PublishReadiness` were
+  written by hand from Flow's source, not dumped, and nothing else of Flow changed.
+  The next re-take from a clean checkout replaces these lines.
 
 - **Contract re-taken on Flow `ac5e38fc8` (axonity-mcp#393), 2026-12-07.**
   After Flow #2986 (an empty upload, `sizeBytes` 0, is allowed): `openapi.snapshot.json`

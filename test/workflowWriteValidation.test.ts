@@ -255,9 +255,12 @@ describe("167-AC2 descriptions say `validation` comes and is to be corrected", (
     expect(seen.get("restore_skill_version")).not.toContain("`validation`");
   });
 
-  it("a restore of a skill posts once, the restore, and answers without `validation`", async () => {
+  it("a restore of a skill posts once, the restore, and answers with `readiness`, not `validation`", async () => {
     const { server, handlers } = fakeServer();
-    const client = { post: vi.fn(async () => ({ id: "s-1", version: 3 })) };
+    const client = {
+      post: vi.fn(async () => ({ id: "s-1", version: 3 })),
+      get: vi.fn(async () => ({ ready: true, blockers: [], warnings: [] })),
+    };
     registerVersionTools(server as never, client as unknown as AxonityClient, {
       singular: "skill",
       basePath: "/api/v1/skills",
@@ -270,7 +273,13 @@ describe("167-AC2 descriptions say `validation` comes and is to be corrected", (
     })) as { content: { text: string }[] };
     expect(client.post).toHaveBeenCalledTimes(1);
     expect(client.post).toHaveBeenCalledWith("/api/v1/skills/s-1/versions/v-1/restore", { expectedVersion: 2 });
-    expect(JSON.parse(result.content[0].text)).toEqual({ id: "s-1", version: 3 });
+    const answer = JSON.parse(result.content[0].text) as Record<string, unknown>;
+    expect(answer).toMatchObject({ id: "s-1", version: 3, readiness: { checked: true, ready: true } });
+    expect(answer.validation).toBeUndefined();
+    expect(client.get).toHaveBeenCalledWith("/api/v1/publish-approvals/readiness", {
+      entityType: "skill",
+      entityId: "s-1",
+    });
   });
 });
 
