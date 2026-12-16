@@ -161,14 +161,14 @@ function describeBody(body: unknown): string | undefined {
 }
 
 /**
- * One of the backend's `affectedEntities` as a name. They are `{id, name}`
+ * One of the backend's `affectedEntities` as a name. They are `{id, name, type}`
  * objects for most kinds and plain strings for others; `String()` of an object
  * is "[object Object]", which names nothing.
  */
 function entityLabel(entity: unknown): string {
   if (typeof entity === "object" && entity !== null) {
-    const { name, title, id } = entity as { name?: unknown; title?: unknown; id?: unknown };
-    for (const label of [name, title, id]) if (typeof label === "string" && label) return label;
+    const { name, id } = entity as { name?: unknown; id?: unknown };
+    for (const label of [name, id]) if (typeof label === "string" && label) return label;
     return JSON.stringify(entity);
   }
   return String(entity);
@@ -253,9 +253,9 @@ export class ConflictError extends AxonityApiError {
     const env = asEnvelope(body);
     super(
       withDetail(
-        "Refused (409): the entity is in a state that does not allow this. This is " +
-          "NOT about a changed copy — reading it again and retrying the same call " +
-          "will not help; change the state the message names first.",
+        "Refused (409 conflict): the platform refused this call. This is NOT about " +
+          "a changed copy — reading it again and repeating the same call will not " +
+          "help; follow what the message says.",
         body,
       ),
       409,

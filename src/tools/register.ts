@@ -35,6 +35,7 @@ import {
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
+import { type VersionedEntity, publishedRoute } from "./versions.js";
 import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 import { pathId, seg } from "../ids.js";
 
@@ -216,6 +217,18 @@ export interface EntityDef {
    * reference doc, method, application, query, dashboard).
    */
   archiveGuard?: "in_use" | "locked";
+  /**
+   * Set to `false` where the in-use refusal is NOT a `reference_conflict` that
+   * names what uses it (table_database: a plain 409 `conflict`; measure: a 422),
+   * so the tool does not promise `archive_refused_in_use` there.
+   */
+  archiveInUseCode?: false;
+  /**
+   * Where the published snapshot lives, copied from `VERSIONED` in `index.ts`
+   * (the one source) when the entity is registered. Needed to read the
+   * published state behind an archive refusal.
+   */
+  publishedPath?: VersionedEntity["publishedPath"];
   /**
    * The restore route takes an optional `name` (`RestoreEntityRequest`): a
    * kind whose name is unique, so a live item may have taken it while this one
@@ -608,9 +621,6 @@ export function registerEntityTools(
   );
 }
 
-/** Kinds whose published snapshot is `/{id}/published`; every other kind has `/{id}/versions/published`. */
-const PUBLISHED_ON_THE_ENTITY = new Set(["workflow", "agent", "tool", "method"]);
-
 /**
  * Turn the backend's archive refusal into one that names the state. The backend
  * says `conflict` for a published item and for a locked one alike, so the code
@@ -625,11 +635,9 @@ async function nameArchiveRefusal(
 ): Promise<unknown> {
   if (!(err instanceof AxonityApiError)) return err;
   if (err.code === "reference_conflict") return new ArchiveRefusedInUseError(def.singular, err.detail);
-  if (err.code !== "conflict" || def.publishable === false) return err;
+  if (err.code !== "conflict" || def.publishable === false || !def.publishedPath) return err;
   try {
-    const published = await client.get(
-      `${def.basePath}/${seg(id)}${PUBLISHED_ON_THE_ENTITY.has(def.singular) ? "" : "/versions"}/published`,
-    );
+    const published = await client.get(publishedRoute(def.basePath, def.publishedPath, id));
     return published ? new ArchiveRefusedPublishedError(def.singular, err.detail) : err;
   } catch {
     return err;
@@ -682,7 +690,7 @@ function registerArchiveTools(
       (versioned
         ? ` Refused for being published, it answers \`archive_refused_published\` with the next step.`
         : "") +
-      (def.archiveGuard === "in_use"
+      (def.archiveGuard === "in_use" && def.archiveInUseCode !== false
         ? ` Refused for being in use, it answers \`archive_refused_in_use\` and names what uses it.`
         : "") +
       ` Archiving an archived ${singular} is not an error: it answers ` +

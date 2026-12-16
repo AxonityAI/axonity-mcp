@@ -201,6 +201,85 @@ describe("173-AC3 archiving an object that is in use names what uses it", () => 
   });
 });
 
+describe("173-AC3 the in-use promise is made only where the platform answers reference_conflict", () => {
+  // Pinned per kind against the platform (axonity-flow, services): a kind in this
+  // set answers 409 `reference_conflict` with `affectedEntities` ({id, name, type});
+  // the two others do not (table_database: 409 `conflict`, table_database_service
+  // `_guard_no_tables`; measure: 422, measure_service `_refuse_while_named`).
+  const REFERENCE_CONFLICT = [
+    "workflow",
+    "agent",
+    "tool",
+    "toolbox",
+    "output_schema",
+    "method",
+    "data_table",
+    "data_source",
+  ];
+  const OTHER = ["table_database", "measure"];
+
+  function descriptions() {
+    const out = new Map<string, string>();
+    registerAll(
+      { tool: (name: string, d: string) => void out.set(name, d) } as never,
+      new AxonityClient({ apiUrl: "https://api.test", token: "axs_secret" }),
+    );
+    return out;
+  }
+
+  it("173-AC3 the description names archive_refused_in_use exactly for those kinds", () => {
+    const d = descriptions();
+    const inUse = ENTITIES.filter((e) => e.archivable && e.archiveGuard === "in_use").map(
+      (e) => e.singular,
+    );
+    expect([...inUse].sort()).toEqual([...REFERENCE_CONFLICT, ...OTHER].sort());
+    for (const k of REFERENCE_CONFLICT) expect(d.get(`archive_${k}`), k).toContain("archive_refused_in_use");
+    for (const k of OTHER) expect(d.get(`archive_${k}`), k).not.toContain("archive_refused_in_use");
+  });
+
+  it("173-AC3 a database still holding tables: the platform's 409 conflict, not the in-use code", async () => {
+    const DB = "66666666-6666-4666-8666-666666666666";
+    const calls = backend({
+      [`POST /api/v1/table-databases/${DB}/archive`]: {
+        status: 409,
+        body: {
+          error: "conflict",
+          code: "conflict",
+          retryable: false,
+          message: "This database still holds 2 tables. Move the tables to another database first; the tables stay.",
+        },
+      },
+      [`GET /api/v1/table-databases/${DB}/versions/published`]: { status: 200 },
+    });
+    const r = await tools()("archive_table_database")({ id: DB });
+    const text = r.content[0].text;
+    expect(r.isError).toBe(true);
+    expect(text).toContain("This database still holds 2 tables");
+    expect(text).not.toContain("archive_refused_in_use");
+    expect(text).not.toContain("archive_refused_published");
+    expect(calls).toHaveLength(2);
+  });
+
+  it("173-AC3 a measure that is on a dashboard: the platform's 422, not the in-use code", async () => {
+    const M = "77777777-7777-4777-8777-777777777777";
+    backend({
+      [`POST /api/v1/measures/${M}/archive`]: {
+        status: 422,
+        body: {
+          error: "validation_error",
+          code: "validation_error",
+          retryable: false,
+          message: "`Revenue` cannot be archived: it is on 1 dashboard — Sales. Change the tiles first, or they would show nothing.",
+        },
+      },
+    });
+    const r = await tools()("archive_measure")({ id: M });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain("it is on 1 dashboard");
+    expect(r.content[0].text).not.toContain("archive_refused_in_use");
+  });
+});
+
 describe("173-AC4 a real version conflict stays as it is; a refusal is never one", () => {
   it("173-AC4 a 409 with code version_conflict on an archive keeps the re-read advice", async () => {
     backend({

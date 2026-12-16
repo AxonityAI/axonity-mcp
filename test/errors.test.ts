@@ -237,6 +237,31 @@ describe("173-AC4 a plain conflict is not a version conflict", () => {
     expect(shown(err)).not.toMatch(/read it again|stale/i);
   });
 
+  it("173-AC4 a name-taken conflict gets no advice about a state to change", () => {
+    const err = errorForStatus(409, {
+      error: "conflict",
+      code: "conflict",
+      retryable: false,
+      message: "A schema named 'Intake' already exists.",
+    });
+    expect(err).toBeInstanceOf(ConflictError);
+    expect(shown(err)).toContain("A schema named 'Intake' already exists.");
+    expect(shown(err)).not.toMatch(/state that does not allow|change the state/i);
+  });
+
+  it("173-AC3 an affected entity {id, name, type} prints its name; `title` is not read", () => {
+    const err = errorForStatus(409, {
+      code: "reference_conflict",
+      message: "Cannot delete: still referenced",
+      affectedEntities: [
+        { id: "1", name: "Onboarding", type: "workflow" },
+        { id: "2", title: "Nope" },
+      ],
+    });
+    expect(shown(err)).toContain("Affects: Onboarding, 2");
+    expect(shown(err)).not.toContain("Nope");
+  });
+
   it("173-AC4 a 409 with code version_conflict, and a 409 without a code, stay as they were", () => {
     expect(errorForStatus(409, { code: "version_conflict", message: "x" })).toBeInstanceOf(
       VersionConflictError,

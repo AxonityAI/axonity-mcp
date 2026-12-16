@@ -801,6 +801,7 @@ export const ENTITIES: EntityDef[] = [
     singular: "table_database",
     archivable: true,
     archiveGuard: "in_use",
+    archiveInUseCode: false, // a plain 409 `conflict` (table_database_service)
     restoreRename: true,
     statusRetired: true,
     basePath: "/api/v1/table-databases",
@@ -822,6 +823,7 @@ export const ENTITIES: EntityDef[] = [
     singular: "measure",
     archivable: true,
     archiveGuard: "in_use",
+    archiveInUseCode: false, // a 422 `ValidationError` (measure_service)
     restoreRename: true,
     statusRetired: true,
     basePath: "/api/v1/measures",
@@ -1107,6 +1109,7 @@ export function registerAll(
     registerEntityTools(server as McpServer, client, {
       ...def,
       listFilters: LIST_FILTERS[def.singular],
+      publishedPath: VERSIONED.find((v) => v.singular === def.singular)?.publishedPath,
     });
   }
   for (const def of VERSIONED) {
