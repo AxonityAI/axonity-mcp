@@ -11,6 +11,20 @@ diff in review.
 
 ## Provenance
 
+- **One more route added (axonity-mcp#184), 2026-12-16.**
+  `GET /api/v1/publish-approvals/release/readiness` (axonity-flow#3444, merged as
+  `67a6d855e`), taken from Flow's own `scripts/dump_openapi.py` run on a clean
+  `git archive` of `origin/main` (`ENVIRONMENT=development`, no database): the path
+  and the two schemas it newly needs (`ReleaseReadiness`, `PublishBlocker`), nothing
+  else. Flow `main` is far ahead of this pin (about 40 more routes, and `ReleaseMemberItem`
+  now types its blockers and warnings), so a full re-take was NOT made here: it would
+  change the form of other routes (`POST /publish-approvals/release` among them) and is
+  its own change. Consequence: the form hash of this route here (`8752f1883485`, from the
+  pinned `ReleaseMemberItem`) is not the one Flow reports today (`f8d6998bb4e6`); the route
+  is optional for the tool (`src/contract.ts`), so the difference hides nothing. The line
+  in `token-route-classes.snapshot.json` (class `lezen`) is Flow's own; `contractHash`
+  is recomputed as for the route above (`8e69d8d675ac`). The next re-take replaces these lines.
+
 - **One route added by hand (axonity-mcp#167, round 3), 2026-12-16.**
   `GET /api/v1/publish-approvals/readiness` (axonity-flow#3431, merged as `80cff3b68`)
   and its `PublishReadiness` schema, written from `routes/publish_approvals.py` and
