@@ -63,8 +63,9 @@ function fakeServer() {
 
 const body = (r: ToolResult) => JSON.parse(r.content[0].text) as Record<string, any>;
 
-const AGENT = "ag-1";
-const WORKFLOW = "wf-1";
+// UUID-shaped: the MCP input layer only lets a UUID or 8 hex characters through.
+const AGENT = "11111111-1111-4111-8111-111111111111";
+const WORKFLOW = "22222222-2222-4222-8222-222222222222";
 
 /** An agent with a table tool and a function tool, three kinds of knowledge, one table. */
 function agentRoutes(extra: Routes = {}): Routes {
@@ -85,9 +86,9 @@ function agentRoutes(extra: Routes = {}): Routes {
     },
     [`/api/v1/agents/${AGENT}/reference-docs`]: {
       agentId: AGENT,
-      references: [{ id: "rd-1", name: "Price list PDF", linkSource: "workflow" }],
+      references: [{ id: "rd-1", title: "Price list PDF", linkSource: "workflow" }],
     },
-    "/api/v1/data-tables/tb-1": { id: "tb-1", name: "Prices", versioning: "live", rows: [{ cells: {} }] },
+    "/api/v1/data-tables/tb-1": { id: "tb-1", name: "Prices", versioning: "live", rowCount: 42 },
     "/api/v1/data-tables/tb-1/rows/count": { count: 42 },
     ...extra,
   };
@@ -100,12 +101,12 @@ function workflowRoutes(extra: Routes = {}): Routes {
         { section: "agents", kind: "agent", entityId: AGENT, name: "Writer", sources: ["Write offer"], publicationState: "live", reach: 1 },
         { section: "tools", kind: "tool", entityId: "tool-table", name: "Prices", sources: ["via Writer"], publicationState: "live", reach: 1 },
         { section: "tables", kind: "data_table", entityId: "tb-1", name: "Prices", sources: ["via Prices"], publicationState: "live", reach: 2 },
-        { section: "tables", kind: "data_table", entityId: "tb-2", name: "Old rates", sources: [], publicationState: "not_published", reach: 1 },
+        { section: "tables", kind: "data_table", entityId: "tb-2", name: "Old rates", sources: ["Price step"], publicationState: "not_published", reach: 1 },
         { section: "knowledge", kind: "skill", entityId: "sk-1", name: "Tone", sources: ["via Writer"], publicationState: "live", reach: 1 },
-        { section: "knowledge", kind: "reference_doc", entityId: "rd-9", name: "Forgotten doc", sources: [], publicationState: "missing", reach: 1 },
+        { section: "knowledge", kind: "reference_doc", entityId: "rd-9", name: "Forgotten doc", sources: ["Write offer"], publicationState: "missing", reach: 1 },
       ],
     },
-    "/api/v1/data-tables/tb-2": { id: "tb-2", name: "Old rates", versioning: "config", rows: [] },
+    "/api/v1/data-tables/tb-2": { id: "tb-2", name: "Old rates", versioning: "config", rowCount: 0 },
     "/api/v1/data-tables/tb-2/rows/count": { count: 0 },
     ...agentRoutes(),
     ...extra,
@@ -128,7 +129,7 @@ describe("188-AC1 the map shows what an agent reaches, and through what", () => 
     expect(byId(map.knowledge, "sk-1")).toMatchObject({ kind: "skill", name: "Tone", reachedVia: [{ agentId: AGENT, linkSource: "agent" }] });
     expect(byId(map.knowledge, "sk-2").reachedVia).toEqual([{ agentId: AGENT, linkSource: "tenant_wide" }]);
     expect(byId(map.knowledge, "po-1")).toMatchObject({ kind: "policy", reachedVia: [{ agentId: AGENT, linkSource: "link" }] });
-    expect(byId(map.knowledge, "rd-1")).toMatchObject({ kind: "reference_doc", reachedVia: [{ agentId: AGENT, linkSource: "workflow" }] });
+    expect(byId(map.knowledge, "rd-1")).toMatchObject({ kind: "reference_doc", name: "Price list PDF", reachedVia: [{ agentId: AGENT, linkSource: "workflow" }] });
     expect(map.tables).toHaveLength(1);
     expect(map.tables[0]).toMatchObject({ id: "tb-1", versioning: "live", rowCount: 42, viaTools: ["tool-table"] });
     // The function tool brings no table the platform can see.
@@ -159,17 +160,32 @@ describe("188-AC1 the map shows what an agent reaches, and through what", () => 
     noWrites(client);
   });
 
-  it("188-AC1 unit: what nothing reaches is only what is structurally unlinked, with the reason", async () => {
+  it("188-AC1 unit: a piece that is not live or no longer readable says so on its row, and there is no list of unread things", async () => {
     const { result } = run(workflowRoutes(), { workflowId: WORKFLOW });
     const map = body(await result);
 
-    const unread = map.unread.map((u: any) => `${u.kind}:${u.id}`).sort();
-    // tb-2: no step or tool brings it and it is not published; rd-9: deleted while still referenced.
-    expect(unread).toEqual(["data_table:tb-2", "reference_doc:rd-9"]);
-    for (const u of map.unread) expect(u.why).toEqual(expect.any(String));
-    // Linked things are never listed as unread.
-    expect(unread).not.toContain("skill:sk-1");
-    expect(unread).not.toContain("data_table:tb-1");
+    expect(map.tables.find((t: any) => t.id === "tb-2")).toMatchObject({ publicationState: "not_published", sources: ["Price step"] });
+    expect(map.knowledge.find((r: any) => r.id === "rd-9")).toMatchObject({ publicationState: "missing", sources: ["Write offer"] });
+    expect(map).not.toHaveProperty("unread");
+  });
+
+  it("188-AC1 unit: with both agentId and workflowId, only what that agent reaches is shown", async () => {
+    const { result } = run(workflowRoutes(), { agentId: AGENT, workflowId: WORKFLOW });
+    const map = body(await result);
+
+    expect(map.agentIds).toEqual([AGENT]);
+    // rd-9 and tb-2 belong to the workflow, not to this agent.
+    expect(map.knowledge.map((r: any) => r.id).sort()).toEqual(["po-1", "rd-1", "sk-1", "sk-2"]);
+    expect(map.tables.map((t: any) => t.id)).toEqual(["tb-1"]);
+    expect(map.tables[0]).toMatchObject({ sources: ["via Prices"], viaTools: ["tool-table"] });
+  });
+
+  it("188-AC1 unit: the description does not list the values of linkSource, it points to the list tools", () => {
+    const { descriptions } = run(agentRoutes(), { agentId: AGENT });
+    const d = descriptions.get("read_agent_knowledge_map")!;
+    expect(d).toContain("list_agent_skills");
+    expect(d).not.toMatch(/tenant_wide|whole workspace/);
+    expect(d).not.toMatch(/unread|no link leads/i);
   });
 
   it("188-AC1 integration: registered with the other tools, reading only", async () => {
@@ -218,6 +234,8 @@ describe("188-AC2 an agent that does not exist is a clear error, and nothing is 
     const out = await result;
     expect(out.isError).toBe(true);
     expect(out.content[0].text).toMatch(/Agent not found/);
+    // Only the agent was asked; no list or tool was read after the 404.
+    expect(client.get).toHaveBeenCalledTimes(1);
     noWrites(client);
   });
 
@@ -273,6 +291,40 @@ describe("188-AC3 a row count that cannot be read does not take the rest down", 
     const broken = map.tables.find((t: any) => t.id === "tb-2");
     expect(broken.rowCount).toBeNull();
     expect(broken.rowCountNote).toMatch(/not available/i);
+  });
+});
+
+describe("188-AC3 a list, a tool or a table's versioning that cannot be read is named, the rest stays", () => {
+  it("188-AC3 unit: a failing knowledge list is a note, the other lists stay", async () => {
+    const routes = agentRoutes({
+      [`/api/v1/agents/${AGENT}/skills-v2`]: new AxonityApiError("Skills gone", 404),
+    });
+    const { client, result } = run(routes, { agentId: AGENT });
+    const out = await result;
+    expect(out.isError).toBeFalsy();
+    const map = body(out);
+    expect(map.notes).toEqual([expect.stringMatching(/skill list of agent .* not available: Skills gone/)]);
+    expect(map.knowledge.map((r: any) => r.id).sort()).toEqual(["po-1", "rd-1"]);
+    expect(map.tables[0].id).toBe("tb-1");
+    noWrites(client);
+  });
+
+  it("188-AC3 unit: a tool that cannot be read is a note, the other tool still brings its table", async () => {
+    const routes = agentRoutes({ "/api/v1/tools/tool-code": new AxonityApiError("Tool gone", 404) });
+    const { result } = run(routes, { agentId: AGENT });
+    const map = body(await result);
+    expect(map.notes).toEqual([expect.stringMatching(/tool tool-code not available: Tool gone/)]);
+    expect(map.tables[0]).toMatchObject({ id: "tb-1", viaTools: ["tool-table"], rowCount: 42 });
+    expect(map.knowledge).toHaveLength(4);
+  });
+
+  it("188-AC3 unit: a table whose versioning cannot be read says so, with the count intact", async () => {
+    const routes = agentRoutes({ "/api/v1/data-tables/tb-1": new AxonityApiError("Nope", 500) });
+    const { result } = run(routes, { agentId: AGENT });
+    const map = body(await result);
+    expect(map.tables[0].versioning).toBeNull();
+    expect(map.tables[0].versioningNote).toMatch(/not available/i);
+    expect(map.tables[0].rowCount).toBe(42);
   });
 });
 

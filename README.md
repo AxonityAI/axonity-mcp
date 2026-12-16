@@ -319,8 +319,8 @@ across these routes — the tool parameter names say which.
 - **Which knowledge does an agent reach?**: `read_agent_knowledge_map({ agentId?, workflowId? })`
   puts the skills, policies, reference docs and tables an agent reaches in one
   answer: the link that brings each (`linkSource`), the step or tool that leads
-  to it, a table's `versioning` and row count, and what no link leads to. A
-  table a function tool reads in its code is not seen, and the answer says so.
+  to it, and a table's `versioning` and row count. A table a function tool
+  reads in its code is not seen, and the answer says so.
 - **What uses this?**: `list_workflows_using({ entityKind, entityId })` names
   the workflows that reference a tool, agent, method, output schema or workflow,
   **and the steps they reference it in**, with `draft`/`published` per hit.

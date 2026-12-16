@@ -14,10 +14,11 @@
  * - a table says `versioning` (`config` or `live`) and its row count comes from
  *   `GET /data-tables/{id}/rows/count`.
  *
- * "Read by nobody" is only what is structurally true: a piece no link and no
- * step or tool leads to. The connector does not read function-tool code looking
- * for table names; that would be guessing, and every guess becomes an
- * exception. The answer says so itself (`notSeen`).
+ * Inside one agent or workflow only what is already linked comes into view, so
+ * "what nobody reads" is not part of this tool (that is #175). The connector
+ * does not read function-tool code looking for table names; that would be
+ * guessing, and every guess becomes an exception. The answer says so itself
+ * (`notSeen`).
  *
  * Read-only: every call below is a GET.
  */
@@ -72,20 +73,20 @@ export function registerKnowledgeMapTools(server: McpServer, client: AxonityClie
     "Which knowledge an agent or a workflow reaches — skills, policies, " +
       "reference docs and tables — and through what. Read-only. " +
       "\n\nPer skill, policy and reference doc: `reachedVia` is the link that " +
-      "brings it to the agent (`linkSource`: the agent itself, the workflow, or " +
-      "the whole workspace), and with a workflow `sources` names the step or " +
-      "part that brings it in, with its `publicationState` and `reach`. " +
+      "brings it to the agent (`linkSource`, as `list_agent_skills`, " +
+      "`list_agent_policies` and `list_agent_reference_docs` give it), and with " +
+      "a workflow `sources` names the step or part that brings it in, with its " +
+      "`publicationState` and `reach`. " +
       "Per table: `versioning` (`config` or `live`), `rowCount`, and the tools " +
       "(`viaTools`) or steps (`sources`) that lead to it. A row count that " +
       "could not be read is `null` with `rowCountNote`; the rest of the " +
       "answer stays. " +
-      "\n\n`unread` lists only what is structurally unlinked: a piece that no " +
-      "link and no step or tool leads to, with the reason. `notSeen` states " +
-      "what this reading cannot see — a function tool can read a table in its " +
-      "code. " +
+      "\n\n`notSeen` states what this reading cannot see — a function tool " +
+      "can read a table in its code. A list or tool that could not be read is " +
+      "named in `notes`; the rest of the answer stays. " +
       "\n\nPass agentId for one agent on its own, workflowId for every agent " +
-      "in that workflow, or both for that agent inside that workflow. An " +
-      "unknown agent or workflow is an error.",
+      "in that workflow, or both for only what that agent reaches inside that " +
+      "workflow. An unknown agent or workflow is an error.",
     {
       agentId: pathId.optional().describe("The agent's id."),
       workflowId: pathId
@@ -140,20 +141,27 @@ export function registerKnowledgeMapTools(server: McpServer, client: AxonityClie
 
         // What reaches each agent, through which link. With a workflow the
         // lists are the runtime view of that workflow.
+        const notes: string[] = [];
         const lists = await Promise.all(
           agentIds.flatMap((id) =>
             KNOWLEDGE.map(async (k) => {
               const path = `/api/v1/agents/${seg(id)}/${k.path}`;
-              const response = workflowId
-                ? await client.get<Json>(path, { workflow_id: workflowId })
-                : await client.get<Json>(path);
-              return { agentId: id, k, rows: asRows(response[k.rowsKey]) };
+              try {
+                const response = workflowId
+                  ? await client.get<Json>(path, { workflow_id: workflowId })
+                  : await client.get<Json>(path);
+                return { agentId: id, k, rows: asRows(response[k.rowsKey]) };
+              } catch (err) {
+                notes.push(`${k.kind} list of agent ${id} not available: ${reason(err)}`);
+                return { agentId: id, k, rows: [] };
+              }
             }),
           ),
         );
         for (const { agentId: owner, k, rows } of lists) {
           for (const row of rows) {
-            const entry = knowledgeRow(k.kind, String(row.id), text(row.name));
+            // A reference doc calls its name `title`.
+            const entry = knowledgeRow(k.kind, String(row.id), text(row.name) ?? text(row.title));
             entry.reachedVia.push({ agentId: owner, linkSource: text(row.linkSource) });
           }
         }
@@ -163,9 +171,14 @@ export function registerKnowledgeMapTools(server: McpServer, client: AxonityClie
           const toolIds = Array.isArray(agent.toolIds) ? agent.toolIds.map(String) : [];
           const found = await Promise.all(
             toolIds.map(async (toolId) => {
-              const tool = await client.get<Json>(`/api/v1/tools/${seg(toolId)}`);
-              const impl = tool.implementation as Json | null | undefined;
-              return { toolId, tableId: text(impl?.tableId) };
+              try {
+                const tool = await client.get<Json>(`/api/v1/tools/${seg(toolId)}`);
+                const impl = tool.implementation as Json | null | undefined;
+                return { toolId, tableId: text(impl?.tableId) };
+              } catch (err) {
+                notes.push(`tool ${toolId} not available: ${reason(err)}`);
+                return { toolId, tableId: undefined };
+              }
             }),
           );
           for (const { toolId, tableId } of found) {
@@ -176,49 +189,39 @@ export function registerKnowledgeMapTools(server: McpServer, client: AxonityClie
         // One table's facts: a failing read leaves that field empty with a
         // note, never the whole answer.
         const tableFacts = await Promise.all(
-          [...tables.values()].map(async (t) => {
-            const notes: Json = {};
-            let versioning: unknown = null;
-            let name = t.name;
-            try {
-              const table = await client.get<Json>(`/api/v1/data-tables/${seg(t.id)}`);
-              versioning = table.versioning ?? null;
-              name = name ?? text(table.name);
-            } catch (err) {
-              notes.versioningNote = `Versioning not available: ${reason(err)}`;
-            }
-            let rowCount: unknown = null;
-            try {
-              rowCount = (await client.get<Json>(`/api/v1/data-tables/${seg(t.id)}/rows/count`)).count ?? null;
-            } catch (err) {
-              notes.rowCountNote = `Row count not available: ${reason(err)}`;
-            }
-            return { ...t, name, versioning, rowCount, ...notes };
-          }),
+          [...tables.values()]
+            .filter((t) => !agentId || t.viaTools.length > 0)
+            .map(async (t) => {
+              const tableNotes: Json = {};
+              let versioning: unknown = null;
+              let name = t.name;
+              try {
+                const table = await client.get<Json>(`/api/v1/data-tables/${seg(t.id)}`);
+                versioning = table.versioning ?? null;
+                name = name ?? text(table.name);
+              } catch (err) {
+                tableNotes.versioningNote = `Versioning not available: ${reason(err)}`;
+              }
+              let rowCount: unknown = null;
+              try {
+                rowCount = (await client.get<Json>(`/api/v1/data-tables/${seg(t.id)}/rows/count`)).count ?? null;
+              } catch (err) {
+                tableNotes.rowCountNote = `Row count not available: ${reason(err)}`;
+              }
+              return { ...t, name, versioning, rowCount, ...tableNotes };
+            }),
         );
 
-        const knowledgeRows = [...knowledge.values()];
-        const unread = [
-          ...knowledgeRows
-            .filter((r) => r.reachedVia.length === 0 && r.sources.length === 0)
-            .map((r) => ({ kind: r.kind, id: r.id, name: r.name, publicationState: r.publicationState })),
-          ...tableFacts
-            .filter((t) => t.viaTools.length === 0 && t.sources.length === 0)
-            .map((t) => ({ kind: "data_table", id: t.id, name: t.name, publicationState: t.publicationState })),
-        ].map((u) => ({
-          ...u,
-          why:
-            "No link, step or tool leads to it" +
-            (u.publicationState ? ` (publicationState: ${u.publicationState})` : "") +
-            ".",
-        }));
+        // With both ids, only what that agent reaches: the workflow's rows for
+        // the other agents stay out (tables are filtered above).
+        const knowledgeRows = [...knowledge.values()].filter((r) => !agentId || r.reachedVia.length > 0);
 
         return jsonResult({
           agentIds,
           workflowId: workflowId ?? null,
           knowledge: knowledgeRows,
           tables: tableFacts,
-          unread,
+          notes,
           notSeen: NOT_SEEN,
         });
       }),
