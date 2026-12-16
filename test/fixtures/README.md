@@ -11,7 +11,27 @@ diff in review.
 
 ## Provenance
 
-- **Two forms accepted for `GET /api/v1/workflows/operations` (Refs axonity-flow#3468), 2026-12-17.**
+- **Pin checked against Flow production and Flow `main` (axonity-mcp#195), 2026-12-17.**
+  `flow-contracts/` holds Flow's own contract export (`deploy_contract_service.compute_contract(app)`
+  with its `MIN_CONNECTOR_VERSION`, `ENVIRONMENT=development`, no database, the two dev prefixes of
+  `dump_openapi.py` pruned, `contractHash` recomputed with Flow's `stable_hash`), one file per Flow
+  version, named `<production|main>-<sha>.json`: production `b45224aa1818` (staging runs the same sha;
+  1003 routes, contract hash `c7b506fa6f28`, the one `/api/v1/contract` of production serves) and `main`
+  `9fc9a21febcb` (`origin/main` on 2026-12-17; 992 routes, `235d53d56aef`). Taken from a clean
+  `git archive origin/main backend` and `git archive b45224aa1 backend` of axonity-flow, each in a
+  venv with `pip install .[sandbox]` (python 3.13, fastapi 0.168.1, pydantic 2.14.4; Flow has no lock
+  file), with a script that imports `src.main:app` and writes `compute_contract(app)` as JSON.
+  `scripts/generate-route-shapes.py` reads these files: every form a file reports for a route of the
+  pin, when it is not the pin itself, becomes a `ROUTE_SHAPE_VARIANTS` entry for that route (so the pin
+  and its variants are the old form, the production form and the `main` form of a route, and only of
+  that route). `OTHER_FORMS` is gone: the `GET /workflows/operations` form of #3468 comes from the
+  `main` file. `test/backendContractCompatibility.test.ts` runs the connector's own startup check on
+  every file and fails, naming tool and route, when a tool is hidden; it also fails when the
+  production or `main` file is missing, empty or has no `buildVersion`. To refresh: replace the file of
+  that Flow version (new sha in the name), run `npm run build`, run `npm test`. `openapi.snapshot.json`
+  is NOT re-taken: the conformance tests read it, and a re-take is its own change.
+
+- **Two forms accepted for `GET /api/v1/workflows/operations` (Refs axonity-flow#3468), 2026-12-17.** (Since axonity-mcp#195 the `OTHER_FORMS` list named below is replaced by `flow-contracts/`; the hashes are the same.)
   Flow #3468 (`d338b8659`) added `stepSettings` to the answer of this route, so its form
   hash moved from `755290396001` (the pinned snapshot) to `5eab2e441541`. Staging runs that
   Flow, production does not yet, so old and new Flow run at the same time and the connector

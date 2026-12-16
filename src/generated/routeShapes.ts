@@ -972,19 +972,223 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
 };
 // Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and OTHER_FORMS, both in the generator.
 export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
+  "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": [
+    "3bb0e1d6e21d"
+  ],
+  "DELETE /api/v1/agents/{agent_id}/reference-docs/{ref_id}": [
+    "a0e19424f144"
+  ],
+  "DELETE /api/v1/agents/{agent_id}/skills-v2/{skill_id}": [
+    "6718f13294e5"
+  ],
+  "DELETE /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": [
+    "be4456de8727"
+  ],
+  "GET /api/v1/agents/{agent_id}/policies": [
+    "19db8f37564e"
+  ],
+  "GET /api/v1/agents/{agent_id}/publish-overview": [
+    "4f0679980de6"
+  ],
+  "GET /api/v1/agents/{agent_id}/reference-docs": [
+    "5b12401a4585"
+  ],
+  "GET /api/v1/audit-events": [
+    "19def3365183"
+  ],
+  "GET /api/v1/config/branches": [
+    "0d97b291d60e"
+  ],
+  "GET /api/v1/config/environments": [
+    "d5955d7b0083"
+  ],
+  "GET /api/v1/config/environments/runtime": [
+    "ed40cc784861"
+  ],
+  "GET /api/v1/config/values": [
+    "d198dbaf1a50"
+  ],
+  "GET /api/v1/flow-apps": [
+    "06e203723e6d"
+  ],
+  "GET /api/v1/flow-apps/{app_id}": [
+    "bf71f18a18d1"
+  ],
+  "GET /api/v1/flow-apps/{app_id}/versions": [
+    "58170522a531"
+  ],
+  "GET /api/v1/me/settings/{module_id}": [
+    "930caeaaedcd"
+  ],
+  "GET /api/v1/modules": [
+    "07cfecf0caca"
+  ],
+  "GET /api/v1/modules/{module_id}/settings": [
+    "f9a032492a5a"
+  ],
+  "GET /api/v1/modules/{module_id}/settings/resolved": [
+    "bef133aa0a06"
+  ],
+  "GET /api/v1/modules/{module_id}/settings/schema": [
+    "be875d3eed33"
+  ],
+  "GET /api/v1/policies": [
+    "789f65f92248"
+  ],
+  "GET /api/v1/policies/{policy_id}": [
+    "3f10eb5f2742"
+  ],
+  "GET /api/v1/publish-approvals/release": [
+    "0124913a9f85"
+  ],
+  "GET /api/v1/publish-approvals/release/readiness": [
+    "f8d6998bb4e6"
+  ],
+  "GET /api/v1/publish-approvals/release/{release_id}": [
+    "5fe9858788f9"
+  ],
+  "GET /api/v1/queues/overview": [
+    "1bfdf453f694"
+  ],
+  "GET /api/v1/queues/runs": [
+    "a7390dc07b18"
+  ],
+  "GET /api/v1/reference-docs": [
+    "7eca0d2ade88"
+  ],
+  "GET /api/v1/reference-docs/{ref_id}": [
+    "d33c753abb7a"
+  ],
+  "GET /api/v1/runs/{run_id}/invocations/{invocation_id}/messages": [
+    "9596c0ca89bc"
+  ],
+  "GET /api/v1/runs/{run_id}/trace": [
+    "a1bf8c490266"
+  ],
+  "GET /api/v1/runs/{run_id}/values/{digest}": [
+    "31113fb17e91"
+  ],
+  "GET /api/v1/tenant-settings/system-agent-models": [
+    "0c39f9bde7e1"
+  ],
   "GET /api/v1/workflows/operations": [
     "5eab2e441541"
+  ],
+  "GET /api/v1/workflows/{workflow_id}": [
+    "999d636f82d5"
+  ],
+  "GET /api/v1/workflows/{workflow_id}/reference-docs": [
+    "58649fc2585a"
+  ],
+  "PATCH /api/v1/me/settings/{module_id}": [
+    "44f0e794a493"
+  ],
+  "PATCH /api/v1/modules/{module_id}/settings": [
+    "ac3bf4a61214"
+  ],
+  "PATCH /api/v1/workflows/{workflow_id}": [
+    "887ccaa0a0a1"
+  ],
+  "POST /api/v1/agents/{agent_id}/policies/{policy_id}": [
+    "3bb0e1d6e21d"
+  ],
+  "POST /api/v1/agents/{agent_id}/reference-docs/{ref_id}": [
+    "a0e19424f144"
+  ],
+  "POST /api/v1/agents/{agent_id}/skills-v2/{skill_id}": [
+    "6718f13294e5"
   ],
   "POST /api/v1/app-surface/workflows/{workflow}/files": [
     "52174cb27703",
     "84b117655d52"
   ],
+  "POST /api/v1/auth/admin-login": [
+    "6e2de5e88692"
+  ],
+  "POST /api/v1/config/branches/merge": [
+    "b378c7efbd99"
+  ],
+  "POST /api/v1/config/environments/promote": [
+    "4a6c41dd2dfc"
+  ],
+  "POST /api/v1/config/environments/sync": [
+    "05d3daba2124"
+  ],
+  "POST /api/v1/config/plan": [
+    "59e0553a1622"
+  ],
+  "POST /api/v1/config/secrets/preflight": [
+    "2b2392716365"
+  ],
+  "POST /api/v1/config/values/commit": [
+    "e59822e67dbd"
+  ],
   "POST /api/v1/conversation-attachments": [
     "1d5f431d3edc",
     "9e21b7e5205a"
   ],
+  "POST /api/v1/deployment/ci/deploy": [
+    "422bd523387c"
+  ],
+  "POST /api/v1/deployment/ci/plan": [
+    "0feba16bfd7c"
+  ],
+  "POST /api/v1/deployment/deploy": [
+    "5130bb843938"
+  ],
+  "POST /api/v1/flow-apps/{entity_id}/archive": [
+    "c3af22d2d5bc"
+  ],
+  "POST /api/v1/flow-apps/{entity_id}/unarchive": [
+    "c3af22d2d5bc"
+  ],
+  "POST /api/v1/policies": [
+    "daa3ade087db"
+  ],
+  "POST /api/v1/publish-approvals/release": [
+    "b8e7d9db4b6c"
+  ],
+  "POST /api/v1/publish-approvals/release/{release_id}/approve": [
+    "e88c23b02254"
+  ],
+  "POST /api/v1/publish-approvals/release/{release_id}/reject": [
+    "e88c23b02254"
+  ],
+  "POST /api/v1/reference-docs": [
+    "d0c5fe2038f5"
+  ],
   "POST /api/v1/run-input-files": [
     "46606ce657b5",
     "fd1e26649d18"
+  ],
+  "POST /api/v1/users": [
+    "62f82772b413"
+  ],
+  "POST /api/v1/webhook-triggers/{webhook_id}/rotate": [
+    "9d48f90fb906"
+  ],
+  "POST /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": [
+    "be4456de8727"
+  ],
+  "POST /api/v1/workflows/{workflow_id}/webhook-triggers": [
+    "805bc3a19efa"
+  ],
+  "PUT /api/v1/flow-apps/{app_id}/availability": [
+    "76abc2095f9b"
+  ],
+  "PUT /api/v1/modules/{module_id}/enabled": [
+    "67b21fe46aa1"
+  ],
+  "PUT /api/v1/platform/models/system-agents/{slug}": [
+    "00677846aa2c"
+  ],
+  "PUT /api/v1/policies/{policy_id}": [
+    "2a99cf486be6"
+  ],
+  "PUT /api/v1/reference-docs/{ref_id}": [
+    "3a9bf827f67b"
+  ],
+  "PUT /api/v1/tenant-settings/system-agent-models/{slug}": [
+    "cf2926217b62"
   ]
 };
