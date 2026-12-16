@@ -746,6 +746,17 @@ paged the same way — `{ items, nextCursor, pageSize, hasMore }`, walked with
 `cursor`. It stopped answering with a bare array when the backend converted the
 route; the `offset` it used to take is no longer read.
 
+**Long answers come in parts.** A client refuses an answer that is too long to
+read, and the call that worked turns into an error. The reading tools (`read_*`,
+`list_*`, `get_*`, and the two guides) therefore give at most 40,000 characters
+at once. A longer answer comes as its first part: the same fields, a window of
+each long list, `answerLimit` (what is shown of each list, out of how many),
+`hasMore` and `nextCursor`. Send `nextCursor` back as `cursor`, with the same
+arguments, for the next part; the last part has `hasMore: false`. A cursor made
+for a run that has gone on since, or for other arguments, is refused with how to
+start again; nothing is kept on the server. `list_workflow_runs` keeps the
+cursor of Flow: a part of a page ends with Flow's own `nextCursor`.
+
 A run row in both lists carries `ownerAgentId` (the agent that owns the run's
 workflow; null when there is none) and `currentStepName` (the step the run is in,
 for an active run; null otherwise).
