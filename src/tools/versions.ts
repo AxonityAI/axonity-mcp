@@ -37,6 +37,7 @@ import type { AxonityClient } from "../client.js";
 import { defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { READINESS_NOTE, withReadinessVerdict } from "./readiness.js";
 import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
@@ -147,7 +148,7 @@ export function registerVersionTools(
       (restoreNote ??
         `It changes only the draft — what is live stays live until a human ` +
           `approves a new publish.`) +
-      (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : ""),
+      (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : READINESS_NOTE),
     {
       id: pathId.describe(`The ${singular}'s id.`),
       versionId: pathId.describe("The version row's UUID."),
@@ -163,7 +164,9 @@ export function registerVersionTools(
           { expectedVersion },
         );
         return jsonResult(
-          singular === "workflow" ? await withCatalogVerdict(client, id, restored) : restored,
+          singular === "workflow"
+            ? await withCatalogVerdict(client, id, restored)
+            : await withReadinessVerdict(client, singular, id, restored),
         );
       }),
   );

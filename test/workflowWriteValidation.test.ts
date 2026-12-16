@@ -169,21 +169,50 @@ describe("167-AC2 workflow writes answer with the platform's validation, verbati
     expect(v.issuesTruncated).toBe(5);
   });
 
-  it("a failed validation does not fail the write", async () => {
-    const { handlers, client } = setup();
+  it.each(CALLS.slice(0, 6))("a failed validation does not fail the write: %s", async (tool, args, answers) => {
+    const { handlers, client } = setup(answers);
+    const answer = client.post.getMockImplementation()!;
     client.post.mockImplementation(async (path: string) => {
       if (path.endsWith("/validate")) throw new Error("validate is down");
-      return {};
+      return answer(path);
     });
-    const result = (await handlers.get("restore_workflow_version")!({
-      id: "w-1",
-      versionId: "v-1",
-      expectedVersion: 1,
-    })) as { isError?: boolean };
+    const result = (await handlers.get(tool)!(args)) as { isError?: boolean };
     expect(result.isError).toBeUndefined();
     const v = validationOf(result);
     expect(v.catalogChecked).toBe(false);
     expect(String(v.unavailable)).toContain("validate is down");
+  });
+
+  it("delete_webhook_trigger: a webhook the environment does not list is still deleted, and says so", async () => {
+    const { handlers, client } = setup();
+    client.get.mockImplementation(async () => ({ webhooks: [] }));
+    const result = await handlers.get("delete_webhook_trigger")!({ webhookId: "h-1", confirm: true });
+    const text = (result as { content: { text: string }[] }).content[0].text;
+    const answer = JSON.parse(text) as { deleted: boolean; validation: Record<string, unknown> };
+    expect(answer.deleted).toBe(true);
+    expect(answer.validation.catalogChecked).toBe(false);
+    expect(String(answer.validation.note)).toContain("Do not retry the delete");
+    expect(client.del).toHaveBeenCalledWith("/api/v1/webhook-triggers/h-1");
+    expect(client.post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/workflows/w-1/validate");
+  });
+
+  it("delete_webhook_trigger: a lookup that fails does not stop the delete", async () => {
+    const { handlers, client } = setup();
+    client.get.mockImplementation(async () => {
+      throw new Error("environment is down");
+    });
+    const result = await handlers.get("delete_webhook_trigger")!({ webhookId: "h-1", confirm: true });
+    expect((result as { isError?: boolean }).isError).toBeUndefined();
+    expect(client.del).toHaveBeenCalledWith("/api/v1/webhook-triggers/h-1");
+    expect(validationOf(result).catalogChecked).toBe(false);
+    expect(client.post).not.toHaveBeenCalled();
+  });
+
+  it("delete_webhook_trigger: the id is found whatever its letter case", async () => {
+    const { handlers, client } = setup();
+    client.get.mockImplementation(async () => ({ webhooks: [{ id: "H-1", workflowId: "w-1" }] }));
+    await handlers.get("delete_webhook_trigger")!({ webhookId: "h-1", confirm: true });
+    expect(client.post).toHaveBeenCalledWith("/api/v1/workflows/w-1/validate");
   });
 
   it("a tool of another object kind is left alone", async () => {
@@ -225,6 +254,33 @@ describe("167-AC2 descriptions say `validation` comes and is to be corrected", (
     );
     expect(seen.get("restore_skill_version")).not.toContain("`validation`");
   });
+
+  it("a restore of a skill posts once, the restore, and answers with `readiness`, not `validation`", async () => {
+    const { server, handlers } = fakeServer();
+    const client = {
+      post: vi.fn(async () => ({ id: "s-1", version: 3 })),
+      get: vi.fn(async () => ({ ready: true, blockers: [], warnings: [] })),
+    };
+    registerVersionTools(server as never, client as unknown as AxonityClient, {
+      singular: "skill",
+      basePath: "/api/v1/skills",
+      publishedPath: "versions",
+    });
+    const result = (await handlers.get("restore_skill_version")!({
+      id: "s-1",
+      versionId: "v-1",
+      expectedVersion: 2,
+    })) as { content: { text: string }[] };
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.post).toHaveBeenCalledWith("/api/v1/skills/s-1/versions/v-1/restore", { expectedVersion: 2 });
+    const answer = JSON.parse(result.content[0].text) as Record<string, unknown>;
+    expect(answer).toMatchObject({ id: "s-1", version: 3, readiness: { checked: true, ready: true } });
+    expect(answer.validation).toBeUndefined();
+    expect(client.get).toHaveBeenCalledWith("/api/v1/publish-approvals/readiness", {
+      entityType: "skill",
+      entityId: "s-1",
+    });
+  });
 });
 
 describe("167-AC4 a warning still stops the publish request", () => {
@@ -236,9 +292,7 @@ describe("167-AC4 a warning still stops the publish request", () => {
     };
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("trigger_not_wired");
-    expect(client.post).not.toHaveBeenCalledWith(
-      "/api/v1/publish-approvals",
-      expect.anything(),
-    );
+    // Not with a body, and not without one either.
+    expect(client.post.mock.calls.map((c) => c[0])).not.toContain("/api/v1/publish-approvals");
   });
 });

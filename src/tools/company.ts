@@ -30,6 +30,8 @@ import { z } from "zod";
 import type { AxonityClient } from "../client.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { READINESS_NOTE, withReadinessVerdict } from "./readiness.js";
+import { WARNING_HOLDS_BACK, refuseWhileObjectWarns } from "./warningGate.js";
 
 export function registerCompanyTools(
   server: McpServer,
@@ -113,7 +115,8 @@ export function registerCompanyTools(
       "merge). Read it first for its version; on a 409 conflict re-read and retry. " +
       "This writes the draft only — propose it with request_publish_company and " +
       "a human approves. To walk the draft back to what is live, " +
-      "discard_company_draft.",
+      "discard_company_draft." +
+      READINESS_NOTE,
     {
       expectedVersion: z
         .number()
@@ -126,7 +129,12 @@ export function registerCompanyTools(
     async ({ expectedVersion, document }) =>
       guard(async () =>
         jsonResult(
-          await client.put("/api/v1/company", { expectedVersion, document }),
+          await withReadinessVerdict(
+            client,
+            "company",
+            undefined,
+            await client.put("/api/v1/company", { expectedVersion, document }),
+          ),
         ),
       ),
   );
@@ -163,7 +171,8 @@ export function registerCompanyTools(
     "restore_company_version",
     "Roll the company draft back to an earlier version. Takes the versionId (a " +
       "UUID from list_company_versions), not the checkpoint number. Changes only " +
-      "the draft; what is live stays live until a human publishes.",
+      "the draft; what is live stays live until a human publishes." +
+      READINESS_NOTE,
     {
       versionId: pathId.describe("The version row's UUID."),
       expectedVersion: z
@@ -174,9 +183,14 @@ export function registerCompanyTools(
     async ({ versionId, expectedVersion }) =>
       guard(async () =>
         jsonResult(
-          await client.post(`/api/v1/company/versions/${seg(versionId)}/restore`, {
-            expectedVersion,
-          }),
+          await withReadinessVerdict(
+            client,
+            "company",
+            undefined,
+            await client.post(`/api/v1/company/versions/${seg(versionId)}/restore`, {
+              expectedVersion,
+            }),
+          ),
         ),
       ),
   );
@@ -235,7 +249,8 @@ export function registerCompanyTools(
       "\n\nWHICH COMMANDS EXIST is not listed here and this connector keeps no " +
       "copy: unlike workflows, company has no catalogue route to read, so a " +
       "wrong `type` is a 422 that names every value the route accepts. Read " +
-      "that error rather than guessing twice.",
+      "that error rather than guessing twice." +
+      READINESS_NOTE,
     {
       type: z
         .string()
@@ -254,11 +269,16 @@ export function registerCompanyTools(
     async ({ type, payload, expectedVersion }) =>
       guard(async () =>
         jsonResult(
-          await client.post("/api/v1/company/mutations", {
-            type,
-            payload,
-            expectedVersion,
-          }),
+          await withReadinessVerdict(
+            client,
+            "company",
+            undefined,
+            await client.post("/api/v1/company/mutations", {
+              type,
+              payload,
+              expectedVersion,
+            }),
+          ),
         ),
       ),
   );
@@ -291,7 +311,8 @@ export function registerCompanyTools(
       "every other entity, this does NOT publish — it creates a pending approval " +
       "a human approves in Axonity. Company is a singleton, so unlike the others " +
       "this takes NO id: the server resolves the one company from your tenant. " +
-      "(This is the only path to publish the company document.)",
+      "(This is the only path to publish the company document.)" +
+      WARNING_HOLDS_BACK,
     {
       changeSummary: z
         .string()
@@ -299,13 +320,14 @@ export function registerCompanyTools(
         .describe("A short note for the approver on what changed and why."),
     },
     async ({ changeSummary }) =>
-      guard(async () =>
-        jsonResult(
+      guard(async () => {
+        await refuseWhileObjectWarns(client, "company", undefined);
+        return jsonResult(
           await client.post("/api/v1/publish-approvals", {
             entityType: "company",
             ...(changeSummary ? { changeSummary } : {}),
           }),
-        ),
-      ),
+        );
+      }),
   );
 }

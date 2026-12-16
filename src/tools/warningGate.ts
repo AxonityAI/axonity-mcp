@@ -8,6 +8,13 @@
  * request_publish_bulk — first validate the STORED workflow against the
  * catalog and refuse while any issue is a warning.
  *
+ * The same holds for every other publishable object (axonity-mcp#167, round 3):
+ * `request_publish_<kind>` and the entries of `request_publish_bulk` first read
+ * the object's publish readiness and refuse while it carries a warning
+ * (`refuseWhileObjectWarns`), and so does `request_publish_company`. A release
+ * is not gated this way: the connector cannot read a release's members before
+ * it asks, and the platform names them (see READ_THE_STATUS_RELEASE).
+ *
  * Errors are not refused here: the server's own readiness already names them
  * as blockers, and some resolve by the very release being requested (a tool
  * that is only unpublished is published by it). The same is true of the one
@@ -17,6 +24,8 @@
 
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
+import { readinessWarnings } from "./readiness.js";
+import { MAX_REASON_CHARS, cap } from "./workflowMutations.js";
 
 /**
  * What a request's answer says, per kind of request. Said in each tool's
@@ -40,16 +49,29 @@ const REFUSED =
 
 /** `request_publish_<kind>`. */
 export const READ_THE_STATUS = STATUS + REFUSED;
+/** `request_publish_<kind>` of a kind that is not a workflow: what a warning does. */
+export const WARNING_HOLDS_BACK =
+  " While the object has a WARNING in its readiness (the `readiness` a write " +
+  "answers with, or for a workflow its `validation`) the request is not sent: " +
+  "this connector refuses it, with the warnings, until they are fixed.";
 /** `request_publish_bulk`: what is in the same bulk counts as solved. */
 export const READ_THE_STATUS_BULK =
-  STATUS + REFUSED + " In a bulk, a blocker that only says a dependency is " +
+  STATUS + REFUSED + WARNING_HOLDS_BACK + " In a bulk, a blocker that only says a dependency is " +
   "unpublished counts as solved when that dependency is in the same bulk; any " +
-  "other blocker refuses the whole bulk.";
+  "other blocker refuses the whole bulk. THE WARNING CHECK COVERS THE WHOLE BULK: " +
+  "before anything is sent every entry is checked, and a warning on ANY entry, or " +
+  "an entry whose check cannot be made (no id for a kind that needs one, an id " +
+  "that is not a UUID, the platform not answering), refuses the whole bulk and " +
+  "sends nothing. The refusal names each entry by its kind and id.";
 /** `request_publish_release`: the same rule, for the members of one release. */
 export const READ_THE_STATUS_RELEASE =
   STATUS + REFUSED + " In a release, a blocker that only says a member is " +
   "unpublished counts as solved when that member is in the same release (the " +
-  "release publishes its members together, in dependency order).";
+  "release publishes its members together, in dependency order). A WARNING ON A " +
+  "MEMBER DOES NOT HOLD A RELEASE BACK here: this connector cannot read the members " +
+  "before it asks, so the approval is recorded and each member in the answer " +
+  "lists its own `warnings`. Read them, and fix what they name before a person " +
+  "decides; a workflow's own warnings do hold the request back.";
 
 interface ValidationIssue {
   code?: string;
@@ -122,3 +144,70 @@ function throwForWarnings(workflowId: string, warnings: ValidationIssue[]): neve
       lines.join("\n"),
   );
 }
+
+/** How many readiness reads of a bulk run at the same time. */
+const READ_GROUP = 10;
+
+export interface ObjectRef {
+  entityType: string;
+  entityId?: string;
+}
+
+type ReadOutcome =
+  | { ref: ObjectRef; warnings: { code?: unknown; message?: unknown }[]; failure?: undefined }
+  | { ref: ObjectRef; failure: string };
+
+const label = (ref: ObjectRef) => `${ref.entityType}${ref.entityId ? ` ${ref.entityId}` : ""}`;
+
+/**
+ * Refuse a publish request while any of these objects (none a workflow)
+ * carries a warning in its readiness, or while its readiness cannot be read:
+ * nothing is requested, and the refusal names each object. Errors are Flow's to
+ * refuse. A deploy without the readiness route cannot say, and does not stop
+ * the request. The reads run in small groups, in order.
+ */
+export async function refuseWhileObjectsWarn(
+  client: AxonityClient,
+  refs: ObjectRef[],
+): Promise<void> {
+  const lines: string[] = [];
+  for (let i = 0; i < refs.length; i += READ_GROUP) {
+    const outcomes = await Promise.all(
+      refs.slice(i, i + READ_GROUP).map(async (ref): Promise<ReadOutcome> => {
+        try {
+          return { ref, warnings: await readinessWarnings(client, ref.entityType, ref.entityId) };
+        } catch (err) {
+          return { ref, failure: err instanceof Error ? err.message : String(err) };
+        }
+      }),
+    );
+    for (const outcome of outcomes) {
+      if (outcome.failure !== undefined) {
+        lines.push(
+          `- ${label(outcome.ref)}: its readiness could not be checked (${cap(outcome.failure, MAX_REASON_CHARS)}). ` +
+            "Nothing was requested, so asking again is safe.",
+        );
+        continue;
+      }
+      for (const w of outcome.warnings) {
+        lines.push(
+          `- ${label(outcome.ref)}: ${String(w.code ?? "warning")}: ${cap(String(w.message ?? ""), MAX_REASON_CHARS)}`,
+        );
+      }
+    }
+  }
+  if (lines.length === 0) return;
+  throw new Error(
+    "Not put in the approval queue, and nothing was requested: the check of " +
+      "what publishing would meet found the points below. Fix each warning " +
+      "(a write answers with them in `readiness`), then request again.\n" +
+      lines.join("\n"),
+  );
+}
+
+/** The same check for one object. */
+export const refuseWhileObjectWarns = (
+  client: AxonityClient,
+  entityType: string,
+  entityId: string | undefined,
+): Promise<void> => refuseWhileObjectsWarn(client, [{ entityType, entityId }]);

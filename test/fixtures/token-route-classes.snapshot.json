@@ -1054,6 +1054,9 @@
   "GET /api/v1/publish-approvals/pending-count": {
     "class": "lezen"
   },
+  "GET /api/v1/publish-approvals/readiness": {
+    "class": "lezen"
+  },
   "GET /api/v1/publish-approvals/release": {
     "class": "lezen"
   },

@@ -11,6 +11,20 @@ diff in review.
 
 ## Provenance
 
+- **One route added by hand (axonity-mcp#167, round 3), 2026-12-16.**
+  `GET /api/v1/publish-approvals/readiness` (axonity-flow#3431, merged as `80cff3b68`)
+  and its `PublishReadiness` schema, written from `routes/publish_approvals.py` and
+  `schemas/publish_approval.py` on that commit; the same line in
+  `token-route-classes.snapshot.json` (class `lezen`) and in the routes and route
+  shapes of `backend-contract.snapshot.json`, with the shape hash that
+  `scripts/generate-route-shapes.py` gives. `contractHash` is recomputed from the
+  988 route shapes with Flow's own `stable_hash` (`utils/stable_hash.py`: sha256 of
+  the sorted-key, compact JSON, first 12 characters), no Flow run needed: the same
+  formula gives the old `38c35ee73f3e` for the old 987 and `d1df229de3a2` now. This
+  is not a re-take: the OpenAPI lines for the route and `PublishReadiness` were
+  written by hand from Flow's source, not dumped, and nothing else of Flow changed.
+  The next re-take from a clean checkout replaces these lines.
+
 - **Contract re-taken on Flow `ac5e38fc8` (axonity-mcp#393), 2026-12-07.**
   After Flow #2986 (an empty upload, `sizeBytes` 0, is allowed): `openapi.snapshot.json`
   and `backend-contract.snapshot.json` regenerated from a clean checkout of

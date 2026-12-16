@@ -219,8 +219,13 @@ describe("the persona's placementWarnings (393 d)", () => {
   it("create_agent, update_agent and create_agent_persona hand the warnings on, word for word", async () => {
     const created = { id: "agent-1", version: 1, placementWarnings: [warning, blocking] };
     const { call, client } = setup({ post: created, put: { id: "agent-1", version: 2, placementWarnings: [warning] } });
-    expect(json(await call("create_agent", { fields: { name: "A", persona: "x" } }))).toEqual(created);
-    expect(json(await call("update_agent", { id: "agent-1", expectedVersion: 1, fields: { persona: "y" } })))
+    // `readiness` rides beside the write's own answer (#167); the rest is word for word.
+    const withoutReadiness = (answer: Record<string, unknown>) => {
+      const { readiness: _readiness, ...own } = answer;
+      return own;
+    };
+    expect(withoutReadiness(json(await call("create_agent", { fields: { name: "A", persona: "x" } })))).toEqual(created);
+    expect(withoutReadiness(json(await call("update_agent", { id: "agent-1", expectedVersion: 1, fields: { persona: "y" } }))))
       .toEqual({ id: "agent-1", version: 2, placementWarnings: [warning] });
     expect(json(await call("create_agent_persona", { agentId: "agent-1", expectedVersion: 2, persona: "z" })).placementWarnings)
       .toEqual([warning]);

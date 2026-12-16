@@ -33810,6 +33810,51 @@
         "title": "PublishApprovalSummary",
         "type": "object"
       },
+      "PublishReadiness": {
+        "description": "GET /api/v1/publish-approvals/readiness — what publishing one object would meet.\n\nThe publish gate's own verdict, read without asking to publish: nothing is\nrecorded. ``ready`` is true exactly when ``blockers`` is empty; a warning\nnever blocks. Each entry carries at least ``code`` and ``message``, and the\nids of what it is about when the gate names them.",
+        "properties": {
+          "blockers": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "entityId": {
+            "title": "Entityid",
+            "type": "string"
+          },
+          "entityType": {
+            "title": "Entitytype",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "entityType",
+          "entityId",
+          "name",
+          "ready"
+        ],
+        "title": "PublishReadiness",
+        "type": "object"
+      },
       "PublishRequest": {
         "description": "POST .../publish — publish a major version as live.",
         "properties": {
@@ -88926,6 +88971,94 @@
           }
         ],
         "summary": "Pending Count",
+        "tags": [
+          "publish-approvals"
+        ]
+      }
+    },
+    "/api/v1/publish-approvals/readiness": {
+      "get": {
+        "description": "What publishing this object would meet — nothing is requested or written.\n\nThe same blockers a request for publication is refused with, and the\nwarnings that ride along. An object you may not read is 404.",
+        "operationId": "get_readiness_api_v1_publish_approvals_readiness_get",
+        "parameters": [
+          {
+            "description": "What kind of thing to check.",
+            "in": "query",
+            "name": "entityType",
+            "required": true,
+            "schema": {
+              "description": "What kind of thing to check.",
+              "enum": [
+                "method",
+                "workflow",
+                "agent",
+                "tool",
+                "skill",
+                "policy",
+                "reference_doc",
+                "prompt_snippet",
+                "output_schema",
+                "data_table",
+                "application",
+                "table_database",
+                "toolbox",
+                "measure",
+                "query",
+                "data_source",
+                "company"
+              ],
+              "title": "Entitytype",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which one; left out only for the company, of which a workspace has one.",
+            "in": "query",
+            "name": "entityId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Which one; left out only for the company, of which a workspace has one.",
+              "title": "Entityid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Readiness",
         "tags": [
           "publish-approvals"
         ]

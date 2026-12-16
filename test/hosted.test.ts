@@ -1001,7 +1001,13 @@ describe("the hosted connector reads no file on the server", () => {
     answerBody = { id: "approval-1", status: "pending" };
     const asked = await post(base, call("request_publish_agent", { id: "agent-1" }), bearer("axp_b"));
     expect(asked.json!.result.isError).toBeFalsy();
+    // The readiness read (#167) and the request, both with token B's own bearer.
     expect(seen).toEqual([
+      {
+        method: "GET",
+        url: "/api/v1/publish-approvals/readiness?entityType=agent&entityId=agent-1",
+        authorization: "Bearer axp_b",
+      },
       { method: "POST", url: "/api/v1/publish-approvals", authorization: "Bearer axp_b" },
     ]);
   });

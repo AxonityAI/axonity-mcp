@@ -17,6 +17,7 @@ import { defineTool } from "./aliases.js";
 import { detachResult, guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
 import { PERSONA_RULE, PLACEMENT_WARNINGS_NOTE } from "./personaRule.js";
+import { READINESS_NOTE, withReadinessVerdict } from "./readiness.js";
 
 /**
  * The persona is the agent's `persona` field (axonity-flow#2176): the
@@ -77,7 +78,8 @@ export function registerPersonaTools(
       "`delete_persona_version`, `restore_persona_version`, " +
       "`restore_deleted_persona_version` and `request_publish_persona`: the " +
       "persona's history is the agent's versions, and it goes live with " +
-      "`request_publish_agent`.",
+      "`request_publish_agent`." +
+      READINESS_NOTE,
     {
       agentId: pathId.describe("The agent's id."),
       expectedVersion: z
@@ -89,7 +91,12 @@ export function registerPersonaTools(
     async ({ agentId, expectedVersion, persona }) =>
       guard(async () =>
         jsonResult(
-          await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona }),
+          await withReadinessVerdict(
+            client,
+            "agent",
+            agentId,
+            await client.put(`/api/v1/agents/${seg(agentId)}`, { expectedVersion, persona }),
+          ),
         ),
       ),
   );
@@ -219,7 +226,8 @@ export function registerConnectorTools(
     "Create a connector draft (a tool of type 'connector'). Do NOT put real " +
       "credentials in authConfig — use placeholders; a human fills secrets in Axonity." +
       CONNECTOR_SHAPE +
-      CONNECTOR_EFFECT_AND_FILE,
+      CONNECTOR_EFFECT_AND_FILE +
+      READINESS_NOTE,
     {
       fields: z
         .record(z.unknown())
@@ -228,10 +236,11 @@ export function registerConnectorTools(
     async ({ fields }) =>
       guard(async () => {
         assertPlaceholderCredentials(fields);
+        // `fields` first, so a `type` inside it cannot turn this into
+        // another kind of tool.
+        const created = await client.post("/api/v1/tools", { ...fields, type: "connector" });
         return jsonResult(
-          // `fields` first, so a `type` inside it cannot turn this into
-          // another kind of tool.
-          await client.post("/api/v1/tools", { ...fields, type: "connector" }),
+          await withReadinessVerdict(client, "tool", (created as { id?: unknown } | null)?.id, created),
         );
       }),
   );
@@ -241,7 +250,8 @@ export function registerConnectorTools(
     "Update a connector draft (a tool of type 'connector'). Read it first for its " +
       "version; keep authConfig as placeholders only." +
       CONNECTOR_SHAPE +
-      CONNECTOR_EFFECT_AND_FILE,
+      CONNECTOR_EFFECT_AND_FILE +
+      READINESS_NOTE,
     {
       id: pathId.describe("The connector (tool) id."),
       expectedVersion: z.number().int().describe("Version last read — 409 if stale."),
@@ -250,13 +260,12 @@ export function registerConnectorTools(
     async ({ id, expectedVersion, fields }) =>
       guard(async () => {
         assertPlaceholderCredentials(fields);
-        return jsonResult(
-          await client.put(`/api/v1/tools/${seg(id)}`, {
-            ...fields,
-            expectedVersion,
-            type: "connector",
-          }),
-        );
+        const updated = await client.put(`/api/v1/tools/${seg(id)}`, {
+          ...fields,
+          expectedVersion,
+          type: "connector",
+        });
+        return jsonResult(await withReadinessVerdict(client, "tool", id, updated));
       }),
   );
 }

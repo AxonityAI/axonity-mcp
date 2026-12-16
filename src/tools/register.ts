@@ -34,7 +34,13 @@ import {
 } from "../errors.js";
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
-import { refuseWhileWorkflowWarns, READ_THE_STATUS } from "./warningGate.js";
+import { withReadinessVerdict, READINESS_NOTE } from "./readiness.js";
+import {
+  refuseWhileObjectWarns,
+  refuseWhileWorkflowWarns,
+  READ_THE_STATUS,
+  WARNING_HOLDS_BACK,
+} from "./warningGate.js";
 import { type VersionedEntity, publishedRoute } from "./versions.js";
 import { WORKFLOW_VALIDATION_NOTE, withCatalogVerdict } from "./workflowMutations.js";
 import { pathId, seg } from "../ids.js";
@@ -304,6 +310,9 @@ export function registerEntityTools(
   const tool = entityTool(server, def);
   const plural = def.plural ?? `${singular}s`;
   const publishable = def.publishable !== false;
+  // A workflow answers a write with its validation; every other publishable
+  // kind with what publishing it would meet (#167).
+  const readiness = publishable && singular !== "workflow";
   const creatable = def.creatable !== false;
   const readable = def.readable !== false;
 
@@ -410,6 +419,7 @@ export function registerEntityTools(
         `\`fields\`; the backend validates them. Returns the created ${singular} ` +
         `with its id and version.` +
         (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
+        (readiness ? READINESS_NOTE : "") +
         (def.createNote ? `\n\n${def.createNote}` : ""),
       {
         fields: z
@@ -426,9 +436,12 @@ export function registerEntityTools(
           const body = currentSpelling(fields, def.formerFields);
           guardFields?.(body);
           const created = await client.post(basePath, body);
-          if (singular !== "workflow") return jsonResult(created);
           const createdId = (created as { id?: unknown } | null)?.id;
-          return jsonResult(await withCatalogVerdict(client, createdId, created));
+          if (singular === "workflow") {
+            return jsonResult(await withCatalogVerdict(client, createdId, created));
+          }
+          if (!readiness) return jsonResult(created);
+          return jsonResult(await withReadinessVerdict(client, singular, createdId, created));
         }),
     );
   }
@@ -448,6 +461,7 @@ export function registerEntityTools(
           `and the row says so in \`archivedAt\`.`
         : "") +
       (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
+      (readiness ? READINESS_NOTE : "") +
       (def.updateWarning ? `\n\n${def.updateWarning}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
@@ -471,9 +485,9 @@ export function registerEntityTools(
           updateMethod === "PUT"
             ? await client.put(path, body)
             : await client.patch(path, body);
-        return jsonResult(
-          singular === "workflow" ? await withCatalogVerdict(client, id, data) : data,
-        );
+        if (singular === "workflow") return jsonResult(await withCatalogVerdict(client, id, data));
+        if (!readiness) return jsonResult(data);
+        return jsonResult(await withReadinessVerdict(client, singular, id, data));
       }),
   );
 
@@ -599,6 +613,7 @@ export function registerEntityTools(
       `creates a pending approval a human approves in Axonity. Returns the ` +
       `pending approval (with its readiness).` +
       `\n\n${READ_THE_STATUS}` +
+      (singular === "workflow" ? "" : WARNING_HOLDS_BACK) +
       (def.publishNote ? `\n\n${def.publishNote}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
@@ -610,6 +625,7 @@ export function registerEntityTools(
     async ({ id, changeSummary }) =>
       guard(async () => {
         if (singular === "workflow") await refuseWhileWorkflowWarns(client, id);
+        else await refuseWhileObjectWarns(client, singular, id);
         return jsonResult(
           await client.post("/api/v1/publish-approvals", {
             entityType: singular,
