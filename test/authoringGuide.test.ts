@@ -103,6 +103,15 @@ describe("170-AC2 prompt and resource give the same guide", () => {
     await client.close();
   });
 
+  it("170-AC2 the guide says what the release does not hold and that a run uses the published version", async () => {
+    const client = await connect("served");
+    const text = await resourceText(client);
+    expect(text).toMatch(/policy or\s+reference doc is not part of that release: publish it apart/);
+    expect(text).toMatch(/start_workflow_run\W+runs the published\s+version, not the draft/);
+    expect(text).toContain("get_publish_release");
+    await client.close();
+  });
+
   it("170-AC2 the served rules are read live on every request, never copied into the guide", async () => {
     let reads = 0;
     const guide = (rules: string) =>

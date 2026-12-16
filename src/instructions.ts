@@ -4,7 +4,9 @@
  * Claude Code loads these at the start of every session, up to 4,096
  * characters, the important part first. The text is the variant measured in
  * round 0 of the starter kit (3 of 3 fresh sessions in an empty folder called
- * the starter first); change it only with a new measurement.
+ * the starter first). Only the first sentences (the Flow App rule) are that
+ * measured variant; the tenant sentence after them is new (story 170) and is
+ * measured on its own before a merge. Change either only with a new measurement.
  */
 export const SERVER_INSTRUCTIONS =
   "To create or change a Flow App, call get_flow_app_starter FIRST, before writing any file or " +

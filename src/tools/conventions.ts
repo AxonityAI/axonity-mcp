@@ -1576,7 +1576,7 @@ export function registerConventions(server: McpServer, client: AxonityClient): v
       content: [
         {
           type: "text" as const,
-          text: `${CONVENTIONS}\n${await readPlacementRules(client)}`,
+          text: `${CONVENTIONS}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
         },
       ],
     }),

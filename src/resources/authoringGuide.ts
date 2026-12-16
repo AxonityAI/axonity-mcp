@@ -21,10 +21,13 @@ const WORKING_METHOD = `# Build guide: build or change an agent, workflow or kno
    elsewhere, and when you move a rule, remove it from the old place.
 4. **Make one release.** Collect the changes in the drafts, check them with
    \`validate_workflow\`, and ask for one publication with
-   \`request_publish_release\`, not one per object.
-5. **Test on the real workflow.** Start a run of the new version of the
-   workflow itself (\`start_workflow_run\`) and read the result (\`read_run\`).
-   Build no test copy of the workflow or the agent.
+   \`request_publish_release\`, not one per object. A tenant-wide policy or
+   reference doc is not part of that release: publish it apart.
+5. **Test on the real workflow.** \`start_workflow_run\` runs the published
+   version, not the draft: wait until the release is published (read it with
+   \`get_publish_release\`), then start a run of the new version of the
+   workflow itself and read the result (\`read_run\`). Build no test copy of the
+   workflow or the agent.
 
 Before your first write in a tenant, read \`axonity_conventions\` and call
 \`get_entity_authoring_contract\`.

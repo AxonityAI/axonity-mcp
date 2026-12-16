@@ -102,6 +102,12 @@ describe("local and hosted offer the same Flow-App entry", () => {
       await remote.getPrompt({ name: "new-flow-app", arguments: { slug: "notes" } }),
     ];
     expect(pb).toEqual(pa);
+    const [ga, gb] = [
+      await local.getPrompt({ name: "build-or-change-agent" }),
+      await remote.getPrompt({ name: "build-or-change-agent" }),
+    ];
+    expect(JSON.stringify(ga.messages)).toContain("Working method");
+    expect(gb).toEqual(ga);
     const text = JSON.stringify(pa.messages);
     expect(text).toContain("ticket-1");
     expect(text).toContain("notes");
