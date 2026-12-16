@@ -33810,6 +33810,82 @@
         "title": "PublishApprovalSummary",
         "type": "object"
       },
+      "PublishBlocker": {
+        "additionalProperties": true,
+        "description": "One thing in the way of a publish (or, under ``warnings``, worth knowing).\n\n``code`` and ``message`` are always there. ``entityType``/``entityId`` name\nthe release member it came from; ``severity`` (``error`` or ``warning``) and\n``stepIds`` (the steps it is about) are set on the readiness route and by the\nworkflow validator (#3431); the ``item*``/``reach*``/``actions`` keys\nare set only for a draft of knowledge. Other keys a rule adds travel along.",
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "entityId": {
+            "title": "Entityid",
+            "type": "string"
+          },
+          "entityType": {
+            "title": "Entitytype",
+            "type": "string"
+          },
+          "itemId": {
+            "title": "Itemid",
+            "type": "string"
+          },
+          "itemTitle": {
+            "title": "Itemtitle",
+            "type": "string"
+          },
+          "itemType": {
+            "title": "Itemtype",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reach": {
+            "enum": [
+              "agent",
+              "workflow",
+              "step",
+              "tenant"
+            ],
+            "title": "Reach",
+            "type": "string"
+          },
+          "reachName": {
+            "title": "Reachname",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "stepIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stepids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "PublishBlocker",
+        "type": "object"
+      },
       "PublishReadiness": {
         "description": "GET /api/v1/publish-approvals/readiness — what publishing one object would meet.\n\nThe publish gate's own verdict, read without asking to publish: nothing is\nrecorded. ``ready`` is true exactly when ``blockers`` is empty; a warning\nnever blocks. Each entry carries at least ``code`` and ``message``, and the\nids of what it is about when the gate names them.",
         "properties": {
@@ -36690,6 +36766,59 @@
           "name"
         ],
         "title": "ReleasePublishedMember",
+        "type": "object"
+      },
+      "ReleaseReadiness": {
+        "description": "What publishing a release would meet — read only, no request exists (#3444).\n\nThe members and the verdict per member a request for this workflow would\nrecord, with each blocker and warning saying its ``severity`` (the shape of\n``PublishReadiness``). ``ready`` is the one overall verdict.",
+        "properties": {
+          "blockers": {
+            "items": {
+              "$ref": "#/components/schemas/PublishBlocker"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "changedCount": {
+            "default": 0,
+            "title": "Changedcount",
+            "type": "integer"
+          },
+          "computedAt": {
+            "title": "Computedat",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseMemberItem"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "totalCount": {
+            "default": 0,
+            "title": "Totalcount",
+            "type": "integer"
+          },
+          "workflowId": {
+            "title": "Workflowid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflowId",
+          "name",
+          "ready",
+          "computedAt"
+        ],
+        "title": "ReleaseReadiness",
         "type": "object"
       },
       "ReleaseRequest": {
@@ -89216,6 +89345,57 @@
           }
         ],
         "summary": "Request Release",
+        "tags": [
+          "publish-approvals"
+        ]
+      }
+    },
+    "/api/v1/publish-approvals/release/readiness": {
+      "get": {
+        "description": "What requesting this workflow's release would meet — nothing is requested or written.\n\nThe members of the release and, per member, the blockers and warnings, as\n``POST /release`` would record them. A workflow you may not read is 404.\nDeclared BEFORE ``/release/{release_id}``, which would read the word\n\"readiness\" as an id.",
+        "operationId": "get_release_readiness_api_v1_publish_approvals_release_readiness_get",
+        "parameters": [
+          {
+            "description": "The workflow whose release to look at.",
+            "in": "query",
+            "name": "workflowId",
+            "required": true,
+            "schema": {
+              "description": "The workflow whose release to look at.",
+              "format": "uuid",
+              "title": "Workflowid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseReadiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Release Readiness",
         "tags": [
           "publish-approvals"
         ]

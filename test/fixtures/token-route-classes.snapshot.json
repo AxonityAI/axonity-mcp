@@ -1060,6 +1060,9 @@
   "GET /api/v1/publish-approvals/release": {
     "class": "lezen"
   },
+  "GET /api/v1/publish-approvals/release/readiness": {
+    "class": "lezen"
+  },
   "GET /api/v1/publish-approvals/release/{release_id}": {
     "class": "lezen"
   },

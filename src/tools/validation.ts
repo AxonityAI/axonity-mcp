@@ -17,6 +17,7 @@ import {
   READ_THE_STATUS_BULK,
   READ_THE_STATUS_RELEASE,
   refuseWhileObjectsWarn,
+  refuseWhileReleaseMembersWarn,
   refuseWhileWorkflowWarns,
 } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
@@ -528,6 +529,7 @@ export function registerApprovalTools(
     async ({ workflowId, changeSummary }) =>
       guard(async () => {
         await refuseWhileWorkflowWarns(client, workflowId, { release: true });
+        await refuseWhileReleaseMembersWarn(client, workflowId);
         return jsonResult(
           await client.post("/api/v1/publish-approvals/release", {
             workflowId,

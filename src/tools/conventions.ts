@@ -971,8 +971,9 @@ a document to find out what the platform did.
   warning stands. One exception: an entry of request_publish_bulk is not held
   back by \`catalog_workflow_unpublished\` when the workflow that step calls
   (\`config.targetWorkflowId\`) is itself a workflow of the same bulk; any other
-  warning still refuses the whole bulk. A release does not: the warnings of its members come in the
-  answer of request_publish_release.
+  warning still refuses the whole bulk. A release is held back the same way:
+  request_publish_release reads the members of the release first and refuses
+  while any member has a warning.
 
 ## Triggers
 - A published workflow still does nothing until it has a trigger. A trigger has
