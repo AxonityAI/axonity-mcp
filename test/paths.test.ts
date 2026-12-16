@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AxonityClient } from "../src/client.js";
 import { pathId, seg } from "../src/ids.js";
 import { registerAll } from "../src/index.js";
+import { READINESS_PATH } from "../src/tools/readiness.js";
 
 /**
  * An id is ONE path segment. Whatever an agent passes as an id — copied from a
@@ -103,6 +104,11 @@ function surface() {
   return { handlers, schemas };
 }
 
+/** The readiness read a write makes afterwards: exactly the readiness route, no injected path. */
+function isReadinessRead(url: string): boolean {
+  return new URL(url).pathname === READINESS_PATH;
+}
+
 /** One tool per family, with the argument that is the id. */
 const FAMILIES: { tool: string; idArg: string; args: Record<string, unknown> }[] = [
   { tool: "read_workflow", idArg: "id", args: {} },
@@ -134,6 +140,12 @@ describe("no tool can be pointed at another route through its id", () => {
         vi.stubGlobal("fetch", fetchMock);
         await handlers.get(f.tool)!({ ...f.args, [f.idArg]: hostile });
         for (const [url] of fetchMock.mock.calls as unknown as [string][]) {
+          // The readiness read after a write: its path is exactly the
+          // readiness route, and the id travels only as the entityId value.
+          if (isReadinessRead(url)) {
+            expect(new URL(url).searchParams.get("entityId")).toBe(hostile);
+            continue;
+          }
           // The hostile text may still be IN the path, but only inside one
           // encoded segment: no segment of its own is a dot step or the
           // route it tried to reach.
@@ -155,6 +167,10 @@ describe("no tool can be pointed at another route through its id", () => {
         for (const [url] of fetchMock.mock.calls as unknown as [string][]) {
           const parsed = new URL(url);
           expect(parsed.hash).toBe("");
+          if (isReadinessRead(url)) {
+            expect(parsed.searchParams.get("entityId")).toBe(hostile);
+            continue;
+          }
           expect(parsed.pathname.split("/")).toContain(encodeURIComponent(hostile));
         }
       });
