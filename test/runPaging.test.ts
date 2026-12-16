@@ -203,10 +203,16 @@ describe("the run lists say what kind of answer they are (#37)", () => {
     const d = setup().descriptions.get("list_runs")!;
     // What modules do, with the mail triage per mailbox as the example.
     expect(d).toMatch(/modules?\b[^.]*mail triage per mailbox/i);
+    // A failed module run stays in the list, with isPlatform false.
+    expect(d).toMatch(/module run that failed[^.]*stays in the list[^.]*`isPlatform` false/i);
+    // The runs meant are the ones only includePlatform hides.
+    expect(d).toMatch(/runs only includePlatform hides/);
     // `isPlatform` of a run says exactly whether the list leaves it out without includePlatform.
     expect(d).toMatch(/`isPlatform`[^.]*exactly[^.]*(leaves|hides)[^.]*without includePlatform/i);
     // The parameter says the same.
-    expect(setup().schemas.get("list_runs")!.includePlatform.description).toMatch(/modules?\b[^.]*mail triage per mailbox/i);
+    const p = setup().schemas.get("list_runs")!.includePlatform.description;
+    expect(p).toMatch(/modules?\b[^.]*mail triage per mailbox/i);
+    expect(p).toMatch(/except a module run that failed[^.]*stays in the list/i);
   });
 });
 
