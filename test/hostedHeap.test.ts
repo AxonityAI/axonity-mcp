@@ -149,7 +149,7 @@ const numbers = (count: number) =>
     method: "tools/call",
     params: {
       name: "apply_workflow_mutations",
-      arguments: { workflowId: "w", version: 1, mutations: JSON.parse(`[${"1,".repeat(count)}0]`) },
+      arguments: { workflowId: "5f0c1e8a-2b7d-4c3e-9a10-6d2f4b8e1c55", version: 1, mutations: JSON.parse(`[${"1,".repeat(count)}0]`) },
     },
   });
 

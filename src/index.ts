@@ -1165,16 +1165,19 @@ export function registerEntrySurface(server: McpServer, client: AxonityClient): 
   registerAuthoringGuideResource(server, client);
 }
 
-/** The list route of each kind that has `read_<kind>_published`, for an id of 8 characters (toolInput.ts). */
-const ENTITY_PATHS: ReadonlyMap<string, string> = new Map(
-  VERSIONED.flatMap((def): [string, string][] => [
-    [def.singular, def.basePath],
-    ...(def.formerSingular ? ([[def.formerSingular, def.basePath]] as [string, string][]) : []),
-  ]),
-);
+/** The list route per kind with version tools, for an id of 8 characters (toolInput.ts). */
+const ENTITY_PATHS = new Map<string, string>();
+for (const { singular, formerSingular, basePath } of VERSIONED) {
+  ENTITY_PATHS.set(singular, basePath);
+  if (formerSingular) ENTITY_PATHS.set(formerSingular, basePath);
+}
 
 /** Reads a call before the SDK checks it: other names, short ids, clearer refusals (toolInput.ts). */
-const inputLayer = (server: McpServer, client: AxonityClient) => withInputLayer(server, client, ENTITY_PATHS);
+const inputLayer = (
+  server: McpServer,
+  client: AxonityClient,
+  track?: <T>(work: Promise<T>) => Promise<T>,
+) => withInputLayer(server, client, ENTITY_PATHS, track);
 
 /** What the hosted connector replays per request beside its tools, the same as the local one. */
 export const HOSTED_SURFACE = {

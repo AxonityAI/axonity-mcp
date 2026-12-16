@@ -56,7 +56,7 @@ describe("the MCP layer refuses what axonity-flow#2176 retired", () => {
   it("an old create_agent_persona call (fields: name, characterText) is refused, nothing sent", async () => {
     const { client, backend } = await connected();
     const text = await refusal(client, "create_agent_persona", {
-      agentId: "ag-1",
+      agentId: "5f0c1e8a-2b7d-4c3e-9a10-6d2f4b8e1c55",
       fields: { name: "Writer", characterText: "I write plainly." },
     });
     expect(text).toMatch(/expectedVersion/);

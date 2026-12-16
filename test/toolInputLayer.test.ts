@@ -18,10 +18,21 @@ const OTHER = "5b0f6f0e-9999-4d1e-9a7e-0c6a1f6a9c22";
 const RUN = "0e2c9a4f-1b6d-4c3e-8f50-7a9b1c2d3e4f";
 const DIGEST = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 
-type Answers = Record<string, unknown>;
+// The shapes Flow answers its lists with (the pinned snapshot): approvals under
+// `approvals`, the other pages under `items`, the plain lists as an array.
+const approvalsPage = (approvals: object[]) => ({ approvals, hasMore: false, nextCursor: null, total: approvals.length });
+const page = (items: object[], nextCursor: string | null = null) => ({ items, nextCursor, pageSize: 200, hasMore: nextCursor !== null });
+const release = (id: string, workflowName: string) => ({ id, workflowId: RUN, workflowName, status: "pending" });
+
+type Query = Record<string, unknown> | undefined;
+/** What the backend answers per path: a body, or a function of the query that answers (or throws). */
+type Answers = Record<string, unknown | ((query: Query) => unknown)>;
 
 async function connected(answers: Answers = {}) {
-  const get = vi.fn(async (path: string) => (path in answers ? answers[path] : {}));
+  const get = vi.fn(async (path: string, query?: Query) => {
+    const answer = path in answers ? answers[path] : {};
+    return typeof answer === "function" ? (answer as (query: Query) => unknown)(query) : answer;
+  });
   const backend = {
     get,
     post: vi.fn(async () => ({})),
@@ -72,12 +83,48 @@ describe("172 the layer changes no schema", () => {
 describe("172-AC1 a short id that names one object is read as that object", () => {
   it("172-AC1 get_publish_release with 8 characters runs and says which release was meant", async () => {
     const { client, get } = await connected({
-      "/api/v1/publish-approvals/release": { items: [{ id: FULL, name: "Release April" }, { id: RUN }], nextCursor: null },
+      "/api/v1/publish-approvals/release": page([release(FULL, "Intake"), release(RUN, "Billing")]),
     });
     const { result, text } = await call(client, "get_publish_release", { releaseId: "5b0f6f0e" });
     expect(result.isError).toBeFalsy();
     expect(askedPaths(get)).toContain(`/api/v1/publish-approvals/release/${FULL}`);
-    expect(text).toContain(`\`5b0f6f0e\` was read as \`${FULL}\``);
+    expect(text).toContain(`\`5b0f6f0e\` was read as \`${FULL}\` (Intake)`);
+  });
+
+  it("172-AC1 get_publish_approval with 8 characters is found in the approvals Flow lists", async () => {
+    const { client, get } = await connected({
+      "/api/v1/publish-approvals": approvalsPage([{ id: FULL, entityName: "Intake", entityType: "workflow", status: "pending" }]),
+    });
+    const { result, text } = await call(client, "get_publish_approval", { approvalId: "5b0f6f0e" });
+    expect(result.isError).toBeFalsy();
+    expect(askedPaths(get)).toContain(`/api/v1/publish-approvals/${FULL}`);
+    expect(text).toContain(`\`5b0f6f0e\` was read as \`${FULL}\` (Intake)`);
+  });
+
+  it("172-AC1 get_action_approval asks the action approvals, never the publish approvals", async () => {
+    const { client, get } = await connected({
+      "/api/v1/action-approvals": page([{ id: FULL, action: "update_role", targetLabel: "Role Editor", status: "pending" }]),
+    });
+    const { result, text } = await call(client, "get_action_approval", { approvalId: "5b0f6f0e" });
+    expect(result.isError).toBeFalsy();
+    expect(askedPaths(get)).toEqual(["/api/v1/action-approvals", `/api/v1/action-approvals/${FULL}`]);
+    expect(text).toContain("(Role Editor)");
+  });
+
+  it("172-AC1 an id of 8 characters for workflowId, agentId and the id of update_* and list_*_versions", async () => {
+    const { client, backend, get } = await connected({
+      "/api/v1/workflows": [{ id: FULL, name: "Intake" }],
+      "/api/v1/agents": [{ id: OTHER, name: "Writer" }],
+    });
+    await call(client, "validate_workflow", { workflowId: "5b0f6f0e" });
+    expect(askedPaths(get).some((p) => p.includes(FULL))).toBe(true);
+
+    await call(client, "list_agent_versions", { id: "5b0f6f0e" });
+    expect(askedPaths(get)).toContain(`/api/v1/agents/${OTHER}/versions`);
+
+    const update = await call(client, "update_agent", { id: "5b0f6f0e", expectedVersion: 1, fields: { name: "Writer 2" } });
+    expect(update.result.isError).toBeFalsy();
+    expect(backend.put.mock.calls.map((c) => c[0])).toContain(`/api/v1/agents/${OTHER}`);
   });
 
   it("172-AC1 read_tool_published with 8 characters is looked up in the tools of the workspace", async () => {
@@ -92,26 +139,73 @@ describe("172-AC1 a short id that names one object is read as that object", () =
 describe("172-AC2 a short id that names none or several is refused", () => {
   it("172-AC2 several: the error names them and nothing is read", async () => {
     const { client, get } = await connected({
-      "/api/v1/publish-approvals/release": {
-        items: [
-          { id: FULL, name: "Release April" },
-          { id: OTHER, name: "Release May" },
-        ],
-      },
+      "/api/v1/publish-approvals/release": page([release(FULL, "Intake"), release(OTHER, "Billing")]),
     });
     const { result, text } = await call(client, "get_publish_release", { releaseId: "5b0f6f0e" });
     expect(result.isError).toBe(true);
-    expect(text).toContain("Release April");
-    expect(text).toContain("Release May");
+    expect(text).toContain("Intake");
+    expect(text).toContain("Billing");
     expect(text).toContain(OTHER);
     expect(askedPaths(get).filter((p) => p.includes(`/release/`))).toEqual([]);
   });
 
   it("172-AC2 none: the error says so", async () => {
-    const { client } = await connected({ "/api/v1/publish-approvals/release": { items: [] } });
+    const { client } = await connected({ "/api/v1/publish-approvals/release": page([]) });
     const { result, text } = await call(client, "get_publish_release", { releaseId: "deadbeef" });
     expect(result.isError).toBe(true);
     expect(text).toMatch(/No release approval/);
+  });
+
+  it("172-AC2 nothing of your own: an administrator's view of the whole workspace is tried once", async () => {
+    const { client, get } = await connected({
+      "/api/v1/publish-approvals": (query: Query) =>
+        approvalsPage(query?.view === "all" ? [{ id: FULL, entityName: "Intake" }] : []),
+    });
+    const { result, text } = await call(client, "get_publish_approval", { approvalId: "5b0f6f0e" });
+    expect(result.isError).toBeFalsy();
+    expect(text).toContain(FULL);
+    expect(get.mock.calls.filter((c) => c[0] === "/api/v1/publish-approvals").map((c) => c[1]?.view)).toEqual([undefined, "all"]);
+  });
+
+  it("172-AC2 not an administrator: the refusal says only your own were searched", async () => {
+    const { client } = await connected({
+      "/api/v1/publish-approvals": (query: Query) => {
+        if (query?.view === "all") throw new Error("403 Forbidden");
+        return approvalsPage([]);
+      },
+    });
+    const { result, text } = await call(client, "get_publish_approval", { approvalId: "deadbeef" });
+    expect(result.isError).toBe(true);
+    expect(text).toMatch(/among your own requests/);
+  });
+
+  it("172-AC2 a list that goes on past what is read does not say none", async () => {
+    const rows = Array.from({ length: 200 }, (_, i) => ({ id: `ffffffff-0000-4000-8000-${String(i).padStart(12, "0")}`, name: `n${i}` }));
+    const { client, get } = await connected({ "/api/v1/data-tables": page(rows, "next") });
+    const { result, text } = await call(client, "list_data_table_rows", { tableId: "5b0f6f0e" });
+    expect(result.isError).toBe(true);
+    expect(text).toMatch(/only the first 2000 were searched/);
+    expect(text).not.toMatch(/^No data table/);
+    expect(get).toHaveBeenCalledTimes(10);
+  });
+
+  it("172-AC2 the second hit ends the search: more pages cannot change the answer", async () => {
+    const { client, get } = await connected({
+      "/api/v1/data-tables": page([{ id: FULL, name: "Leads" }, { id: OTHER, name: "Orders" }], "next"),
+    });
+    const { result, text } = await call(client, "list_data_table_rows", { tableId: "5b0f6f0e" });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("Leads");
+    expect(text).toContain("Orders");
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("172-AC2 a short id on get_action_approval never reads the publish approvals", async () => {
+    const { client, get } = await connected({ "/api/v1/action-approvals": page([]) });
+    const { result, text } = await call(client, "get_action_approval", { approvalId: "deadbeef" });
+    expect(result.isError).toBe(true);
+    expect(text).toMatch(/No action approval/);
+    expect(askedPaths(get).filter((p) => p.includes("publish-approvals"))).toEqual([]);
   });
 
   it("172-AC2 a run is not searched", async () => {

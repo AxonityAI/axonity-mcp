@@ -33,6 +33,14 @@ export interface IdKind {
   path?: string;
   /** What to do instead when the sort is not searched. */
   instead?: string;
+  /** The key that holds the rows when the list answers an object; absent: `items`, or the answer is the array. */
+  rows?: string;
+  /** The fields a row calls itself by, first one present wins. */
+  names?: readonly string[];
+  /** The list shows only your own requests unless `view=all` (administrators): approvals. */
+  views?: boolean;
+  /** A list that leaves archived objects out. */
+  archivable?: boolean;
 }
 
 export interface Candidate {
@@ -40,11 +48,20 @@ export interface Candidate {
   name?: string;
 }
 
+/** What a lookup found, and how far it could say so. */
+export interface LookupResult {
+  matches: Candidate[];
+  /** The list went on past what was read: "none" and "one" are then not known. */
+  truncated: boolean;
+  /** Only the requests of the caller's own tokens were searched (`view=mine`). */
+  ownOnly: boolean;
+}
+
 /** Finds the objects of a sort whose id starts with `short`. */
-export type Lookup = (kind: IdKind & { path: string }, short: string) => Promise<Candidate[]>;
+export type Lookup = (kind: IdKind & { path: string }, short: string) => Promise<LookupResult>;
 
 export interface InputContext {
-  /** `read_<singular>_published` takes `id`: the list route per singular. */
+  /** The list route per singular (`workflow`, `agent`, `tool`, …): for `read_*_published`, `update_*`, `list_*_versions`, `workflowId`, `agentId`. */
   entityPaths: ReadonlyMap<string, string>;
   lookup: Lookup;
 }
@@ -57,11 +74,30 @@ const DIGEST = /^[0-9a-f]{32}$/;
 const EXAMPLE_ID = "5b0f6f0e-3a43-4d1e-9a7e-0c6a1f6a9c11";
 const EXAMPLE_DIGEST = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
 
+const PUBLISH_APPROVAL: IdKind = {
+  label: "publish approval",
+  path: "/api/v1/publish-approvals",
+  rows: "approvals",
+  names: ["entityName"],
+  views: true,
+};
+// `list_action_approvals`: Flow's own list of requests for an administrative change.
+const ACTION_APPROVAL: IdKind = {
+  label: "action approval",
+  path: "/api/v1/action-approvals",
+  names: ["targetLabel"],
+  views: true,
+};
+
 /** The id arguments that are always one sort of id, by the name the tools give them. */
 const ID_BY_ARG = new Map<string, IdKind>(Object.entries({
-  approvalId: { label: "publish approval", path: "/api/v1/publish-approvals" },
-  releaseId: { label: "release approval", path: "/api/v1/publish-approvals/release" },
-  tableId: { label: "data table", path: "/api/v1/data-tables" },
+  releaseId: {
+    label: "release approval",
+    path: "/api/v1/publish-approvals/release",
+    names: ["workflowName"],
+    views: true,
+  },
+  tableId: { label: "data table", path: "/api/v1/data-tables", archivable: true },
   runId: {
     label: "run",
     instead: "list_runs lists the runs with their full ids; runs are too many to search by their first characters.",
@@ -78,17 +114,25 @@ const LOOKUP_PAGE_SIZE = 200;
 
 type Found = { kind: "digest" } | { kind: "id"; id: IdKind };
 
+/** The kind a tool's own name points to: `read_X_published`, `update_X`, `list_X_versions`. */
+const singularOf = (tool: string) =>
+  /^read_(.+)_published$/.exec(tool)?.[1] ?? /^list_(.+)_versions$/.exec(tool)?.[1] ?? /^update_(.+)$/.exec(tool)?.[1];
+
+function entityKind(singular: string | undefined, ctx: InputContext): Found | undefined {
+  const path = singular === undefined ? undefined : ctx.entityPaths.get(singular);
+  if (singular === undefined || path === undefined) return undefined;
+  return { kind: "id", id: { label: singular.replace(/_/g, " "), path, archivable: true } };
+}
+
 function kindOf(tool: string, arg: string, ctx: InputContext): Found | undefined {
   if (arg === "digest") return { kind: "digest" };
+  // The same argument name, two sorts: an action approval is not a publish approval.
+  if (arg === "approvalId") return { kind: "id", id: tool === "get_action_approval" ? ACTION_APPROVAL : PUBLISH_APPROVAL };
   const named = ID_BY_ARG.get(arg);
   if (named) return { kind: "id", id: named };
-  if (arg === "id") {
-    const singular = /^read_(.+)_published$/.exec(tool)?.[1];
-    const path = singular === undefined ? undefined : ctx.entityPaths.get(singular);
-    if (singular !== undefined && path !== undefined) {
-      return { kind: "id", id: { label: singular.replace(/_/g, " "), path } };
-    }
-  }
+  if (arg === "workflowId") return entityKind("workflow", ctx);
+  if (arg === "agentId") return entityKind("agent", ctx);
+  if (arg === "id") return entityKind(singularOf(tool), ctx);
   return undefined;
 }
 
@@ -121,7 +165,7 @@ function renamed(tool: string, shape: z.ZodRawShape, args: Record<string, unknow
     rename("hash", "digest");
   }
 
-  const singular = /^read_(.+)_published$/.exec(tool)?.[1];
+  const singular = singularOf(tool);
   if (singular !== undefined && "id" in shape && isMissing(out, "id")) {
     const own = `${camel(singular)}Id`;
     if (!(own in shape) && out[own] !== undefined) rename(own, "id");
@@ -129,15 +173,19 @@ function renamed(tool: string, shape: z.ZodRawShape, args: Record<string, unknow
   return { out, notes };
 }
 
-const quoted = (value: unknown) => {
-  const text = typeof value === "string" ? value : (JSON.stringify(value) ?? String(value));
-  return text.length > 40 ? `${text.slice(0, 40)}…` : text;
-};
+const quoted = (value: unknown) => (typeof value === "string" ? value : (JSON.stringify(value) ?? String(value)));
+
+interface Described {
+  /** Absent when the field is of a kind this does not read: nothing is said about its type. */
+  type?: string;
+  example?: unknown;
+}
 
 /** The type of a zod field as an agent reads it, and a value that would do. */
-function describeField(name: string, schema: z.ZodTypeAny): { type: string; example: unknown } {
-  if (ID_BY_ARG.has(name)) return { type: "string, a UUID", example: EXAMPLE_ID };
-  if (name === "digest") return { type: "string, 32 lowercase hex characters", example: EXAMPLE_DIGEST };
+function describeField(tool: string, name: string, schema: z.ZodTypeAny, ctx: InputContext): Described {
+  const found = kindOf(tool, name, ctx);
+  if (found?.kind === "digest") return { type: "string, 32 lowercase hex characters", example: EXAMPLE_DIGEST };
+  if (found) return { type: "string, a UUID", example: EXAMPLE_ID };
   let def = schema._def as { typeName?: string; [key: string]: unknown };
   while (
     def.typeName === "ZodOptional" ||
@@ -149,11 +197,14 @@ function describeField(name: string, schema: z.ZodTypeAny): { type: string; exam
     const inner = (def.innerType ?? def.schema ?? def.type) as z.ZodTypeAny;
     def = inner._def as typeof def;
   }
+  const checks = (def.checks as { kind: string }[] | undefined) ?? [];
   switch (def.typeName) {
-    case "ZodNumber": {
-      const whole = ((def.checks as { kind: string }[] | undefined) ?? []).some((c) => c.kind === "int");
-      return { type: whole ? "integer" : "number", example: 1 };
-    }
+    case "ZodString":
+      return checks.some((c) => c.kind === "uuid")
+        ? { type: "string, a UUID", example: EXAMPLE_ID }
+        : { type: "string", example: `<${name}>` };
+    case "ZodNumber":
+      return { type: checks.some((c) => c.kind === "int") ? "integer" : "number", example: 1 };
     case "ZodBoolean":
       return { type: "boolean", example: true };
     case "ZodArray":
@@ -168,21 +219,25 @@ function describeField(name: string, schema: z.ZodTypeAny): { type: string; exam
     case "ZodLiteral":
       return { type: `exactly ${JSON.stringify(def.value)}`, example: def.value };
     case "ZodUnion": {
-      const first = (def.options as z.ZodTypeAny[])[0];
-      return describeField(name, first);
+      // Only what every option agrees on; two different types say nothing.
+      const all = (def.options as z.ZodTypeAny[]).map((option) => describeField(tool, name, option, ctx));
+      return all.every((one) => one.type === all[0].type) ? all[0] : {};
     }
     default:
-      return { type: "string", example: `<${name}>` };
+      return {};
   }
 }
 
-function missingMessage(tool: string, shape: z.ZodRawShape, missing: string[]): string {
-  const fields = missing.map((name) => ({ name, ...describeField(name, shape[name]) }));
-  const list = fields.map((f) => `\`${f.name}\` (${f.type})`).join(", ");
-  const example = fields.map((f) => `"${f.name}": ${JSON.stringify(f.example)}`).join(", ");
-  return `Missing required parameter${fields.length > 1 ? "s" : ""} ${list} for \`${tool}\`. Send ${
-    fields.length > 1 ? "them" : "it"
-  } too, for example { ${example} }.`;
+function missingMessage(tool: string, shape: z.ZodRawShape, missing: string[], ctx: InputContext): string {
+  const fields = missing.map((name) => ({ name, ...describeField(tool, name, shape[name], ctx) }));
+  const list = fields.map((f) => `\`${f.name}\`${f.type ? ` (${f.type})` : ""}`).join(", ");
+  const shown = fields.filter((f) => f.example !== undefined);
+  const example = shown.map((f) => `"${f.name}": ${JSON.stringify(f.example)}`).join(", ");
+  return (
+    `Missing required parameter${fields.length > 1 ? "s" : ""} ${list} for \`${tool}\`. Send ${
+      fields.length > 1 ? "them" : "it"
+    } too` + (example ? `, for example { ${example} }.` : ".")
+  );
 }
 
 function formatMessage(arg: string, found: Found, value: unknown): string {
@@ -203,21 +258,29 @@ async function resolveShort(arg: string, kind: IdKind, short: string, ctx: Input
         `Pass the full id (a UUID, 36 characters): ${kind.instead ?? "read it from the list."}`,
     );
   }
-  const found = await ctx.lookup({ ...kind, path: kind.path }, short);
-  if (found.length === 0) {
+  const { matches, truncated, ownOnly } = await ctx.lookup({ ...kind, path: kind.path }, short);
+  if (matches.length > 1) {
+    const names = matches.map((c) => `${c.name ? `${c.name} ` : ""}(${c.id})`).join("; ");
     throw new Error(
-      `No ${kind.label} has an id that starts with \`${short}\`. ` +
-        `Read the list of ${kind.label}s and pass a full id.`,
-    );
-  }
-  if (found.length > 1) {
-    const names = found.map((c) => `${c.name ? `${c.name} ` : ""}(${c.id})`).join("; ");
-    throw new Error(
-      `\`${short}\` could be any of ${found.length} ${kind.label}s: ${names}. ` +
+      `\`${short}\` could be any of ${matches.length}${truncated ? " or more" : ""} ${kind.label}s: ${names}. ` +
         `Not guessing — pass the full id of the one you mean.`,
     );
   }
-  const [one] = found;
+  if (truncated) {
+    throw new Error(
+      `Could not settle which ${kind.label} \`${short}\` is: only the first ${LOOKUP_PAGES * LOOKUP_PAGE_SIZE} ` +
+        `were searched, and there are more. Pass the full id (a UUID, 36 characters).`,
+    );
+  }
+  if (matches.length === 0) {
+    throw new Error(
+      `No ${kind.label} has an id that starts with \`${short}\`` +
+        `${ownOnly ? " among your own requests (the whole workspace's are listed to administrators only)" : ""}` +
+        `${kind.archivable ? ", archived ones left out" : ""}. ` +
+        `Read the list of ${kind.label}s and pass a full id.`,
+    );
+  }
+  const [one] = matches;
   return {
     id: one.id,
     note:
@@ -241,7 +304,7 @@ export async function readInput(
   const { out, notes } = renamed(tool, shape, data as Record<string, unknown>);
 
   const missing = required(shape, out);
-  if (missing.length > 0) throw new Error(missingMessage(tool, shape, missing));
+  if (missing.length > 0) throw new Error(missingMessage(tool, shape, missing, ctx));
 
   for (const arg of Object.keys(shape)) {
     const value = out[arg];
@@ -318,25 +381,47 @@ function withNotes(result: unknown, notes: string[] | undefined): unknown {
   return { ...result, content: [...content, { type: "text", text: notes.join("\n") }] };
 }
 
-/** The lookup of a short id: the list of its sort, read page by page up to a bound. */
+/** One pass over the list of a sort: up to `LOOKUP_PAGES` pages, stopping at the second hit (more cannot change the answer). */
+async function search(
+  client: AxonityClient,
+  kind: IdKind & { path: string },
+  short: string,
+  view?: "all",
+): Promise<{ matches: Candidate[]; truncated: boolean }> {
+  const matches: Candidate[] = [];
+  const start = short.toLowerCase();
+  let cursor: string | undefined;
+  for (let page = 0; page < LOOKUP_PAGES; page++) {
+    const body = await client.get<unknown>(kind.path, { limit: LOOKUP_PAGE_SIZE, cursor, view });
+    const rows = Array.isArray(body) ? body : (body as Record<string, unknown> | null)?.[kind.rows ?? "items"];
+    for (const row of Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []) {
+      if (typeof row.id !== "string" || !row.id.toLowerCase().startsWith(start)) continue;
+      const own = (kind.names ?? ["name", "title"]).map((key) => row[key]).find((value) => typeof value === "string");
+      matches.push({ id: row.id, ...(typeof own === "string" ? { name: own } : {}) });
+      if (matches.length > 1) return { matches, truncated: false };
+    }
+    const next = (body as { nextCursor?: unknown } | null)?.nextCursor;
+    if (typeof next !== "string" || next === "") return { matches, truncated: false };
+    cursor = next;
+  }
+  return { matches, truncated: true };
+}
+
+/**
+ * The lookup of a short id: the list of its sort. Approvals list only your own
+ * unless `view=all`, which an administrator may ask: when nothing of your own
+ * matches it is asked once, and a refusal leaves "own only" in the answer.
+ */
 function lookupWith(client: AxonityClient): Lookup {
   return async (kind, short) => {
-    const found: Candidate[] = [];
-    const start = short.toLowerCase();
-    let cursor: string | undefined;
-    for (let page = 0; page < LOOKUP_PAGES; page++) {
-      const body = await client.get<unknown>(kind.path, { limit: LOOKUP_PAGE_SIZE, cursor });
-      const rows = Array.isArray(body) ? body : (body as { items?: unknown } | null)?.items;
-      for (const row of Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []) {
-        if (typeof row.id !== "string" || !row.id.toLowerCase().startsWith(start)) continue;
-        const name = row.name ?? row.title ?? row.entityName ?? row.summary;
-        found.push({ id: row.id, ...(typeof name === "string" ? { name } : {}) });
-      }
-      const next = (body as { nextCursor?: unknown } | null)?.nextCursor;
-      if (typeof next !== "string" || next === "") break;
-      cursor = next;
+    const mine = await search(client, kind, short);
+    if (!kind.views) return { ...mine, ownOnly: false };
+    if (mine.matches.length > 0 || mine.truncated) return { ...mine, ownOnly: false };
+    try {
+      return { ...(await search(client, kind, short, "all")), ownOnly: false };
+    } catch {
+      return { ...mine, ownOnly: true };
     }
-    return found;
   };
 }
 
@@ -349,8 +434,11 @@ export function withInputLayer(
   server: ToolRegistrar,
   client: AxonityClient,
   entityPaths: ReadonlyMap<string, string>,
+  /** Counts the work of a lookup with the request that started it (the hosted connector's seat). */
+  track: <T>(work: Promise<T>) => Promise<T> = (work) => work,
 ): ToolRegistrar {
-  const ctx: InputContext = { entityPaths, lookup: lookupWith(client) };
+  const find = lookupWith(client);
+  const ctx: InputContext = { entityPaths, lookup: (kind, short) => track(find(kind, short)) };
   const register = server.tool as unknown as (...args: unknown[]) => unknown;
   const tool = (name: string, ...rest: unknown[]) => {
     const last = rest.length - 1;

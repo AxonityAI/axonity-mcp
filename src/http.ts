@@ -113,7 +113,11 @@ export interface HostedServerOptions extends HttpConfig {
   /** Register the prompts and resources onto each replayed server, as the caller (see `register`). */
   registerEntry?: (server: McpServer, client: AxonityClient) => void;
   /** The server each replayed tool is registered on: reads a call before the SDK checks it (`toolInput.ts`). */
-  inputLayer?: (server: McpServer, client: AxonityClient) => Pick<McpServer, "tool">;
+  inputLayer?: (
+    server: McpServer,
+    client: AxonityClient,
+    track: <T>(work: Promise<T>) => Promise<T>,
+  ) => Pick<McpServer, "tool">;
   /** Rewrite the recorded tools before they are served (their texts). */
   prepare?: (tools: RegisteredTool[]) => RegisteredTool[] | Promise<RegisteredTool[]>;
   /** Bind address. Loopback; a test may not change it either. */
@@ -472,19 +476,21 @@ export async function startHostedServer(options: HostedServerOptions): Promise<H
   const recorded = recordTools(options.register, client);
   const prepared = options.prepare ? await options.prepare(recorded) : recorded;
   const toolList = await listOnce(options.serverInfo, prepared);
-  // Every tool call is counted with the request that started it.
+  // Every tool call, and every lookup the input layer makes before it, is
+  // counted with the request that started it.
+  const track = <T>(work: Promise<T>): Promise<T> => {
+    const mine = ofRequest.getStore()?.work;
+    if (mine) {
+      mine.add(work);
+      const done = () => mine.delete(work);
+      work.then(done, done);
+    }
+    return work;
+  };
   const tools = prepared.map((tool) => ({
     ...tool,
-    handler: ((args: never, extra: never) => {
-      const work = Promise.resolve(tool.handler(args, extra));
-      const mine = ofRequest.getStore()?.work;
-      if (mine) {
-        mine.add(work);
-        const done = () => mine.delete(work);
-        work.then(done, done);
-      }
-      return work;
-    }) as RegisteredTool["handler"],
+    handler: ((args: never, extra: never) =>
+      track(Promise.resolve(tool.handler(args, extra)))) as RegisteredTool["handler"],
   }));
   const gate = new Gate(options);
   const budget = new Budget(options.maxStructureInFlight);
@@ -609,7 +615,7 @@ export async function startHostedServer(options: HostedServerOptions): Promise<H
       const server = replay(options.serverInfo, tools, {
         instructions: options.instructions,
         into: options.registerEntry && ((target) => options.registerEntry!(target, client)),
-        layer: options.inputLayer && ((target) => options.inputLayer!(target, client)),
+        layer: options.inputLayer && ((target) => options.inputLayer!(target, client, track)),
       });
       server.server.setRequestHandler(ListToolsRequestSchema, () => toolList);
       const transport = new StreamableHTTPServerTransport({
