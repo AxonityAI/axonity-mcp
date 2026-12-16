@@ -29,6 +29,10 @@ const WORKING_METHOD = `# Build guide: build or change an agent, workflow or kno
    workflow itself and read the result (\`read_run\`). Build no test copy of the
    workflow or the agent.
 
+Never say something cannot be done without the failed call and a quoted contract.
+When you doubt that the platform has an ability, look it up with
+\`find_capability\` first and quote what it finds.
+
 Before your first write in a tenant, read \`axonity_conventions\` and call
 \`get_entity_authoring_contract\`.
 `;

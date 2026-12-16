@@ -52,7 +52,7 @@ approval of each call is the guard.
 
 ## Tools
 
-589 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
+590 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
 rules — drafts vs live, optimistic locking, per-entity fields, delete/restore,
 and how to tell a retryable error from one that will never succeed.
 `axonity_semantic_conventions` is its counterpart for one job only: building a
@@ -316,6 +316,13 @@ across these routes — the tool parameter names say which.
   optional `workflowId` for the **composed runtime view** — what the agent's
   prompt actually assembles inside that workflow, with a `linkSource` per row
   saying why each item is there.
+- **Can the platform do this?**: `find_capability({ query })` looks for each word
+  of the query, literally and case-insensitively, in the names, codes and
+  descriptions of `get_entity_authoring_contract`, `get_workflow_authoring_spec`
+  (including the settings per step type) and `list_system_tools`. Every hit
+  comes with its source, its path and the words that fitted, in the order of
+  those sources. No synonyms, no ranking. Nothing found is said as nothing found
+  in the sources it lists; a source that could not be read is named. Read-only.
 - **Which knowledge does an agent reach?**: `read_agent_knowledge_map({ agentId?, workflowId? })`
   puts the skills, policies, reference docs and tables an agent reaches in one
   answer: the link that brings each (`linkSource`), the step or tool that leads
