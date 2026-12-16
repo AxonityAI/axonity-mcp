@@ -25,6 +25,7 @@ import { MAX_REASON_CHARS, MAX_VALIDATION_ISSUES } from "../src/tools/workflowMu
 const ID = "5b0f6f0e-3a43-4d1e-9a7e-0c6a1f6a9c11";
 const OTHER = "5b0f6f0e-9999-4d1e-9a7e-0c6a1f6a9c22";
 const ROUTE = "/api/v1/publish-approvals/readiness";
+const RELEASE_ROUTE = "/api/v1/publish-approvals/release/readiness";
 
 // The shape Flow answers (PublishReadiness + PublishBlocker): camelCase, a
 // blocker with code, message, severity and the ids it is about.
@@ -71,9 +72,40 @@ function realRefusal(field: "entityId" | "entityType") {
   return refusal(["query", field], field === "entityId" ? "Input should be a valid UUID" : "Input should be a valid enum", "uuid_parsing");
 }
 
-async function connected(readiness: (query: Query) => unknown = (q) => verdict(String(q?.entityType))) {
+// What `GET /publish-approvals/release/readiness` answers (ReleaseReadiness + ReleaseMemberItem, axonity-flow#3444).
+const member = (over: Record<string, unknown> = {}) => ({
+  entityType: "agent",
+  entityId: ID,
+  name: "Intake agent",
+  reason: "runs in the workflow",
+  state: "changed",
+  changedFields: ["persona"],
+  ready: true,
+  blockers: [],
+  warnings: [],
+  liveVersion: 1,
+  draftVersion: 2,
+  ...over,
+});
+const releaseAnswer = (members: unknown[], over: Record<string, unknown> = {}) => ({
+  workflowId: ID,
+  name: "Intake",
+  ready: true,
+  blockers: [],
+  members,
+  changedCount: members.length,
+  totalCount: members.length,
+  computedAt: "2026-12-16T10:00:00Z",
+  ...over,
+});
+
+async function connected(
+  readiness: (query: Query) => unknown = (q) => verdict(String(q?.entityType)),
+  release: (query: Query) => unknown = () => releaseAnswer([member()]),
+) {
   const get = vi.fn(async (path: string, query?: Query) => {
     if (path === ROUTE) return readiness(query);
+    if (path === RELEASE_ROUTE) return release(query);
     return {};
   });
   const post = vi.fn(async (path: string) =>
@@ -450,18 +482,6 @@ describe("167-AC6 a warning on any object holds the publish request back", () =>
     expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/bulk", { requests });
   });
 
-  it("a release is not held back for a member's warning, and its description says so", async () => {
-    const { client, post, get } = await connected();
-    const { result } = await call(client, "request_publish_release", { workflowId: ID });
-    expect(result.isError).toBeUndefined();
-    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID });
-    expect(readinessCalls(get)).toEqual([]);
-    const tools = (await client.listTools()).tools;
-    expect(tools.find((t) => t.name === "request_publish_release")?.description).toMatch(
-      /WARNING ON A MEMBER DOES NOT HOLD A RELEASE BACK/,
-    );
-  });
-
   it("the bulk's and the company's descriptions say what a warning does", async () => {
     const { client } = await connected();
     const tools = (await client.listTools()).tools;
@@ -513,5 +533,154 @@ describe("167-AC7 the readiness route is optional for the tools that read it", (
     expect(result.isError).toBeUndefined();
     expect(post).toHaveBeenCalledTimes(1);
     expect(body(text).readiness).toMatchObject({ checked: false });
+  });
+});
+
+describe("184 a release is held back for a warning on a member", () => {
+  const releaseCalls = (get: ReturnType<typeof vi.fn>) => get.mock.calls.filter((c) => c[0] === RELEASE_ROUTE);
+  const releasePosts = (post: ReturnType<typeof vi.fn>) =>
+    post.mock.calls.filter((c) => c[0] === "/api/v1/publish-approvals/release");
+  const WARNED = member({
+    entityType: "tool",
+    entityId: OTHER,
+    name: "Mail tool",
+    warnings: [{ ...WARNING, entityType: "tool", entityId: OTHER }],
+  });
+  // The older Flow reads `release/readiness` as the id of `GET /release/{release_id}`.
+  const OLDER_RELEASE = refusal(["path", "release_id"], "Input should be a valid UUID, invalid character", "uuid_parsing");
+  const realReleaseRefusal = refusal(["query", "workflowId"], "Input should be a valid UUID", "uuid_parsing");
+
+  it("184-AC1 a warning on a member refuses, names the member and its warnings, and posts nothing", async () => {
+    const { client, post, get } = await connected(undefined, () => releaseAnswer([member(), WARNED]));
+    const { result, text } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBe(true);
+    expect(releaseCalls(get)).toEqual([[RELEASE_ROUTE, { workflowId: ID }]]);
+    expect(text).toContain(`tool ${OTHER}`);
+    expect(text).toContain("Mail tool");
+    expect(text).toContain("credential_advice");
+    expect(text).toContain("The credential is shared with other tools.");
+    expect(text).not.toContain("Intake agent");
+    expect(text).toContain("nothing was requested");
+    expect(releasePosts(post)).toEqual([]);
+  });
+
+  it("184-AC1 every member with a warning is named, however many warnings it has", async () => {
+    const two = member({
+      name: "Second",
+      warnings: [WARNING, { ...WARNING, code: "second_advice", message: "Another point." }],
+    });
+    const { client, post } = await connected(undefined, () => releaseAnswer([WARNED, two]));
+    const { text } = await call(client, "request_publish_release", { workflowId: ID });
+    for (const wanted of ["Mail tool", "Second", "credential_advice", "second_advice", "Another point."]) {
+      expect(text).toContain(wanted);
+    }
+    expect(releasePosts(post)).toEqual([]);
+  });
+
+  it("184-AC1 a member with only errors does not hold the request back: errors stay Flow's to refuse", async () => {
+    const failing = member({ ready: false, blockers: [{ ...BLOCKER, severity: "error" }] });
+    const { client, post } = await connected(undefined, () => releaseAnswer([failing], { ready: false }));
+    const { result } = await call(client, "request_publish_release", { workflowId: ID, changeSummary: "why" });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID, changeSummary: "why" });
+  });
+
+  it("184-AC1 a release without a warning is sent after the route was read", async () => {
+    const { client, post, get } = await connected();
+    const { result } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID });
+    expect(releaseCalls(get)).toEqual([[RELEASE_ROUTE, { workflowId: ID }]]);
+  });
+
+  it("184-AC1 a warning on the workflow itself holds the request back as before", async () => {
+    const { client, post } = await connected();
+    post.mockImplementation(async (path: string) =>
+      path.endsWith("/validate")
+        ? { issues: [{ code: "some_warning", message: "The workflow warns.", severity: "warning", stepIds: ["s1"] }] }
+        : { id: ID },
+    );
+    const { result, text } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("some_warning");
+    expect(releasePosts(post)).toEqual([]);
+  });
+
+  it("184-AC1 the description says what a warning on a member does, and no longer says it does not hold", async () => {
+    const { client } = await connected();
+    const description = (await client.listTools()).tools.find((t) => t.name === "request_publish_release")?.description;
+    expect(description).toMatch(/A WARNING ON A MEMBER HOLDS A RELEASE BACK/);
+    expect(description).not.toMatch(/DOES NOT HOLD|cannot read the members/);
+    // It says what the tool does, not who may call it or what a token may do.
+    expect(description).not.toMatch(/token|administrator|permission/i);
+  });
+
+  it.each([
+    ["404", errorForStatus(404, { detail: "Not Found" })],
+    ["405", errorForStatus(405, { detail: "Method Not Allowed" })],
+    ["a 422 on release_id (an older Flow)", OLDER_RELEASE],
+  ])("184-AC2 %s counts as no route: the request is sent as before", async (_name, failure) => {
+    const { client, post } = await connected(undefined, () => {
+      throw failure;
+    });
+    const { result } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBeUndefined();
+    expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID });
+  });
+
+  it.each([
+    ["a real 422 on workflowId", realReleaseRefusal],
+    ["a 500", errorForStatus(500, { detail: "boom" })],
+    ["a time-out", new AxonityApiError("The Axonity API did not answer within 30 s", 0)],
+  ])("184-AC2 %s stops the request, with the reason, and says nothing was requested", async (_name, failure) => {
+    const { client, post } = await connected(undefined, () => {
+      throw failure;
+    });
+    const { result, text } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBe(true);
+    expect(text).toContain(failure instanceof Error ? failure.message : "");
+    expect(text).toContain("Nothing was requested, so asking again is safe");
+    expect(releasePosts(post)).toEqual([]);
+  });
+
+  it("184-AC2 an answer without members is read as no warning", async () => {
+    const { client, post } = await connected(undefined, () => ({ workflowId: ID, ready: true }));
+    const { result } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBeUndefined();
+    expect(releasePosts(post)).toHaveLength(1);
+  });
+});
+
+describe("184-AC2 the release route is optional for the tool that reads it", () => {
+  const snapshot = JSON.parse(
+    readFileSync(new URL("./fixtures/backend-contract.snapshot.json", import.meta.url), "utf8"),
+  ) as { routes: string[]; routeShapes: Record<string, string> };
+  const ROUTE_NAME = "GET /api/v1/publish-approvals/release/readiness";
+  const follow = (contract: object) =>
+    followBackendContract(
+      { get: async () => contract } as unknown as AxonityClient,
+      (server, client) => registerAll(server as never, client),
+      { apiUrl: "https://backend-contract.fixture", log: () => {} },
+    );
+
+  it("the pinned contract has the route, with its form and the class of a read", () => {
+    expect(snapshot.routes).toContain(ROUTE_NAME);
+    expect(snapshot.routeShapes[ROUTE_NAME]).toMatch(/^[0-9a-f]{12}$/);
+  });
+
+  it("an older Flow without the route does not switch off request_publish_release", async () => {
+    const older = {
+      ...snapshot,
+      routes: snapshot.routes.filter((r) => r !== ROUTE_NAME),
+      routeShapes: Object.fromEntries(Object.entries(snapshot.routeShapes).filter(([r]) => r !== ROUTE_NAME)),
+    };
+    const outcome = await follow(older);
+    expect([...outcome.hidden.keys()]).not.toContain("request_publish_release");
+  });
+
+  it("a Flow whose route has another form does not switch it off either", async () => {
+    const other = { ...snapshot, routeShapes: { ...snapshot.routeShapes, [ROUTE_NAME]: "000000000000" } };
+    const outcome = await follow(other);
+    expect([...outcome.hidden.keys()]).not.toContain("request_publish_release");
   });
 });

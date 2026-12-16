@@ -1,6 +1,6 @@
 {
   "buildVersion": "ac5e38fc8b8a512923482719de37d6d8bbc4b72a",
-  "contractHash": "d1df229de3a2",
+  "contractHash": "8e69d8d675ac",
   "environment": "staging-export",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -314,6 +314,7 @@
     "GET /api/v1/publish-approvals/pending-count": "91957ea3e4a3",
     "GET /api/v1/publish-approvals/readiness": "a053eba279fe",
     "GET /api/v1/publish-approvals/release": "e9c648dd866c",
+    "GET /api/v1/publish-approvals/release/readiness": "8752f1883485",
     "GET /api/v1/publish-approvals/release/{release_id}": "f2aa31a14828",
     "GET /api/v1/publish-approvals/summary": "8aa9509d700a",
     "GET /api/v1/publish-approvals/{approval_id}": "1302f3632a58",
@@ -1304,6 +1305,7 @@
     "GET /api/v1/publish-approvals/pending-count",
     "GET /api/v1/publish-approvals/readiness",
     "GET /api/v1/publish-approvals/release",
+    "GET /api/v1/publish-approvals/release/readiness",
     "GET /api/v1/publish-approvals/release/{release_id}",
     "GET /api/v1/publish-approvals/summary",
     "GET /api/v1/publish-approvals/{approval_id}",
