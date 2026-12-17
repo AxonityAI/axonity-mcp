@@ -573,10 +573,11 @@ const WORKFLOW_CLEARANCE_NOTE =
  * `provenance` live here now.
  */
 const QUERY_NOTE =
-  "A QUERY is a named, typed read of one data source. Published, it does " +
-  "two things: it becomes a read tool an agent can be given (its " +
-  "`description` is what that agent reads), and it can fill a table " +
-  "(`filledBy: \"query\"`, `fillingQueryId` on the table). " +
+  "A QUERY is a named, typed read of one data source. It can fill a table " +
+  "(`filledBy: \"query\"`, `fillingQueryId` on the table). A table fill " +
+  "reads the current SQL and data source, even from a draft. The certified " +
+  "query tool reads the published snapshot; a never-published query cannot " +
+  "be used by that tool. Its `description` tells the agent what it reads. " +
   "\n\nFields: `name` (unique in the workspace; the tool carries it), " +
   "`description` (what it answers), `dataSourceId` (required — " +
   "list_data_sources), `sql` (read-only, in the warehouse's own dialect, " +
