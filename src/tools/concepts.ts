@@ -32,6 +32,7 @@ import { pathId, seg } from "../ids.js";
 
 const BASE = "/api/v1/concepts";
 const LINKS = "/api/v1/concept-links";
+const RELATIONSHIPS = "/api/v1/concept-relationships";
 
 const KIND = z
   .enum(["concept", "state", "metric", "rule"])
@@ -266,5 +267,75 @@ export function registerConceptTools(
     },
     async ({ concept, refersTo }) =>
       guard(async () => jsonResult(await client.del(LINKS, { concept, refersTo }))),
+  );
+
+  // ---- relationships: how two concepts relate (axonity-mcp#199) ----------
+  // Rows of a third table the platform keeps, `concept_relationships`, with the
+  // lifecycle of the concepts' own. Flow validates every row (existing
+  // concepts, a verb, a cardinality it knows, no duplicate) and answers a
+  // refusal with its reason, so the list of cardinalities lives there only.
+
+  server.tool(
+    "create_concept_relationship",
+    "Write one relationship between two concepts: from a concept, a verb, to " +
+      "a concept, and how many of each take part (the cardinality). Match " +
+      "\"is voor\" Vacature, n → 1: many matches belong to one vacancy. Both " +
+      "concepts must exist as concepts of kind `concept` (create_concept " +
+      "first), and the same relationship cannot be written twice. Flow " +
+      "refuses a relationship it cannot accept with the reason, and names the " +
+      "cardinalities it knows. The table `concept_relationships` is created " +
+      "with the first relationship. " +
+      "\n\nThe answer is the relationship with its `id` and the `tableId` of " +
+      "its table. NOT LIVE UNTIL PUBLISHED: request_publish_data_table on " +
+      "that `tableId`. Read the relationships with list_data_table_rows on " +
+      "the same `tableId`; the row `id` is what delete_concept_relationship takes.",
+    {
+      fromConcept: z.string().describe("The concept the relationship starts from — its `name`."),
+      verb: z.string().describe('What the source does to the target, such as "is voor" or "contains".'),
+      toConcept: z.string().describe("The concept the relationship points to — its `name`."),
+      cardinality: z
+        .string()
+        .describe(
+          "How many source and target instances take part, from left to " +
+            "right, written like `n → 1` (with the arrow →).",
+        ),
+      note: z
+        .string()
+        .optional()
+        .describe("Optional explanation of this relationship; the meaning belongs in the concept."),
+    },
+    async ({ fromConcept, verb, toConcept, cardinality, note }) =>
+      guard(async () =>
+        jsonResult(
+          await client.post(RELATIONSHIPS, {
+            fromConcept,
+            verb,
+            toConcept,
+            cardinality,
+            ...(note ? { note } : {}),
+          }),
+        ),
+      ),
+  );
+
+  server.tool(
+    "delete_concept_relationship",
+    "Remove one relationship between concepts from the working table " +
+      "`concept_relationships`. The concepts themselves stay. Answers with " +
+      "the concepts and relationships that remain. The published version of " +
+      "the table still carries the relationship until the table is published " +
+      "again (request_publish_data_table on its `tableId`). " +
+      "\n\nThe `id` is the row id that list_data_table_rows gives for a " +
+      "relationship, on the `tableId` create_concept_relationship answered with.",
+    {
+      id: pathId
+        .regex(/^[^/]*$/, "An id cannot contain '/'.")
+        .describe("The relationship's row id (from list_data_table_rows)."),
+      confirm: z
+        .literal(true)
+        .describe("Must be true. Acknowledges the relationship is removed from the draft."),
+    },
+    async ({ id }) =>
+      guard(async () => jsonResult(await client.del(`${RELATIONSHIPS}/${seg(id)}`))),
   );
 }
