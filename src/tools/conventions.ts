@@ -236,7 +236,9 @@ has run cleanly once, at its current version.
 - To test a whole workflow end to end, \`start_workflow_run\` then read the result
   (\`read_run\` / \`read_run_trace\` / \`read_run_cost\`). Note it runs the PUBLISHED
   workflow and really executes (cost, connector side effects), so publish first,
-  and only test-run when a human is expecting it.
+  and only test-run when a human is expecting it. Test the new version of the
+  real workflow on staging, never a copy of it, and clean up what you made for
+  the test (the build guide has the rules).
   - Read \`read_workflow_trigger_parameters\` first and pass \`triggerId\`: a
     workflow can have several starts, each with different fields, and omitting
     it fires whichever comes first. Never send a parameter marked \`pinned\` —
@@ -1469,6 +1471,24 @@ them.
 - **Output schema with validator** — enforcing a shape or a check, not asking for it in prose; a failed check goes back to the model once, with its reason.
 - **Code** — fetching, preparing and enforcing; never writing sentences and never overriding a decision of the model.
 - **Model** — drafting and choosing; not looking up, counting or enforcing.
+`;
+
+/** How a change is tested (axonity-mcp#174): a section of the build guide. */
+export const TESTING_SECTION = `## Testing a change
+
+- **Test the new version of the real workflow, on staging.** Make the change
+  in the draft of the workflow itself, request its publication and let a
+  person approve it, run that new version and read the result. Run the whole
+  workflow on staging before you call it done or take it to production.
+- **Build no test copy** of a workflow, an agent or a table: a copy drifts from
+  the real one and tests something that never goes live.
+- **Hang no test part on the whole workspace.** A test document, table or
+  policy that applies workspace-wide is seen by everything, and it travels
+  with the next release.
+- **Clean up what you made for a test** when you are done: delete the test
+  documents and tables, or rename one that is meant to stay. An
+  answer that carries \`notices\` names a part whose name has the word "test"
+  in it; it holds nothing back.
 `;
 
 /** Read this deploy's placement rules, or say why not. Exported for testing. */

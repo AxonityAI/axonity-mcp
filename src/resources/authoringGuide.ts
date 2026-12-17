@@ -2,7 +2,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { AxonityClient } from "../client.js";
-import { PLACEMENT_MAP_SECTION, readPlacementRules } from "../tools/conventions.js";
+import { PLACEMENT_MAP_SECTION, TESTING_SECTION, readPlacementRules } from "../tools/conventions.js";
 
 export const AUTHORING_GUIDE_URI = "axonity://authoring/guide";
 
@@ -39,7 +39,7 @@ Before your first write in a tenant, read \`axonity_conventions\` and call
 
 /** The guide: the method, the layers, and the placement rules this deploy serves (or the notice that they are missing). */
 export async function buildAuthoringGuide(client: AxonityClient): Promise<string> {
-  return `${WORKING_METHOD}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`;
+  return `${WORKING_METHOD}\n${TESTING_SECTION}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`;
 }
 
 export const AUTHORING_GUIDE_DESCRIPTION =

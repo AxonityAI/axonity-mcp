@@ -51,6 +51,7 @@ import { assertPlaceholderCredentials } from "./credentials.js";
 import { READINESS_NOTE, withReadinessVerdict } from "./readiness.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { NOTICES_NOTE, nameOfWrite, withTestNameNotices } from "./testNames.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
 const CONFIRM = z
@@ -111,7 +112,8 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
       "must say what the tools DO. An empty one is rejected. " +
       "\n\n`name` is unique per tenant; a duplicate is a 422. Check " +
       "list_toolboxes first — the box you want usually already exists." +
-      READINESS_NOTE,
+      READINESS_NOTE +
+      NOTICES_NOTE,
     {
       name: z.string().describe('Display name, e.g. "Carerix".'),
       description: z
@@ -125,7 +127,10 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
       guard(async () => {
         const created = await client.post("/api/v1/toolboxes", { name, description });
         return jsonResult(
-          await withReadinessVerdict(client, "toolbox", (created as { id?: unknown } | null)?.id, created),
+          withTestNameNotices(
+            await withReadinessVerdict(client, "toolbox", (created as { id?: unknown } | null)?.id, created),
+            [nameOfWrite(created, { name })],
+          ),
         );
       }),
   );
@@ -141,7 +146,8 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
       "omitted field is left alone. Renaming to a name another box holds is a " +
       "422, and so is an empty description. An archived box is not edited: " +
       "\"… is archived. Unarchive it first.\" — call unarchive_toolbox first." +
-      READINESS_NOTE,
+      READINESS_NOTE +
+      NOTICES_NOTE,
     {
       toolboxId: pathId.describe("The toolbox's id."),
       expectedVersion: z
@@ -161,7 +167,11 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
           ...(name !== undefined ? { name } : {}),
           ...(description !== undefined ? { description } : {}),
         });
-        return jsonResult(await withReadinessVerdict(client, "toolbox", toolboxId, updated));
+        return jsonResult(
+          withTestNameNotices(await withReadinessVerdict(client, "toolbox", toolboxId, updated), [
+            nameOfWrite(updated, { name }),
+          ]),
+        );
       }),
   );
 

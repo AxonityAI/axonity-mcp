@@ -21,6 +21,7 @@ import {
   refuseWhileWorkflowWarns,
 } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
+import { NOTICES_NOTE, namesOfBulk, namesOfRelease, withTestNameNotices } from "./testNames.js";
 
 export function registerValidationTools(
   server: McpServer,
@@ -413,7 +414,8 @@ export function registerApprovalTools(
       "and their links are rows of a table — publish them as that " +
       "`data_table`. A DASHBOARD IS NOT HERE because it has nothing to " +
       "publish: it has no draft, and saving it is what everyone it is shared " +
-      "with sees. Its numbers come from measures, which are.",
+      "with sees. Its numbers come from measures, which are." +
+      NOTICES_NOTE,
     {
       requests: z
         .array(
@@ -478,9 +480,8 @@ export function registerApprovalTools(
         const current = requests.map((r) =>
           r.entityType === "flow" ? { ...r, entityType: "method" as const } : r,
         );
-        return jsonResult(
-          await client.post("/api/v1/publish-approvals/bulk", { requests: current }),
-        );
+        const answer = await client.post("/api/v1/publish-approvals/bulk", { requests: current });
+        return jsonResult(withTestNameNotices(answer, await namesOfBulk(client, answer)));
       }),
   );
 
@@ -517,7 +518,8 @@ export function registerApprovalTools(
       "operate a program (its act/observe tools) ride along, but the " +
       "application they are rebuilt from does not. If its draft differs from " +
       "what is live, request_publish_application next to this release — or " +
-      "the workflow goes live on the tools of the older version.",
+      "the workflow goes live on the tools of the older version." +
+      NOTICES_NOTE,
     {
       workflowId: pathId
         .describe("The workflow to release. Its closure is computed by the server."),
@@ -530,12 +532,11 @@ export function registerApprovalTools(
       guard(async () => {
         await refuseWhileWorkflowWarns(client, workflowId, { release: true });
         await refuseWhileReleaseMembersWarn(client, workflowId);
-        return jsonResult(
-          await client.post("/api/v1/publish-approvals/release", {
-            workflowId,
-            ...(changeSummary ? { changeSummary } : {}),
-          }),
-        );
+        const release = await client.post("/api/v1/publish-approvals/release", {
+          workflowId,
+          ...(changeSummary ? { changeSummary } : {}),
+        });
+        return jsonResult(withTestNameNotices(release, namesOfRelease(release)));
       }),
   );
 
