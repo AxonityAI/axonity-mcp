@@ -1,9 +1,9 @@
 // Generated from the pinned OpenAPI snapshot by scripts/generate-route-shapes.py.
 export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "DELETE /api/v1/agents/{agent_id}": "48625a9d8d69",
-  "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": "c7f47c403b0c",
-  "DELETE /api/v1/agents/{agent_id}/reference-docs/{ref_id}": "a9bdc17cd542",
-  "DELETE /api/v1/agents/{agent_id}/skills-v2/{skill_id}": "1917d9396562",
+  "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": "3bb0e1d6e21d",
+  "DELETE /api/v1/agents/{agent_id}/reference-docs/{ref_id}": "a0e19424f144",
+  "DELETE /api/v1/agents/{agent_id}/skills-v2/{skill_id}": "6718f13294e5",
   "DELETE /api/v1/agents/{agent_id}/versions/{version_id}": "c28422557349",
   "DELETE /api/v1/app-surface/tables/{table}/rows/{row_id}": "bfa873004401",
   "DELETE /api/v1/applications/{application_id}": "d16814cd5327",
@@ -43,6 +43,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "DELETE /api/v1/output-schemas/{schema_id}/versions/{version_id}": "927bced40079",
   "DELETE /api/v1/platform/models/keys/{name}": "b5fcf32e1f88",
   "DELETE /api/v1/platform/models/{model_id}": "301880b5f485",
+  "DELETE /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}": "6471a78ab48e",
   "DELETE /api/v1/platform/workspaces/{workspace_id}/support-access": "a278bb6e9cb0",
   "DELETE /api/v1/policies/{policy_id}": "7b97b424bcb8",
   "DELETE /api/v1/policies/{policy_id}/versions/{version_id}": "55b05ac90ca9",
@@ -69,8 +70,9 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "DELETE /api/v1/webhook-triggers/{webhook_id}": "a51aab955d49",
   "DELETE /api/v1/workflows/{workflow_id}": "8157b44f816f",
   "DELETE /api/v1/workflows/{workflow_id}/reference-docs/{ref_id}": "8cef14afaa8d",
-  "DELETE /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": "39556777c7d4",
+  "DELETE /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": "be4456de8727",
   "DELETE /api/v1/workflows/{workflow_id}/versions/{version_id}": "5393a48cc04e",
+  "DELETE /api/v1/workspace/knowledge-choices/draft": "962c03315a8d",
   "GET /api/v1/action-approvals": "55198c0d0e00",
   "GET /api/v1/action-approvals/pending-count": "7e3914405c90",
   "GET /api/v1/action-approvals/{approval_id}": "57e9a73b511a",
@@ -81,10 +83,10 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/agents/framework-tools": "76b798800008",
   "GET /api/v1/agents/{agent_id}": "ddada3ba8e23",
   "GET /api/v1/agents/{agent_id}/activity": "c861c5678303",
-  "GET /api/v1/agents/{agent_id}/policies": "6043495fe27f",
-  "GET /api/v1/agents/{agent_id}/publish-overview": "2ba3c4fb616f",
+  "GET /api/v1/agents/{agent_id}/policies": "19db8f37564e",
+  "GET /api/v1/agents/{agent_id}/publish-overview": "4f0679980de6",
   "GET /api/v1/agents/{agent_id}/published": "4983f35ea1bb",
-  "GET /api/v1/agents/{agent_id}/reference-docs": "0d6c523ac941",
+  "GET /api/v1/agents/{agent_id}/reference-docs": "5b12401a4585",
   "GET /api/v1/agents/{agent_id}/runs": "1149280d971e",
   "GET /api/v1/agents/{agent_id}/skills-v2": "a9beda26b432",
   "GET /api/v1/agents/{agent_id}/versions": "4f53319508fc",
@@ -114,10 +116,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/apps/{slug}/frame": "b8b6768dddce",
   "GET /api/v1/audiences": "db6c46e83ae3",
   "GET /api/v1/audiences/{audience_id}": "7a2db4c51cbd",
-  "GET /api/v1/audit-events": "ebf7ab1a7954",
+  "GET /api/v1/audit-events": "19def3365183",
   "GET /api/v1/auth/me": "e84ddc998576",
   "GET /api/v1/auth/sso/config": "4172c78298ce",
   "GET /api/v1/auth/sso/entra/authorize-url": "c7e7ac879690",
+  "GET /api/v1/authoring/agents/{agent_id}/placement": "2bcccc8bbcdf",
   "GET /api/v1/authoring/entity-contracts": "df13bc5fcb6b",
   "GET /api/v1/authoring/prompt-placement": "315f6a4c4e5b",
   "GET /api/v1/authoring/prompt-variables": "b984f74f554e",
@@ -135,13 +138,15 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/conditional-trigger-checks": "34c7d9756180",
   "GET /api/v1/conditional-triggers": "8791ec672de4",
   "GET /api/v1/conditional-triggers/{trigger_id}/checks": "81065b201187",
-  "GET /api/v1/config/branches": "091e0208b6e9",
-  "GET /api/v1/config/environments": "841c1614ca53",
+  "GET /api/v1/config/branches": "0d97b291d60e",
+  "GET /api/v1/config/branches/merges/{job_id}": "e48c2ecce76b",
+  "GET /api/v1/config/environments": "d5955d7b0083",
   "GET /api/v1/config/environments/rollback-target": "1f28b78fa056",
-  "GET /api/v1/config/environments/runtime": "ca1efa0138a0",
+  "GET /api/v1/config/environments/runtime": "ed40cc784861",
   "GET /api/v1/config/environments/sync/apps": "cf726b2db547",
   "GET /api/v1/config/sources": "57b81faf6b6a",
-  "GET /api/v1/config/values": "8bc599fdae54",
+  "GET /api/v1/config/values": "d198dbaf1a50",
+  "GET /api/v1/config/values/sources": "deccdf9b67a4",
   "GET /api/v1/consultant/settings": "4b24757667e8",
   "GET /api/v1/contract": "ea50919417e8",
   "GET /api/v1/conversation-attachments": "96c0c583343a",
@@ -170,7 +175,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/data-tables/hidden/{table_id}/rows": "7a477895186b",
   "GET /api/v1/data-tables/{table_id}": "40e774f03a53",
   "GET /api/v1/data-tables/{table_id}/live-rows": "5d577f12cc5d",
-  "GET /api/v1/data-tables/{table_id}/reaches": "b61b7dd11ba4",
+  "GET /api/v1/data-tables/{table_id}/reaches": "41d8626c1f6a",
   "GET /api/v1/data-tables/{table_id}/rows": "97e3d638846b",
   "GET /api/v1/data-tables/{table_id}/rows/count": "db4174e0c78a",
   "GET /api/v1/data-tables/{table_id}/rows/export": "7d50fb2bdd55",
@@ -181,6 +186,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/data-tables/{table_id}/versions/{version}": "604f60129e2e",
   "GET /api/v1/deployment/app/register-url": "5825ef5ed936",
   "GET /api/v1/deployment/app/status": "0b0b41026e36",
+  "GET /api/v1/deployment/changes": "804055da2ff7",
   "GET /api/v1/deployment/connection": "43aa4a3db2fa",
   "GET /api/v1/deployment/create-targets": "f769cdc196a5",
   "GET /api/v1/deployment/credentials": "69039b4adccb",
@@ -188,6 +194,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/deployment/github/oauth/authorize-url": "0830e5b3f4bd",
   "GET /api/v1/deployment/github/oauth/status": "1e8bf2a9616c",
   "GET /api/v1/deployment/install-url": "f6f78fac7490",
+  "GET /api/v1/deployment/reads/{read_id}": "66104e17fa42",
   "GET /api/v1/deployment/repo-branches": "9f606599b6aa",
   "GET /api/v1/deployment/repos": "42e8271a945e",
   "GET /api/v1/deployment/repos/visible": "596c58bf34f9",
@@ -199,10 +206,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/files/{file_id}": "ef98637fcc20",
   "GET /api/v1/findings": "45cb4b126ef8",
   "GET /api/v1/findings/{finding_id}": "d2cc715a3bf7",
-  "GET /api/v1/flow-apps": "8d1e2694a111",
+  "GET /api/v1/flow-apps": "06e203723e6d",
+  "GET /api/v1/flow-apps/candidates": "0c6b831b277e",
   "GET /api/v1/flow-apps/deleted": "04340b93ff92",
-  "GET /api/v1/flow-apps/{app_id}": "ea5e16d411cf",
-  "GET /api/v1/flow-apps/{app_id}/versions": "e2a3b1e2fe5c",
+  "GET /api/v1/flow-apps/{app_id}": "bf71f18a18d1",
+  "GET /api/v1/flow-apps/{app_id}/versions": "58170522a531",
   "GET /api/v1/folders/{folder_id}/files": "6a6a0c8cf167",
   "GET /api/v1/invoices": "819ee4c5afe1",
   "GET /api/v1/invoices/{invoice_id}": "54e4b40f8f4e",
@@ -233,7 +241,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/mail/mailboxes/{name}/messages": "3bb9cde27395",
   "GET /api/v1/mail/routes": "99aa144df649",
   "GET /api/v1/me/mcp-access": "f7ad96beb432",
-  "GET /api/v1/me/settings/{module_id}": "479b8a7a1ad9",
+  "GET /api/v1/me/settings/{module_id}": "930caeaaedcd",
   "GET /api/v1/me/tokens": "3a5144ecc388",
   "GET /api/v1/measure-influences": "3e48d90057ed",
   "GET /api/v1/measures": "5e01cd93eb81",
@@ -261,11 +269,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/methods/{method_id}/versions/{version}": "bacf3cc74ae1",
   "GET /api/v1/model/gaps": "2b09e02d2546",
   "GET /api/v1/model/overview": "70291219d604",
-  "GET /api/v1/modules": "bc6308f140d0",
+  "GET /api/v1/modules": "07cfecf0caca",
   "GET /api/v1/modules/{module_id}/deletion-preflight": "c21da9489c2e",
-  "GET /api/v1/modules/{module_id}/settings": "62ad21b2e647",
-  "GET /api/v1/modules/{module_id}/settings/resolved": "82eaf2b830b4",
-  "GET /api/v1/modules/{module_id}/settings/schema": "97dd6936adc2",
+  "GET /api/v1/modules/{module_id}/settings": "f9a032492a5a",
+  "GET /api/v1/modules/{module_id}/settings/resolved": "bef133aa0a06",
+  "GET /api/v1/modules/{module_id}/settings/schema": "be875d3eed33",
   "GET /api/v1/modules/{module_id}/versions": "057b5d4b825d",
   "GET /api/v1/notifications": "265cc9192623",
   "GET /api/v1/notifications/unread-count": "fc1161479edb",
@@ -278,11 +286,9 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/output-schemas/{schema_id}/versions/deleted": "4727897184e4",
   "GET /api/v1/output-schemas/{schema_id}/versions/published": "95a9eff6ed77",
   "GET /api/v1/output-schemas/{schema_id}/versions/{version}": "a4b6eeafb84a",
-  "GET /api/v1/platform/flow-app-versions": "3a1918d79ee6",
-  "GET /api/v1/platform/flow-app-versions/{version_id}": "58c0d3489e03",
+  "GET /api/v1/platform/flow-app-bundle-blocks": "f90dcb12ff1e",
   "GET /api/v1/platform/models": "ce67e9036838",
-  "GET /api/v1/platform/modules/{module_id}/settings": "479b8a7a1ad9",
-  "GET /api/v1/platform/outbound-recipients": "975065fabebc",
+  "GET /api/v1/platform/modules": "07cfecf0caca",
   "GET /api/v1/platform/run-capacity": "2f4d7a3c3518",
   "GET /api/v1/platform/runtime": "57cdbe7d80cc",
   "GET /api/v1/platform/sandbox-sizing": "69bd30d9ca1c",
@@ -290,9 +296,14 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/platform/trash-retention": "c0cd2251c6f9",
   "GET /api/v1/platform/workspaces": "537ecb5eedd7",
   "GET /api/v1/platform/workspaces/{workspace_id}": "65c91a09ff65",
-  "GET /api/v1/policies": "0e32ec68629e",
+  "GET /api/v1/platform/workspaces/{workspace_id}/closed-workspace-retention": "694858435e7b",
+  "GET /api/v1/platform/workspaces/{workspace_id}/cost-by-key": "282590b295e0",
+  "GET /api/v1/platform/workspaces/{workspace_id}/fallbacks": "7da21564a14a",
+  "GET /api/v1/platform/workspaces/{workspace_id}/model-keys": "ac93961b02f2",
+  "GET /api/v1/platform/workspaces/{workspace_id}/models": "631a751a4239",
+  "GET /api/v1/policies": "789f65f92248",
   "GET /api/v1/policies/deleted": "04340b93ff92",
-  "GET /api/v1/policies/{policy_id}": "afcc8c8fcac3",
+  "GET /api/v1/policies/{policy_id}": "3f10eb5f2742",
   "GET /api/v1/policies/{policy_id}/dependent-agents": "2d7fb892eeed",
   "GET /api/v1/policies/{policy_id}/versions": "c7d38ff2fdc1",
   "GET /api/v1/policies/{policy_id}/versions/deleted": "f4a208f89242",
@@ -308,9 +319,9 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/publish-approvals": "199ec0db7d5d",
   "GET /api/v1/publish-approvals/pending-count": "91957ea3e4a3",
   "GET /api/v1/publish-approvals/readiness": "a053eba279fe",
-  "GET /api/v1/publish-approvals/release": "e9c648dd866c",
-  "GET /api/v1/publish-approvals/release/readiness": "8752f1883485",
-  "GET /api/v1/publish-approvals/release/{release_id}": "f2aa31a14828",
+  "GET /api/v1/publish-approvals/release": "0124913a9f85",
+  "GET /api/v1/publish-approvals/release/readiness": "5aef15dbe6ae",
+  "GET /api/v1/publish-approvals/release/{release_id}": "5fe9858788f9",
   "GET /api/v1/publish-approvals/summary": "8aa9509d700a",
   "GET /api/v1/publish-approvals/{approval_id}": "1302f3632a58",
   "GET /api/v1/queries": "e321c3eac64f",
@@ -322,11 +333,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/queries/{query_id}/versions/deleted": "a42751c06140",
   "GET /api/v1/queries/{query_id}/versions/published": "4586a0e6dcff",
   "GET /api/v1/queries/{query_id}/versions/{version}": "25e15565ab66",
-  "GET /api/v1/queues/overview": "005e5ac643a6",
-  "GET /api/v1/queues/runs": "bfb91294186a",
-  "GET /api/v1/reference-docs": "2ea612cdf3d4",
+  "GET /api/v1/queues/overview": "1bfdf453f694",
+  "GET /api/v1/queues/runs": "a7390dc07b18",
+  "GET /api/v1/reference-docs": "7eca0d2ade88",
   "GET /api/v1/reference-docs/deleted": "04340b93ff92",
-  "GET /api/v1/reference-docs/{ref_id}": "ef3191116b74",
+  "GET /api/v1/reference-docs/{ref_id}": "d33c753abb7a",
   "GET /api/v1/reference-docs/{ref_id}/dependent-agents": "97da0cf79c3c",
   "GET /api/v1/reference-docs/{ref_id}/versions": "1c624cc63016",
   "GET /api/v1/reference-docs/{ref_id}/versions/deleted": "4f52574b0945",
@@ -344,7 +355,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/runs/{run_id}/application-actions": "4ca1da6f16d7",
   "GET /api/v1/runs/{run_id}/cost": "21040ccd31e1",
   "GET /api/v1/runs/{run_id}/for-each/{batch_id}/progress": "78bb76309b7a",
-  "GET /api/v1/runs/{run_id}/invocations/{invocation_id}/messages": "e005fdb02efc",
+  "GET /api/v1/runs/{run_id}/invocations/{invocation_id}/messages": "9596c0ca89bc",
   "GET /api/v1/runs/{run_id}/items": "8422eb1f1302",
   "GET /api/v1/runs/{run_id}/items/summary": "8dce290ca747",
   "GET /api/v1/runs/{run_id}/outline": "5a2e87f53d7b",
@@ -352,9 +363,9 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/runs/{run_id}/session-memory": "9f775c861450",
   "GET /api/v1/runs/{run_id}/session-memory/{file_id}": "71d237dbb5b0",
   "GET /api/v1/runs/{run_id}/tasks": "4ea508bed770",
-  "GET /api/v1/runs/{run_id}/trace": "2919fe737736",
+  "GET /api/v1/runs/{run_id}/trace": "a1bf8c490266",
   "GET /api/v1/runs/{run_id}/trace/export": "3b567989eb62",
-  "GET /api/v1/runs/{run_id}/values/{digest}": "196e00e5cdd2",
+  "GET /api/v1/runs/{run_id}/values/{digest}": "31113fb17e91",
   "GET /api/v1/runs/{run_id}/waiting-on": "da9ee4ce37dc",
   "GET /api/v1/runs/{run_id}/workflow-memory": "9f775c861450",
   "GET /api/v1/screen-state/{screen}": "5b59b3084d32",
@@ -362,7 +373,6 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/secrets/transfer": "6618dfc4cb40",
   "GET /api/v1/secrets/{secret_id}": "74bf31056941",
   "GET /api/v1/secrets/{secret_id}/used-by": "96a83adef305",
-  "GET /api/v1/service-tokens": "195261d39e4a",
   "GET /api/v1/skills": "68d0cdb463d5",
   "GET /api/v1/skills/deleted": "04340b93ff92",
   "GET /api/v1/skills/{skill_id}": "662debdc6ec3",
@@ -390,12 +400,19 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/task-queue/{task_id}": "bdb94c3e7910",
   "GET /api/v1/templates": "53e6fadaf340",
   "GET /api/v1/templates/{template_id}": "42263f02b0a0",
+  "GET /api/v1/tenant-settings/backlog-status": "75324b6cb04f",
   "GET /api/v1/tenant-settings/concurrency-status": "e20568523c3c",
   "GET /api/v1/tenant-settings/concurrent-run-cap": "bca0cb72febf",
   "GET /api/v1/tenant-settings/for-each-rate": "e6f16e921059",
   "GET /api/v1/tenant-settings/model-tier-map": "8a8842083c37",
-  "GET /api/v1/tenant-settings/system-agent-models": "ce826877f279",
+  "GET /api/v1/tenant-settings/models": "e23d93f43800",
+  "GET /api/v1/tenant-settings/outbound-recipients": "6d08f81ae6ba",
+  "GET /api/v1/tenant-settings/run-retention": "4e4b9567e203",
+  "GET /api/v1/tenant-settings/system-agent-models": "0c39f9bde7e1",
   "GET /api/v1/tenant-settings/token-self-publish": "258109799f87",
+  "GET /api/v1/tenant-settings/trash-retention": "4e4b9567e203",
+  "GET /api/v1/tenant-settings/waiting-backlog-limit": "947daf572d53",
+  "GET /api/v1/tenant-settings/workspace-tiers": "8f997fc7039f",
   "GET /api/v1/tenant/config": "217eb84a2794",
   "GET /api/v1/tenant/export": "818e3cd5fa5d",
   "GET /api/v1/tool-templates": "bcc84d318135",
@@ -433,18 +450,19 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/workflows": "bed9697fc7cb",
   "GET /api/v1/workflows/callable": "ebda30643ad1",
   "GET /api/v1/workflows/deleted": "04340b93ff92",
-  "GET /api/v1/workflows/operations": "755290396001",
+  "GET /api/v1/workflows/operations": "5eab2e441541",
   "GET /api/v1/workflows/using/{entity_kind}/{entity_id}": "8248a27dae7b",
-  "GET /api/v1/workflows/{workflow_id}": "8982fd9ce7fe",
+  "GET /api/v1/workflows/{workflow_id}": "999d636f82d5",
   "GET /api/v1/workflows/{workflow_id}/action-verdicts": "fd548b55dbc4",
   "GET /api/v1/workflows/{workflow_id}/action-verdicts/counts": "14cd4faae277",
   "GET /api/v1/workflows/{workflow_id}/components": "ee46a84f164a",
   "GET /api/v1/workflows/{workflow_id}/conditional-triggers": "6a720a07ad10",
   "GET /api/v1/workflows/{workflow_id}/cron-schedules": "a7a3cad82162",
+  "GET /api/v1/workflows/{workflow_id}/knowledge-choices": "31361abefe16",
   "GET /api/v1/workflows/{workflow_id}/ownership-preview": "756ec6a04f18",
   "GET /api/v1/workflows/{workflow_id}/prompt-stacks": "6b240822ce96",
   "GET /api/v1/workflows/{workflow_id}/published": "a69bad933e66",
-  "GET /api/v1/workflows/{workflow_id}/reference-docs": "d6efa792224a",
+  "GET /api/v1/workflows/{workflow_id}/reference-docs": "58649fc2585a",
   "GET /api/v1/workflows/{workflow_id}/runs": "6744186be9c4",
   "GET /api/v1/workflows/{workflow_id}/skills-v2": "988608536f94",
   "GET /api/v1/workflows/{workflow_id}/trigger-parameters": "06a7d750938d",
@@ -470,24 +488,25 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PATCH /api/v1/files/{file_id}": "8d272a35d05c",
   "PATCH /api/v1/knowledge/source-types/{key}": "196d73d707e5",
   "PATCH /api/v1/knowledge/sources/{source_id}": "a842f9c5c240",
-  "PATCH /api/v1/me/settings/{module_id}": "c3cf953abd74",
+  "PATCH /api/v1/me/settings/{module_id}": "44f0e794a493",
   "PATCH /api/v1/measures/{measure_id}/versions/major/{major_version}": "01a40d58be39",
   "PATCH /api/v1/method-step-prompts/{link_id}": "a47aa87956b7",
   "PATCH /api/v1/methods/{method_id}": "7d7e22ed5fc4",
   "PATCH /api/v1/methods/{method_id}/versions/major/{major_version}": "4009b3b193a2",
-  "PATCH /api/v1/modules/{module_id}/settings": "20d2d7330058",
+  "PATCH /api/v1/modules/{module_id}/settings": "ac3bf4a61214",
   "PATCH /api/v1/output-schemas/{schema_id}/versions/major/{major_version}": "49a4a76a7f8f",
   "PATCH /api/v1/platform/models/prices/{price_id}": "b9985acaf1f2",
   "PATCH /api/v1/platform/models/routes/{route_id}": "75bc023f8293",
   "PATCH /api/v1/platform/models/{model_id}": "178d6124bd6a",
-  "PATCH /api/v1/platform/modules/{module_id}/settings": "c3cf953abd74",
-  "PATCH /api/v1/platform/outbound-recipients": "d45a5d3b022d",
   "PATCH /api/v1/platform/run-capacity": "179889e31fe5",
   "PATCH /api/v1/platform/runtime": "0f11e1bf8717",
   "PATCH /api/v1/platform/sandbox-sizing": "927356ccb88b",
   "PATCH /api/v1/platform/sign-in": "6af6da48e0eb",
   "PATCH /api/v1/platform/trash-retention": "f5c859d0ca8f",
   "PATCH /api/v1/platform/workspaces/{workspace_id}": "a62f0ff54fa5",
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}": "de70c2cc38e8",
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/models/{row_id}": "00a883faaab1",
+  "PATCH /api/v1/platform/workspaces/{workspace_id}/models/{row_id}/prices/{price_id}": "c6db64b6f49b",
   "PATCH /api/v1/policies/{policy_id}/versions/major/{major_version}": "1276f00ade21",
   "PATCH /api/v1/prompt-snippets/{snippet_id}": "d767b0c51673",
   "PATCH /api/v1/prompt-snippets/{snippet_id}/versions/major/{major_version}": "423aff6a9303",
@@ -498,10 +517,11 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PATCH /api/v1/tenant-settings/concurrent-run-cap": "8a76f4de8dcb",
   "PATCH /api/v1/tenant-settings/for-each-rate": "2a761919b439",
   "PATCH /api/v1/tenant-settings/model-tier-map": "dc9ec21e1de3",
+  "PATCH /api/v1/tenant-settings/waiting-backlog-limit": "9f2c45363d68",
   "PATCH /api/v1/toolboxes/{toolbox_id}/versions/major/{major_version}": "b5f216b760ed",
   "PATCH /api/v1/tools/{tool_id}/versions/major/{major_version}": "8593c713753b",
   "PATCH /api/v1/users/{user_id}": "0f6c327745b4",
-  "PATCH /api/v1/workflows/{workflow_id}": "4eeb0c131d88",
+  "PATCH /api/v1/workflows/{workflow_id}": "887ccaa0a0a1",
   "PATCH /api/v1/workflows/{workflow_id}/versions/major/{major_version}": "96c3d59cc5a9",
   "POST /api/v1/action-approvals/{approval_id}/approve": "8ec891ab2d88",
   "POST /api/v1/action-approvals/{approval_id}/reject": "8220f6c170e4",
@@ -512,12 +532,12 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/agents": "f95911e60d1c",
   "POST /api/v1/agents/{agent_id}/copy": "d8a73aff093e",
   "POST /api/v1/agents/{agent_id}/discard-draft": "f61375edac11",
-  "POST /api/v1/agents/{agent_id}/policies/{policy_id}": "c7f47c403b0c",
+  "POST /api/v1/agents/{agent_id}/policies/{policy_id}": "3bb0e1d6e21d",
   "POST /api/v1/agents/{agent_id}/publish": "597bd1f25278",
   "POST /api/v1/agents/{agent_id}/publish-release": "02b0e14c46ad",
-  "POST /api/v1/agents/{agent_id}/reference-docs/{ref_id}": "a9bdc17cd542",
+  "POST /api/v1/agents/{agent_id}/reference-docs/{ref_id}": "a0e19424f144",
   "POST /api/v1/agents/{agent_id}/restore": "551aec5103be",
-  "POST /api/v1/agents/{agent_id}/skills-v2/{skill_id}": "1917d9396562",
+  "POST /api/v1/agents/{agent_id}/skills-v2/{skill_id}": "6718f13294e5",
   "POST /api/v1/agents/{agent_id}/unpublish": "405d35fb796b",
   "POST /api/v1/agents/{agent_id}/versions": "bca14a746feb",
   "POST /api/v1/agents/{agent_id}/versions/ensure": "4ab233005222",
@@ -550,7 +570,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/apps/manifest/check": "adde1c93b7d5",
   "POST /api/v1/apps/manifest/validate": "160fbdfe5f98",
   "POST /api/v1/audiences": "89f3ce0e4979",
-  "POST /api/v1/auth/admin-login": "fdbb8eed7e04",
+  "POST /api/v1/auth/admin-login": "6e2de5e88692",
   "POST /api/v1/auth/change-password": "32009ba2cf01",
   "POST /api/v1/auth/forgot-password": "53b75093579b",
   "POST /api/v1/auth/fork": "ec0a5146ee08",
@@ -558,6 +578,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/auth/login/select-tenant": "d1424e8e3a04",
   "POST /api/v1/auth/login/select-tenant/workspace": "2daad10c8f52",
   "POST /api/v1/auth/logout": "6e36fe733dda",
+  "POST /api/v1/auth/platform-room-session": "a5cd7d3fbb17",
   "POST /api/v1/auth/refresh": "ec0a5146ee08",
   "POST /api/v1/auth/reset-password": "dda6aed20853",
   "POST /api/v1/auth/session": "e84ddc998576",
@@ -580,20 +601,18 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/config/branches/catch-up": "7d94d12cbfee",
   "POST /api/v1/config/branches/discard": "0f5995ac7ef5",
   "POST /api/v1/config/branches/follow": "f71a747ba8dd",
-  "POST /api/v1/config/branches/merge": "f16aad0604c3",
+  "POST /api/v1/config/branches/merge": "c84881d7539a",
   "POST /api/v1/config/draft-migration/apply": "842e66b45ae4",
   "POST /api/v1/config/draft-migration/fidelity": "06f5115c34b6",
   "POST /api/v1/config/draft-migration/plan": "06f5115c34b6",
   "POST /api/v1/config/draft-migration/tools/preflight": "06f5115c34b6",
-  "POST /api/v1/config/environments/promote": "c30a3d3b14f4",
+  "POST /api/v1/config/environments/promote": "4a6c41dd2dfc",
   "POST /api/v1/config/environments/rollback": "135ca66d3731",
-  "POST /api/v1/config/environments/sync": "0c1adf861b47",
-  "POST /api/v1/config/forget": "ae9df4fb80d5",
-  "POST /api/v1/config/forget/plan": "414a16d199cc",
-  "POST /api/v1/config/plan": "05454a663398",
+  "POST /api/v1/config/environments/sync": "05d3daba2124",
+  "POST /api/v1/config/plan": "59e0553a1622",
   "POST /api/v1/config/secrets": "632c1883785b",
-  "POST /api/v1/config/secrets/preflight": "b399fed0297b",
-  "POST /api/v1/config/values/commit": "7fe437bb21ca",
+  "POST /api/v1/config/secrets/preflight": "2b2392716365",
+  "POST /api/v1/config/values/commit": "e59822e67dbd",
   "POST /api/v1/conversation-attachments": "0c532ad5472f",
   "POST /api/v1/conversations": "a67e347a8d86",
   "POST /api/v1/cron-schedules/reconcile": "a44af94da390",
@@ -637,16 +656,14 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/data-tables/{table_id}/versions/{version_id}/restore-deleted": "1b2204c27fb7",
   "POST /api/v1/deployment/app/register": "b5d933d3a39e",
   "POST /api/v1/deployment/app/register-url": "e68402bb979e",
-  "POST /api/v1/deployment/ci/deploy": "9ffcea0773f6",
-  "POST /api/v1/deployment/ci/plan": "7f49bdbb1b89",
-  "POST /api/v1/deployment/commit": "51a9bf705fd2",
-  "POST /api/v1/deployment/commit/preview": "13b8ebafbaf1",
-  "POST /api/v1/deployment/commit/scope": "460da2b683b9",
+  "POST /api/v1/deployment/changes/preview": "e445e33d8f08",
+  "POST /api/v1/deployment/ci/deploy": "422bd523387c",
+  "POST /api/v1/deployment/ci/plan": "0feba16bfd7c",
   "POST /api/v1/deployment/connection": "df2ab3f12367",
   "POST /api/v1/deployment/credentials": "e396fedeb871",
   "POST /api/v1/deployment/credentials/{credential_id}/revoke": "e98500bc46c4",
   "POST /api/v1/deployment/credentials/{credential_id}/rotate": "e48dc750874e",
-  "POST /api/v1/deployment/deploy": "9ffcea0773f6",
+  "POST /api/v1/deployment/deploy": "5130bb843938",
   "POST /api/v1/deployment/github/oauth/callback": "ca6b12767189",
   "POST /api/v1/deployment/github/oauth/connect": "54fdf4bec2bb",
   "POST /api/v1/deployment/github/oauth/scaffold-and-connect": "995bed01f33e",
@@ -655,13 +672,14 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/deployment/repos/adopt": "9660b8c96bfc",
   "POST /api/v1/deployment/repos/create": "a760dae96a5e",
   "POST /api/v1/deployment/resolve-connectable": "d42789c29d4d",
+  "POST /api/v1/deployment/send": "1a9c442b6a2f",
   "POST /api/v1/executors": "1ee3d12109a2",
   "POST /api/v1/executors/{executor_id}/revoke": "f1384aeb26e5",
   "POST /api/v1/findings/{finding_id}/handled": "d2cc715a3bf7",
+  "POST /api/v1/flow-apps/install-and-activate": "8a6f58188ca7",
   "POST /api/v1/flow-apps/{app_id}/restore": "c6e5e774110a",
-  "POST /api/v1/flow-apps/{app_id}/versions/{version_id}/accept": "86df24514508",
-  "POST /api/v1/flow-apps/{entity_id}/archive": "4681e8befda9",
-  "POST /api/v1/flow-apps/{entity_id}/unarchive": "4681e8befda9",
+  "POST /api/v1/flow-apps/{entity_id}/archive": "c3af22d2d5bc",
+  "POST /api/v1/flow-apps/{entity_id}/unarchive": "c3af22d2d5bc",
   "POST /api/v1/folders/ensure": "bf27670314a6",
   "POST /api/v1/folders/{folder_id}/files": "2258872eaf54",
   "POST /api/v1/invoices/generate": "81978602ed49",
@@ -715,6 +733,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/methods/{method_id}/versions/{version_id}/restore": "1344befe73dc",
   "POST /api/v1/methods/{method_id}/versions/{version_id}/restore-deleted": "76d7605eef50",
   "POST /api/v1/modules/{module_id}/deletion": "3b9d362b201b",
+  "POST /api/v1/modules/{module_id}/restore": "17ab71ca9011",
   "POST /api/v1/notifications/read-all": "fc1161479edb",
   "POST /api/v1/notifications/{notification_id}/read": "ca244f9e871e",
   "POST /api/v1/oauth/requests/{request_handle}/decision": "5e7bb74fba94",
@@ -731,19 +750,20 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/output-schemas/{schema_id}/versions/{version_id}/restore-deleted": "5ff187671876",
   "POST /api/v1/platform/flow-app-bundles/{bundle_sha256}/block": "1a263234124a",
   "POST /api/v1/platform/flow-app-bundles/{bundle_sha256}/unblock": "4f61b74f353b",
-  "POST /api/v1/platform/flow-app-versions/{version_id}/approve": "79c2c8ff9eeb",
-  "POST /api/v1/platform/flow-app-versions/{version_id}/reject": "ae7a64e49d34",
   "POST /api/v1/platform/models": "ec0d299ebf35",
   "POST /api/v1/platform/models/providers/{provider}/check": "2c2a80717445",
   "POST /api/v1/platform/models/routes/{route_id}/prices": "dda46041d2f2",
   "POST /api/v1/platform/models/{model_id}/provider-check": "0d6ee598662e",
-  "POST /api/v1/platform/modules/{module_id}/restore": "17ab71ca9011",
   "POST /api/v1/platform/runtime/restart": "b85705c55449",
   "POST /api/v1/platform/workspaces": "613811de260f",
   "POST /api/v1/platform/workspaces/{workspace_id}/close": "a606ae1ea835",
+  "POST /api/v1/platform/workspaces/{workspace_id}/model-keys": "49a199072e28",
+  "POST /api/v1/platform/workspaces/{workspace_id}/model-keys/{key_id}/rotate": "cb75937f41de",
+  "POST /api/v1/platform/workspaces/{workspace_id}/models": "87e0c6a4c01b",
+  "POST /api/v1/platform/workspaces/{workspace_id}/models/{row_id}/prices": "24f9a94384ad",
   "POST /api/v1/platform/workspaces/{workspace_id}/restore": "a606ae1ea835",
   "POST /api/v1/platform/workspaces/{workspace_id}/support-access": "8b9b986688d0",
-  "POST /api/v1/policies": "d2f69b0496d2",
+  "POST /api/v1/policies": "daa3ade087db",
   "POST /api/v1/policies/{entity_id}/archive": "c3af22d2d5bc",
   "POST /api/v1/policies/{entity_id}/unarchive": "c3af22d2d5bc",
   "POST /api/v1/policies/{policy_id}/discard-draft": "e85866f2d8be",
@@ -770,9 +790,10 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/publish-approvals/bulk": "67b20a20bedb",
   "POST /api/v1/publish-approvals/bulk-approve": "aaef3a58e230",
   "POST /api/v1/publish-approvals/bulk-reject": "aaef3a58e230",
-  "POST /api/v1/publish-approvals/release": "18b61cca7e4d",
-  "POST /api/v1/publish-approvals/release/{release_id}/approve": "3e0f38300bcd",
-  "POST /api/v1/publish-approvals/release/{release_id}/reject": "3e0f38300bcd",
+  "POST /api/v1/publish-approvals/release": "b8e7d9db4b6c",
+  "POST /api/v1/publish-approvals/release/{release_id}/approve": "e88c23b02254",
+  "POST /api/v1/publish-approvals/release/{release_id}/reject": "e88c23b02254",
+  "POST /api/v1/publish-approvals/release/{release_id}/withdraw": "e88c23b02254",
   "POST /api/v1/publish-approvals/{approval_id}/approve": "12c40060b4a1",
   "POST /api/v1/publish-approvals/{approval_id}/reject": "12c40060b4a1",
   "POST /api/v1/queries": "d13441454b7d",
@@ -787,7 +808,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/queries/{query_id}/versions/unpublish": "14f55aa7a0d0",
   "POST /api/v1/queries/{query_id}/versions/{version_id}/restore": "919f21d1b7c2",
   "POST /api/v1/queries/{query_id}/versions/{version_id}/restore-deleted": "47a87e4ceda4",
-  "POST /api/v1/reference-docs": "002eddcc0ce0",
+  "POST /api/v1/reference-docs": "d0c5fe2038f5",
   "POST /api/v1/reference-docs/{entity_id}/archive": "c3af22d2d5bc",
   "POST /api/v1/reference-docs/{entity_id}/unarchive": "c3af22d2d5bc",
   "POST /api/v1/reference-docs/{ref_id}/discard-draft": "e2daca57544d",
@@ -822,10 +843,6 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/secrets/{secret_id}/duplicate": "e2ab37d1d569",
   "POST /api/v1/secrets/{secret_id}/oauth/start": "d24fd1810f8e",
   "POST /api/v1/secrets/{secret_id}/reveal": "e1376d82f205",
-  "POST /api/v1/service-tokens": "7a3e5e407202",
-  "POST /api/v1/service-tokens/dismiss-expired": "cfa93aebcc42",
-  "POST /api/v1/service-tokens/{token_id}/dismiss": "8cb7cf2a96a5",
-  "POST /api/v1/service-tokens/{token_id}/revoke": "1288775ddf66",
   "POST /api/v1/skills": "1a09db532079",
   "POST /api/v1/skills/{entity_id}/archive": "c3af22d2d5bc",
   "POST /api/v1/skills/{entity_id}/unarchive": "c3af22d2d5bc",
@@ -896,7 +913,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/users": "4802d430765c",
   "POST /api/v1/users/{user_id}/reset-link": "6dcb17d2a8df",
   "POST /api/v1/webhook-triggers/{webhook_id}/reveal": "6fb7c4f48c47",
-  "POST /api/v1/webhook-triggers/{webhook_id}/rotate": "ed36b934e162",
+  "POST /api/v1/webhook-triggers/{webhook_id}/rotate": "9d48f90fb906",
   "POST /api/v1/workflows": "81f20c39743b",
   "POST /api/v1/workflows/bulk-delete": "7df9a6ce3089",
   "POST /api/v1/workflows/reachable-outputs": "9a27f5d4b406",
@@ -912,14 +929,14 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/workflows/{workflow_id}/reference-docs/{ref_id}": "8cef14afaa8d",
   "POST /api/v1/workflows/{workflow_id}/restore": "6b7c60c948ea",
   "POST /api/v1/workflows/{workflow_id}/runs": "3a091475df85",
-  "POST /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": "39556777c7d4",
+  "POST /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": "be4456de8727",
   "POST /api/v1/workflows/{workflow_id}/unpublish": "0a764c96f2e8",
   "POST /api/v1/workflows/{workflow_id}/validate": "b028bcb21c28",
   "POST /api/v1/workflows/{workflow_id}/versions": "12f7758cc9bc",
   "POST /api/v1/workflows/{workflow_id}/versions/ensure": "4f78594e3f1e",
   "POST /api/v1/workflows/{workflow_id}/versions/{version_id}/restore": "989e8c863b94",
   "POST /api/v1/workflows/{workflow_id}/versions/{version_id}/restore-deleted": "50b5327bc454",
-  "POST /api/v1/workflows/{workflow_id}/webhook-triggers": "ac1684ca935e",
+  "POST /api/v1/workflows/{workflow_id}/webhook-triggers": "805bc3a19efa",
   "PUT /api/v1/agents/{agent_id}": "dd179587f7ac",
   "PUT /api/v1/agents/{agent_id}/team": "faa30cb6b696",
   "PUT /api/v1/applications/{application_id}": "e58cd7d7ae83",
@@ -937,22 +954,23 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/data-tables/{table_id}": "b838d47b19fb",
   "PUT /api/v1/deployment/github-token": "c17b667ae621",
   "PUT /api/v1/executors/{executor_id}/applications": "da1f6f1b9985",
-  "PUT /api/v1/flow-apps/{app_id}/availability": "7b92db64af49",
+  "PUT /api/v1/flow-apps/{app_id}/availability": "76abc2095f9b",
   "PUT /api/v1/knowledge/learning/topic": "3442139e3330",
   "PUT /api/v1/knowledge/settings": "da1adfa95862",
   "PUT /api/v1/measure-influences": "6c4fd85d4078",
   "PUT /api/v1/measures/{measure_id}": "d13c68f20e11",
   "PUT /api/v1/method-steps/{method_step_id}/prompts/order": "82ecfea263f7",
-  "PUT /api/v1/modules/{module_id}/enabled": "9b347031088d",
+  "PUT /api/v1/modules/{module_id}/enabled": "67b21fe46aa1",
   "PUT /api/v1/output-schemas/{schema_id}": "b337b8bcd3ab",
   "PUT /api/v1/platform/models/keys/{name}": "28e20090fc9e",
-  "PUT /api/v1/platform/models/system-agents/{slug}": "200ba8be787e",
+  "PUT /api/v1/platform/models/system-agents/{slug}": "00677846aa2c",
   "PUT /api/v1/platform/models/tiers": "c8bbee65234a",
-  "PUT /api/v1/platform/modules/{module_id}": "210284874fda",
   "PUT /api/v1/platform/modules/{module_id}/emergency-stop": "150c7db34f90",
-  "PUT /api/v1/policies/{policy_id}": "d8daebba8fca",
+  "PUT /api/v1/platform/workspaces/{workspace_id}/closed-workspace-retention": "7209df345f37",
+  "PUT /api/v1/platform/workspaces/{workspace_id}/fallbacks/{group}": "f183c6b80743",
+  "PUT /api/v1/policies/{policy_id}": "2a99cf486be6",
   "PUT /api/v1/queries/{query_id}": "de297594948d",
-  "PUT /api/v1/reference-docs/{ref_id}": "5a1d6bc9dc76",
+  "PUT /api/v1/reference-docs/{ref_id}": "3a9bf827f67b",
   "PUT /api/v1/roles/{role_id}": "284b6124f2e9",
   "PUT /api/v1/run-input-files/uploads/{token}": "08efb2df2f59",
   "PUT /api/v1/screen-state/{screen}": "952a82625abd",
@@ -960,8 +978,12 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/skills/{skill_id}": "ba061d9630e8",
   "PUT /api/v1/table-databases/{database_id}": "dccf54ddeeb1",
   "PUT /api/v1/table-relationships/{relationship_id}": "525b2ce1ac94",
-  "PUT /api/v1/tenant-settings/system-agent-models/{slug}": "39b087ea2592",
+  "PUT /api/v1/tenant-settings/outbound-allowlist": "7c7fedf3e22b",
+  "PUT /api/v1/tenant-settings/outbound-redirect": "205e28fbfc9d",
+  "PUT /api/v1/tenant-settings/run-retention": "f3780b2823cf",
+  "PUT /api/v1/tenant-settings/system-agent-models/{slug}": "cf2926217b62",
   "PUT /api/v1/tenant-settings/token-self-publish": "7d7336d6f459",
+  "PUT /api/v1/tenant-settings/trash-retention": "f3780b2823cf",
   "PUT /api/v1/toolboxes/{toolbox_id}": "5dc630a44415",
   "PUT /api/v1/toolboxes/{toolbox_id}/auth": "ac725d475564",
   "PUT /api/v1/toolboxes/{toolbox_id}/mcp-server": "dd485f32a051",
@@ -969,197 +991,34 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "PUT /api/v1/tools/{tool_id}": "88e6f4140a92",
   "PUT /api/v1/tools/{tool_id}/toolbox": "28b47b81f745",
   "PUT /api/v1/users/{user_id}/roles": "880f6e03570e",
-  "PUT /api/v1/workflows/{workflow_id}": "ccaff97e7eea"
+  "PUT /api/v1/workflows/{workflow_id}": "ccaff97e7eea",
+  "PUT /api/v1/workflows/{workflow_id}/knowledge-choices/{kind}/{item_id}": "149067141dd2",
+  "PUT /api/v1/workspace/knowledge-choices/{kind}/{item_id}": "eb288323b4ef"
 };
 // Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and the forms in Flow's exports (test/fixtures/flow-contracts/).
 export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = {
-  "DELETE /api/v1/agents/{agent_id}/policies/{policy_id}": [
-    "3bb0e1d6e21d"
-  ],
-  "DELETE /api/v1/agents/{agent_id}/reference-docs/{ref_id}": [
-    "a0e19424f144"
-  ],
-  "DELETE /api/v1/agents/{agent_id}/skills-v2/{skill_id}": [
-    "6718f13294e5"
-  ],
-  "DELETE /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": [
-    "be4456de8727"
-  ],
-  "GET /api/v1/agents/{agent_id}/policies": [
-    "19db8f37564e"
-  ],
-  "GET /api/v1/agents/{agent_id}/publish-overview": [
-    "4f0679980de6"
-  ],
-  "GET /api/v1/agents/{agent_id}/reference-docs": [
-    "5b12401a4585"
-  ],
-  "GET /api/v1/audit-events": [
-    "19def3365183"
-  ],
-  "GET /api/v1/config/branches": [
-    "0d97b291d60e"
-  ],
-  "GET /api/v1/config/environments": [
-    "d5955d7b0083"
-  ],
-  "GET /api/v1/config/environments/runtime": [
-    "ed40cc784861"
-  ],
-  "GET /api/v1/config/values": [
-    "d198dbaf1a50"
-  ],
   "GET /api/v1/data-tables/{table_id}/reaches": [
-    "41d8626c1f6a"
+    "b61b7dd11ba4"
   ],
-  "GET /api/v1/flow-apps": [
-    "06e203723e6d"
-  ],
-  "GET /api/v1/flow-apps/{app_id}": [
-    "bf71f18a18d1"
-  ],
-  "GET /api/v1/flow-apps/{app_id}/versions": [
-    "58170522a531"
-  ],
-  "GET /api/v1/me/settings/{module_id}": [
-    "930caeaaedcd"
-  ],
-  "GET /api/v1/modules": [
-    "07cfecf0caca"
-  ],
-  "GET /api/v1/modules/{module_id}/settings": [
-    "f9a032492a5a"
-  ],
-  "GET /api/v1/modules/{module_id}/settings/resolved": [
-    "bef133aa0a06"
-  ],
-  "GET /api/v1/modules/{module_id}/settings/schema": [
-    "be875d3eed33"
-  ],
-  "GET /api/v1/policies": [
-    "789f65f92248"
-  ],
-  "GET /api/v1/policies/{policy_id}": [
-    "3f10eb5f2742"
-  ],
-  "GET /api/v1/publish-approvals/release": [
-    "0124913a9f85"
-  ],
-  "GET /api/v1/publish-approvals/release/readiness": [
-    "5aef15dbe6ae"
-  ],
-  "GET /api/v1/publish-approvals/release/{release_id}": [
-    "5fe9858788f9"
-  ],
-  "GET /api/v1/queues/overview": [
-    "1bfdf453f694"
-  ],
-  "GET /api/v1/queues/runs": [
-    "a7390dc07b18"
-  ],
-  "GET /api/v1/reference-docs": [
-    "7eca0d2ade88"
-  ],
-  "GET /api/v1/reference-docs/{ref_id}": [
-    "d33c753abb7a"
-  ],
-  "GET /api/v1/runs/{run_id}/invocations/{invocation_id}/messages": [
-    "9596c0ca89bc"
-  ],
-  "GET /api/v1/runs/{run_id}/trace": [
-    "a1bf8c490266"
-  ],
-  "GET /api/v1/runs/{run_id}/values/{digest}": [
-    "31113fb17e91"
-  ],
-  "GET /api/v1/tenant-settings/system-agent-models": [
-    "0c39f9bde7e1"
+  "GET /api/v1/deployment/reads/{read_id}": [
+    "a4058cc2ca58"
   ],
   "GET /api/v1/workflows/operations": [
-    "5eab2e441541"
-  ],
-  "GET /api/v1/workflows/{workflow_id}": [
-    "999d636f82d5"
-  ],
-  "GET /api/v1/workflows/{workflow_id}/reference-docs": [
-    "58649fc2585a"
-  ],
-  "PATCH /api/v1/me/settings/{module_id}": [
-    "44f0e794a493"
-  ],
-  "PATCH /api/v1/modules/{module_id}/settings": [
-    "ac3bf4a61214"
-  ],
-  "PATCH /api/v1/workflows/{workflow_id}": [
-    "887ccaa0a0a1"
-  ],
-  "POST /api/v1/agents/{agent_id}/policies/{policy_id}": [
-    "3bb0e1d6e21d"
-  ],
-  "POST /api/v1/agents/{agent_id}/reference-docs/{ref_id}": [
-    "a0e19424f144"
-  ],
-  "POST /api/v1/agents/{agent_id}/skills-v2/{skill_id}": [
-    "6718f13294e5"
+    "755290396001"
   ],
   "POST /api/v1/app-surface/workflows/{workflow}/files": [
     "52174cb27703",
     "84b117655d52"
   ],
-  "POST /api/v1/auth/admin-login": [
-    "6e2de5e88692"
-  ],
   "POST /api/v1/config/branches/merge": [
     "b378c7efbd99"
-  ],
-  "POST /api/v1/config/environments/promote": [
-    "4a6c41dd2dfc"
-  ],
-  "POST /api/v1/config/environments/sync": [
-    "05d3daba2124"
-  ],
-  "POST /api/v1/config/plan": [
-    "59e0553a1622"
-  ],
-  "POST /api/v1/config/secrets/preflight": [
-    "2b2392716365"
-  ],
-  "POST /api/v1/config/values/commit": [
-    "e59822e67dbd"
   ],
   "POST /api/v1/conversation-attachments": [
     "1d5f431d3edc",
     "9e21b7e5205a"
   ],
-  "POST /api/v1/deployment/ci/deploy": [
-    "422bd523387c"
-  ],
-  "POST /api/v1/deployment/ci/plan": [
-    "0feba16bfd7c"
-  ],
-  "POST /api/v1/deployment/deploy": [
-    "5130bb843938"
-  ],
-  "POST /api/v1/flow-apps/{entity_id}/archive": [
-    "c3af22d2d5bc"
-  ],
-  "POST /api/v1/flow-apps/{entity_id}/unarchive": [
-    "c3af22d2d5bc"
-  ],
-  "POST /api/v1/policies": [
-    "daa3ade087db"
-  ],
-  "POST /api/v1/publish-approvals/release": [
-    "b8e7d9db4b6c"
-  ],
-  "POST /api/v1/publish-approvals/release/{release_id}/approve": [
-    "e88c23b02254"
-  ],
-  "POST /api/v1/publish-approvals/release/{release_id}/reject": [
-    "e88c23b02254"
-  ],
-  "POST /api/v1/reference-docs": [
-    "d0c5fe2038f5"
+  "POST /api/v1/deployment/changes/preview": [
+    "4bcb9fd896ae"
   ],
   "POST /api/v1/run-input-files": [
     "46606ce657b5",
@@ -1167,32 +1026,5 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
   ],
   "POST /api/v1/users": [
     "62f82772b413"
-  ],
-  "POST /api/v1/webhook-triggers/{webhook_id}/rotate": [
-    "9d48f90fb906"
-  ],
-  "POST /api/v1/workflows/{workflow_id}/skills-v2/{skill_id}": [
-    "be4456de8727"
-  ],
-  "POST /api/v1/workflows/{workflow_id}/webhook-triggers": [
-    "805bc3a19efa"
-  ],
-  "PUT /api/v1/flow-apps/{app_id}/availability": [
-    "76abc2095f9b"
-  ],
-  "PUT /api/v1/modules/{module_id}/enabled": [
-    "67b21fe46aa1"
-  ],
-  "PUT /api/v1/platform/models/system-agents/{slug}": [
-    "00677846aa2c"
-  ],
-  "PUT /api/v1/policies/{policy_id}": [
-    "2a99cf486be6"
-  ],
-  "PUT /api/v1/reference-docs/{ref_id}": [
-    "3a9bf827f67b"
-  ],
-  "PUT /api/v1/tenant-settings/system-agent-models/{slug}": [
-    "cf2926217b62"
   ]
 };

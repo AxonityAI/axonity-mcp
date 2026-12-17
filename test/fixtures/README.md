@@ -11,6 +11,30 @@ diff in review.
 
 ## Provenance
 
+- **Merge as a durable job (axonity-flow#3525), 2026-12-17.**
+  The three top-level pins were exported together in the `b3525` Render sandbox
+  from Flow's backend at `b6e880c6c` (round 1 `8ec6bd1e9` merged with `origin/main`).
+  `scripts/dump_openapi.py` exported the complete OpenAPI document (998 operations),
+  `scripts/dump_deploy_contract.py` exported the backend's own route hashes
+  (`contractHash: 4381b03aaa35`, 1016 routes including development-only routes),
+  and `scripts/dump_token_route_classes.py` exported the token classes.
+  The deploy dump deliberately writes `buildVersion: pr`; this is source-export
+  evidence, not a deployed build or tenant recording. The OpenAPI dump excludes
+  development-only paths, as its existing export script specifies.
+  The merge POST now returns 202 with `MergeJobResponse` and requires `fullName`
+  and `pullRequestNumber`. The new admin-person status route returns the stored
+  `MergeBranchResponse`, including a terminal refusal and its reason. Both routes
+  remain closed to machine credentials. Backend-generated form hashes:
+  `POST /api/v1/config/branches/merge`: `c84881d7539a`;
+  `GET /api/v1/config/branches/merges/{job_id}`: `e48c2ecce76b`.
+  The drift check and both `mergeJobContract` tests were first observed failing
+  against the old pins in Render, then passing after these exports and the
+  existing route-shape/token-class generators. The full OpenAPI refresh also
+  includes already-existing changes since the older pin; it is not a two-route
+  hand patch. No merge tool was found, and the connector's compatibility test
+  hides zero tools on the exported backend and both existing Flow-version pins.
+  The historical `flow-contracts/` exports stay as recorded.
+
 - **`reaches` with `reads` and `workspace/knowledge-choices` pinned (axonity-mcp#175), 2026-12-17.**
   `flow-contracts/main-9fc9a21fe.json` is replaced by `main-5dea574a0.json`: Flow `main` at
   `5dea574a04902aac9ee4b6b9ca9676d4241539e9` (the merge of #3502, which adds `reads` to every place of
