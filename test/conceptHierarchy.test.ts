@@ -1,9 +1,9 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AxonityClient } from "../src/client.js";
+import { AxonityClient } from "../src/client.js";
 import { buildServer } from "../src/index.js";
 import { RIGHTS_WORDS } from "./rightsWords.js";
 
@@ -40,6 +40,60 @@ async function tool(name: string) {
   return found!;
 }
 
+/**
+ * The MCP layer on the REAL client with only the network replaced, so what
+ * Flow answers (or refuses with) travels the whole way back to the agent.
+ */
+async function wired(status: number, body: unknown) {
+  const fetchMock = vi.fn(
+    async () =>
+      ({
+        ok: status < 400,
+        status,
+        text: async () => JSON.stringify(body),
+      }) as unknown as Response,
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  const server = buildServer(new AxonityClient({ apiUrl: "https://api.test", token: "axs_secret" }));
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: "probe", version: "0.0.0" });
+  await client.connect(clientSide);
+  const sent = () => {
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { method: string; body: string }];
+    return { url, method: init.method, body: JSON.parse(init.body) as unknown };
+  };
+  return { client, sent };
+}
+
+function textOf(result: unknown): string {
+  return (result as { content: { text: string }[] }).content.map((c) => c.text).join("");
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** What Flow answers for a written concept (ConceptWriteResult). */
+const WRITE_RESULT = {
+  operation: "updated",
+  concept: {
+    id: "c1",
+    name: "Klantvestiging",
+    broader: "Klant",
+    narrower: ["Filiaal"],
+    related: ["Vestiging"],
+  },
+  hierarchyAvailable: true,
+  tableId: "t9",
+  total: 12,
+};
+
+/** A refusal as Flow builds it: a message plus the reasons in `detail`. */
+function refusal(status: number, code: string, message: string, detail: string[]) {
+  return { error: code, code, message, detail };
+}
+
 const NEW_CREATE = { kind: "concept", name: "Klantvestiging", meaning: "Een vestiging.", owner: "CGO" };
 
 describe("202 broader and related on create_concept and update_concept", () => {
@@ -55,14 +109,14 @@ describe("202 broader and related on create_concept and update_concept", () => {
     }
   });
 
-  it("202-AC2 update_concept {broader} sends exactly {broader} to PATCH /concepts/{id}", async () => {
+  it("202-AC1 update_concept {broader} sends exactly {broader} to PATCH /concepts/{id}", async () => {
     const { client, backend } = await connected();
     await client.callTool({ name: "update_concept", arguments: { id: "c1", broader: "Klant" } });
     expect(backend.patch).toHaveBeenCalledTimes(1);
     expect(backend.patch).toHaveBeenCalledWith("/api/v1/concepts/c1", { broader: "Klant" });
   });
 
-  it("202-AC3 update_concept sends an emptied broader and related, they are real edits", async () => {
+  it("202-AC2 update_concept sends an emptied broader and related, they are real edits", async () => {
     const { client, backend } = await connected();
     await client.callTool({
       name: "update_concept",
@@ -71,7 +125,7 @@ describe("202 broader and related on create_concept and update_concept", () => {
     expect(backend.patch).toHaveBeenCalledWith("/api/v1/concepts/c1", { broader: "", related: [] });
   });
 
-  it("202-AC4 create_concept posts broader and related, and neither when they are not given", async () => {
+  it("202-AC2 create_concept posts broader and related, and neither when they are not given", async () => {
     const { client, backend } = await connected();
     await client.callTool({
       name: "create_concept",
@@ -86,19 +140,19 @@ describe("202 broader and related on create_concept and update_concept", () => {
     expect(backend.post).toHaveBeenLastCalledWith("/api/v1/concepts", NEW_CREATE);
   });
 
-  it("202-AC5 there is no `narrower` parameter; update_concept says it follows from broader, points to list_concepts and hierarchyAvailable", async () => {
+  it("202-AC4 there is no `narrower` parameter; update_concept says it follows from broader, points to list_concepts and hierarchyAvailable", async () => {
     for (const name of ["create_concept", "update_concept"]) {
       const t = await tool(name);
       expect(Object.keys(t.inputSchema.properties ?? {}), name).not.toContain("narrower");
     }
     const text = (await tool("update_concept")).description ?? "";
-    expect(text).toMatch(/narrower/);
+    expect(text).toMatch(/`narrower` is not set here: it follows from the `broader`/);
     expect(text).toMatch(/list_concepts/);
     expect(text).toMatch(/hierarchyAvailable/);
     expect(text).toMatch(/request_publish_data_table/);
   });
 
-  it("202-AC6 the new texts say what the fields do, nothing about rights", async () => {
+  it("202-AC5 the new texts say what the fields do, nothing about rights", async () => {
     for (const name of ["create_concept", "update_concept"]) {
       const t = await tool(name);
       const props = t.inputSchema.properties as Record<string, { description?: string }>;
@@ -109,11 +163,85 @@ describe("202 broader and related on create_concept and update_concept", () => {
     }
   });
 
-  it("202-AC7 the README names broader and related under Concepts", () => {
+  it("202-AC5 the README names broader and related under Concepts", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-    const block = readme.slice(readme.indexOf("**Concepts**"));
+    const start = readme.indexOf("**Concepts**");
+    expect(start).toBeGreaterThan(-1);
+    const block = readme.slice(start);
     const concepts = block.slice(0, block.indexOf("**What moves a number**"));
     expect(concepts).toMatch(/`broader`/);
     expect(concepts).toMatch(/`related`/);
+  });
+  it("202-AC1 update_concept sends broader and related to PATCH and gives Flow's answer back whole", async () => {
+    const { client, sent } = await wired(200, WRITE_RESULT);
+    const result = await client.callTool({
+      name: "update_concept",
+      arguments: { id: "c1", broader: "Klant", related: ["Vestiging"] },
+    });
+    expect(sent()).toEqual({
+      url: "https://api.test/api/v1/concepts/c1",
+      method: "PATCH",
+      body: { broader: "Klant", related: ["Vestiging"] },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(textOf(result))).toEqual(WRITE_RESULT);
+  });
+
+  it("202-AC1 create_concept posts broader and related to POST and gives Flow's answer back whole", async () => {
+    const answer = { ...WRITE_RESULT, operation: "created" };
+    const { client, sent } = await wired(201, answer);
+    const result = await client.callTool({
+      name: "create_concept",
+      arguments: { ...NEW_CREATE, broader: "Klant", related: ["Vestiging"] },
+    });
+    expect(sent()).toEqual({
+      url: "https://api.test/api/v1/concepts",
+      method: "POST",
+      body: { ...NEW_CREATE, broader: "Klant", related: ["Vestiging"] },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(textOf(result))).toEqual(answer);
+  });
+
+  it("202-AC3 a refusal from Flow (422) comes back unchanged, with its reason", async () => {
+    const message =
+      "This concept cannot be written: Broader: there is no concept called `Klantt` in this workspace.";
+    const { client, sent } = await wired(
+      422,
+      refusal(422, "validation_error", message, [
+        "Broader: there is no concept called `Klantt` in this workspace.",
+      ]),
+    );
+    const result = await client.callTool({ name: "update_concept", arguments: { id: "c1", broader: "Klantt" } });
+    expect(sent().body).toEqual({ broader: "Klantt" });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("(422)");
+    expect(textOf(result)).toContain(message);
+  });
+
+  it("202-AC3 several reasons from Flow all come back, for create_concept too", async () => {
+    const reasons = [
+      "Broader would create a loop: Klant is already below Klantvestiging.",
+      "A concept cannot be related to itself.",
+    ];
+    const message = "This concept cannot be written: it has 2 problems.";
+    const { client, sent } = await wired(422, refusal(422, "validation_error", message, reasons));
+    const result = await client.callTool({
+      name: "create_concept",
+      arguments: { ...NEW_CREATE, broader: "Klant", related: ["Klantvestiging"] },
+    });
+    expect(sent().body).toMatchObject({ broader: "Klant", related: ["Klantvestiging"] });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain(message);
+    for (const reason of reasons) expect(textOf(result)).toContain(reason);
+  });
+
+  it("202-AC3 a refusal that the table has no such column (404) comes back unchanged", async () => {
+    const message = "'broader' is not a column of this table; publish the table to bring it in.";
+    const { client } = await wired(404, refusal(404, "not_found", message, [message]));
+    const result = await client.callTool({ name: "update_concept", arguments: { id: "c1", broader: "Klant" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("(404)");
+    expect(textOf(result)).toContain(message);
   });
 });
