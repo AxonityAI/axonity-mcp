@@ -63,7 +63,6 @@ describe("registered surface stays inside its authority boundary", () => {
       "POST /api/v1/app-surface/workflows/intake/files",
       "GET /api/v1/mail/routes",
       "GET /api/v1/table-databases/d1/schema",
-      "POST /api/v1/table-relationships/r1/verify",
       "GET /api/v1/data-tables/d1/rows/export",
       "POST /api/v1/data-tables/d1/rows/import/preview",
       "POST /api/v1/data-tables/d1/rows/import",

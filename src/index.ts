@@ -58,6 +58,7 @@ import { registerComponentTools } from "./tools/components.js";
 import { registerKnowledgeMapTools } from "./tools/knowledgeMap.js";
 import { registerFindCapabilityTools } from "./tools/findCapability.js";
 import { registerConceptTools } from "./tools/concepts.js";
+import { registerTableRelationshipVerify } from "./tools/tableRelationshipVerify.js";
 import { registerMeasureInfluenceTools } from "./tools/measureInfluences.js";
 import { registerKnowledgeGraphTools } from "./tools/knowledgeGraph.js";
 import { registerModelTools } from "./tools/model.js";
@@ -1151,6 +1152,7 @@ export function registerAll(
   registerMeasureFormulaTools(server as McpServer, client);
   registerDashboardTools(server as McpServer, client);
   registerConceptTools(server as McpServer, client);
+  registerTableRelationshipVerify(server as McpServer, client);
   registerMeasureInfluenceTools(server as McpServer, client);
   registerQueryTools(server as McpServer, client);
   registerComponentTools(server as McpServer, client);

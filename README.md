@@ -462,6 +462,17 @@ across these routes — the tool parameter names say which.
     word on every column, table, measure, value or query that means it. The
     links are rows of the `concept_links` table and go live when that table
     is published.
+  - **Concept relationships**: `create_concept_relationship` and
+    `delete_concept_relationship` write and remove how two concepts relate (a
+    verb and a cardinality such as `n → 1`). They are rows of the
+    `concept_relationships` table, created with the first relationship; they go
+    live when that table is published (`request_publish_data_table` on the
+    `tableId` the answer carries), and are read with `list_data_table_rows`.
+  - **Checking a table relationship**: `verify_table_relationship` has Flow
+    check that every value of the from column exists in the to column. It marks
+    the relationship verified only when nothing is missing, and answers with
+    `ok`, `missingCount`, one page of `missing` values (`limit`, `cursor`) and
+    the `relationship`.
   - **A measure is its own versioned entity**: the generic family plus the
     version tools, `request_publish_measure`, and `list_measure_live_versions`.
     It names the concept it means in `concept`, and the questions it answers
