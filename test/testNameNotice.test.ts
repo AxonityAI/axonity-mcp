@@ -119,7 +119,8 @@ async function connected(opts: { workflowName?: string } = {}) {
         ],
       };
     }
-    return { id: ID, version: 1, name: String(names.get(ID) ?? "x") };
+    // A create answers with the entity as stored: the name it was sent.
+    return { id: ID, version: 1, ...(body?.name ? { name: body.name } : {}) };
   });
   const write = vi.fn(async (_path: string, body?: Record<string, unknown>) => ({
     id: ID,
