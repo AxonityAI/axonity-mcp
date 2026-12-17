@@ -1,4 +1,17 @@
-/** A notice for a name with the word "test" (axonity-mcp#174). Stub: filled in after the tests. */
+/**
+ * A notice for a part whose name has the word "test" in it (axonity-mcp#174).
+ *
+ * Agents build a test copy and leave test documents, tables and "testversie"
+ * names behind. The name says so; this says it back, once, in a field of the
+ * answer of its own: `notices`. It is not a validation warning and not a
+ * readiness finding, so it holds nothing back (the warning gate reads only
+ * those two) and a real name with "test" in it is repeated as it is.
+ */
+
+import type { AxonityClient } from "../client.js";
+import { seg } from "../ids.js";
+import { READINESS_PATH } from "./readiness.js";
+import { MAX_REASON_CHARS, cap } from "./workflowMutations.js";
 
 export interface TestNameNotice {
   code: "test_name";
@@ -6,10 +19,95 @@ export interface TestNameNotice {
   message: string;
 }
 
-export function testNameNotices(_names: readonly unknown[]): TestNameNotice[] {
-  return [];
+const TEST_WORD = /test/i;
+
+/** One notice per distinct name that has the word "test"; what is not a name is skipped. */
+export function testNameNotices(names: readonly unknown[]): TestNameNotice[] {
+  const found = new Map<string, TestNameNotice>();
+  for (const name of names) {
+    if (typeof name !== "string" || !TEST_WORD.test(name) || found.has(name)) continue;
+    found.set(name, {
+      code: "test_name",
+      name: cap(name, MAX_REASON_CHARS),
+      message:
+        `The name "${cap(name, MAX_REASON_CHARS)}" has the word "test" in it. If it is a real name, nothing ` +
+        "needs to change: ask again as it is. If it is a part made for testing, rename it, or clean up " +
+        "(delete it) when the test is done; test the new version of the real workflow instead of a copy.",
+    });
+  }
+  return [...found.values()];
 }
 
-export function withTestNameNotices(answer: unknown, _names: readonly unknown[]): unknown {
-  return answer;
+/** The answer with `notices` beside it when any of the names has the word "test"; else the answer as it was. */
+export function withTestNameNotices(answer: unknown, names: readonly unknown[]): unknown {
+  const notices = testNameNotices(names);
+  if (notices.length === 0) return answer;
+  const base =
+    answer !== null && typeof answer === "object" && !Array.isArray(answer)
+      ? (answer as Record<string, unknown>)
+      : { result: answer };
+  return { ...base, notices };
+}
+
+/** The name a write answered with, else the one it was sent. */
+export function nameOfWrite(answer: unknown, sent: Record<string, unknown> | undefined): unknown {
+  return (answer as { name?: unknown } | null)?.name ?? sent?.name;
+}
+
+interface Requested {
+  entityType: string;
+  entityId?: string;
+}
+
+/** How many names of a bulk are read at the same time. */
+const READ_GROUP = 10;
+
+/**
+ * The names of the entries a bulk got through. The bulk's own answer has ids
+ * only. A name that cannot be read is no notice, never a failed request: the
+ * request has gone through by now.
+ */
+export async function namesOfBulk(
+  client: AxonityClient,
+  requests: readonly Requested[],
+  answer: unknown,
+): Promise<unknown[]> {
+  const results = (answer as { results?: unknown } | null)?.results;
+  if (!Array.isArray(results)) return [];
+  const through = new Set(
+    results.flatMap((r: { id?: unknown; success?: unknown }) => (r?.success === true ? [r.id] : [])),
+  );
+  const wanted = requests.filter((r) => r.entityId !== undefined && through.has(r.entityId));
+  const names: unknown[] = [];
+  for (let i = 0; i < wanted.length; i += READ_GROUP) {
+    names.push(
+      ...(await Promise.all(
+        wanted.slice(i, i + READ_GROUP).map(async (r) => {
+          try {
+            const read =
+              r.entityType === "workflow"
+                ? await client.get<{ name?: unknown }>(`/api/v1/workflows/${seg(String(r.entityId))}`)
+                : await client.get<{ name?: unknown }>(READINESS_PATH, {
+                    entityType: r.entityType,
+                    entityId: r.entityId,
+                  });
+            return read?.name;
+          } catch {
+            return undefined;
+          }
+        }),
+      )),
+    );
+  }
+  return names;
+}
+
+/** The names a release request puts live: the workflow and each member that is not already live. */
+export function namesOfRelease(answer: unknown): unknown[] {
+  const release = answer as { workflowName?: unknown; members?: unknown } | null;
+  const members = Array.isArray(release?.members) ? (release.members as { name?: unknown; state?: unknown }[]) : [];
+  return [
+    release?.workflowName,
+    ...members.filter((m) => m?.state !== "unchanged" && m?.state !== "missing").map((m) => m?.name),
+  ];
 }

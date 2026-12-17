@@ -1471,8 +1471,23 @@ them.
 - **Model** — drafting and choosing; not looking up, counting or enforcing.
 `;
 
-/** How a change is tested (axonity-mcp#174). Stub: filled in after the tests. */
-export const TESTING_SECTION = "";
+/** How a change is tested (axonity-mcp#174): in the build guide and in `axonity_conventions`. */
+export const TESTING_SECTION = `## Testing a change
+
+- **Test the new version of the real workflow, on staging.** Make the change
+  in the draft of the workflow itself, publish it, run that new version and
+  read the result. Run the whole workflow on staging before you call it done
+  or take it to production.
+- **Build no test copy** of a workflow, an agent or a table: a copy drifts from
+  the real one and tests something that never goes live.
+- **Hang no test part on the whole workspace.** A test document, table or
+  policy that applies workspace-wide is seen by everything, and it travels
+  with the next release.
+- **Clean up what you made for a test** when you are done: delete the test
+  documents, tables and versions, or rename one that is meant to stay. An
+  answer that carries \`notices\` names a part whose name has the word "test"
+  in it; it holds nothing back.
+`;
 
 /** Read this deploy's placement rules, or say why not. Exported for testing. */
 export async function readPlacementRules(client: AxonityClient): Promise<string> {
@@ -1591,7 +1606,7 @@ export function registerConventions(server: McpServer, client: AxonityClient): v
       content: [
         {
           type: "text" as const,
-          text: `${CONVENTIONS}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
+          text: `${CONVENTIONS}\n${TESTING_SECTION}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
         },
       ],
     }),

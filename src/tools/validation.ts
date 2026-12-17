@@ -21,6 +21,7 @@ import {
   refuseWhileWorkflowWarns,
 } from "./warningGate.js";
 import { pathId, seg } from "../ids.js";
+import { namesOfBulk, namesOfRelease, withTestNameNotices } from "./testNames.js";
 
 export function registerValidationTools(
   server: McpServer,
@@ -478,9 +479,8 @@ export function registerApprovalTools(
         const current = requests.map((r) =>
           r.entityType === "flow" ? { ...r, entityType: "method" as const } : r,
         );
-        return jsonResult(
-          await client.post("/api/v1/publish-approvals/bulk", { requests: current }),
-        );
+        const answer = await client.post("/api/v1/publish-approvals/bulk", { requests: current });
+        return jsonResult(withTestNameNotices(answer, await namesOfBulk(client, current, answer)));
       }),
   );
 
@@ -530,12 +530,11 @@ export function registerApprovalTools(
       guard(async () => {
         await refuseWhileWorkflowWarns(client, workflowId, { release: true });
         await refuseWhileReleaseMembersWarn(client, workflowId);
-        return jsonResult(
-          await client.post("/api/v1/publish-approvals/release", {
-            workflowId,
-            ...(changeSummary ? { changeSummary } : {}),
-          }),
-        );
+        const release = await client.post("/api/v1/publish-approvals/release", {
+          workflowId,
+          ...(changeSummary ? { changeSummary } : {}),
+        });
+        return jsonResult(withTestNameNotices(release, namesOfRelease(release)));
       }),
   );
 

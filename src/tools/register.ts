@@ -35,6 +35,7 @@ import {
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { withReadinessVerdict, READINESS_NOTE } from "./readiness.js";
+import { nameOfWrite, withTestNameNotices } from "./testNames.js";
 import {
   refuseWhileObjectWarns,
   refuseWhileWorkflowWarns,
@@ -437,11 +438,13 @@ export function registerEntityTools(
           guardFields?.(body);
           const created = await client.post(basePath, body);
           const createdId = (created as { id?: unknown } | null)?.id;
+          const noticeOf = (answer: unknown) =>
+            withTestNameNotices(answer, [nameOfWrite(created, body)]);
           if (singular === "workflow") {
-            return jsonResult(await withCatalogVerdict(client, createdId, created));
+            return jsonResult(noticeOf(await withCatalogVerdict(client, createdId, created)));
           }
-          if (!readiness) return jsonResult(created);
-          return jsonResult(await withReadinessVerdict(client, singular, createdId, created));
+          if (!readiness) return jsonResult(noticeOf(created));
+          return jsonResult(noticeOf(await withReadinessVerdict(client, singular, createdId, created)));
         }),
     );
   }
@@ -485,9 +488,10 @@ export function registerEntityTools(
           updateMethod === "PUT"
             ? await client.put(path, body)
             : await client.patch(path, body);
-        if (singular === "workflow") return jsonResult(await withCatalogVerdict(client, id, data));
-        if (!readiness) return jsonResult(data);
-        return jsonResult(await withReadinessVerdict(client, singular, id, data));
+        const noticeOf = (answer: unknown) => withTestNameNotices(answer, [nameOfWrite(data, current)]);
+        if (singular === "workflow") return jsonResult(noticeOf(await withCatalogVerdict(client, id, data)));
+        if (!readiness) return jsonResult(noticeOf(data));
+        return jsonResult(noticeOf(await withReadinessVerdict(client, singular, id, data)));
       }),
   );
 
@@ -626,12 +630,13 @@ export function registerEntityTools(
       guard(async () => {
         if (singular === "workflow") await refuseWhileWorkflowWarns(client, id);
         else await refuseWhileObjectWarns(client, singular, id);
+        const approval = await client.post("/api/v1/publish-approvals", {
+          entityType: singular,
+          entityId: id,
+          ...(changeSummary ? { changeSummary } : {}),
+        });
         return jsonResult(
-          await client.post("/api/v1/publish-approvals", {
-            entityType: singular,
-            entityId: id,
-            ...(changeSummary ? { changeSummary } : {}),
-          }),
+          withTestNameNotices(approval, [(approval as { entityName?: unknown } | null)?.entityName]),
         );
       }),
   );
