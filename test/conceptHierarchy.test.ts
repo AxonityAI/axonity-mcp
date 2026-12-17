@@ -163,6 +163,17 @@ describe("202 broader and related on create_concept and update_concept", () => {
     }
   });
 
+  it("202-AC5 the `related` text says a list replaces the whole list; the update text has no stray space before a blank line", async () => {
+    for (const name of ["create_concept", "update_concept"]) {
+      const t = await tool(name);
+      const props = t.inputSchema.properties as Record<string, { description?: string }>;
+      expect(props.related?.description, name).toMatch(
+        /A list replaces the concept's whole list: read the current `related` in list_concepts and send it with the change\./,
+      );
+    }
+    expect((await tool("update_concept")).description ?? "").not.toMatch(/ \n/);
+  });
+
   it("202-AC5 the README names broader and related under Concepts", () => {
     const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     const start = readme.indexOf("**Concepts**");
