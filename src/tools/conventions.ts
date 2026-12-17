@@ -236,7 +236,9 @@ has run cleanly once, at its current version.
 - To test a whole workflow end to end, \`start_workflow_run\` then read the result
   (\`read_run\` / \`read_run_trace\` / \`read_run_cost\`). Note it runs the PUBLISHED
   workflow and really executes (cost, connector side effects), so publish first,
-  and only test-run when a human is expecting it.
+  and only test-run when a human is expecting it. Test the new version of the
+  real workflow on staging, never a copy of it, and clean up what you made for
+  the test (the build guide has the rules).
   - Read \`read_workflow_trigger_parameters\` first and pass \`triggerId\`: a
     workflow can have several starts, each with different fields, and omitting
     it fires whichever comes first. Never send a parameter marked \`pinned\` —
@@ -1471,7 +1473,7 @@ them.
 - **Model** — drafting and choosing; not looking up, counting or enforcing.
 `;
 
-/** How a change is tested (axonity-mcp#174): in the build guide and in `axonity_conventions`. */
+/** How a change is tested (axonity-mcp#174): a section of the build guide. */
 export const TESTING_SECTION = `## Testing a change
 
 - **Test the new version of the real workflow, on staging.** Make the change
@@ -1606,7 +1608,7 @@ export function registerConventions(server: McpServer, client: AxonityClient): v
       content: [
         {
           type: "text" as const,
-          text: `${CONVENTIONS}\n${TESTING_SECTION}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
+          text: `${CONVENTIONS}\n${PLACEMENT_MAP_SECTION}\n${await readPlacementRules(client)}`,
         },
       ],
     }),
