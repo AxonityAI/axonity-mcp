@@ -87,6 +87,19 @@ const SCOPE = z
       "otherwise `table:orders_monthly` or `column:orders_monthly.net_revenue`.",
   );
 
+const BROADER = z
+  .string()
+  .describe(
+    "The name of an existing concept this one falls under. `\"\"` makes it a " +
+      "root. An unknown name or a loop is refused, with the reason.",
+  );
+const RELATED = z
+  .array(z.string())
+  .describe(
+    "Names of existing related concepts. The link holds in both directions. " +
+      "`[]` removes all links of this concept, on the other side too.",
+  );
+
 const PUBLISHING =
   "\n\nNOT LIVE UNTIL PUBLISHED. The concepts live in one table, and every " +
   "write answers with its `tableId`; request_publish_data_table on that id " +
@@ -136,6 +149,8 @@ export function registerConceptTools(
       synonyms: SYNONYMS.optional(),
       refersTo: REFERS_TO.optional(),
       scope: SCOPE.optional(),
+      broader: BROADER.optional(),
+      related: RELATED.optional(),
     },
     async (fields) => guard(async () => jsonResult(await client.post(BASE, fields))),
   );
@@ -144,7 +159,12 @@ export function registerConceptTools(
     "update_concept",
     "Change named fields of one concept; the fields you do not send keep " +
       "their values. Sending `\"\"` or `[]` is a real edit — it clears that " +
-      "field." +
+      "field. " +
+      "\n\n`narrower` is not set here: it follows from the `broader` of the " +
+      "concept below, and list_concepts shows it. If list_concepts says " +
+      "`hierarchyAvailable: false`, the table does not have the `broader` and " +
+      "`related` columns yet; request_publish_data_table on its `tableId` " +
+      "brings them in." +
       PUBLISHING,
     {
       id: pathId.describe("The concept's id (from list_concepts)."),
@@ -155,6 +175,8 @@ export function registerConceptTools(
       synonyms: SYNONYMS.optional(),
       refersTo: REFERS_TO.optional(),
       scope: SCOPE.optional(),
+      broader: BROADER.optional(),
+      related: RELATED.optional(),
     },
     async ({ id, ...changes }) =>
       guard(async () => jsonResult(await client.patch(`${BASE}/${seg(id)}`, changes))),
