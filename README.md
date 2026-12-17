@@ -503,7 +503,9 @@ across these routes — the tool parameter names say which.
     `breaks_measure`.
   - **Concepts**: `list_concepts`, `create_concept`, `update_concept`,
     `delete_concept` — kind (concept, state, metric, rule), name, meaning,
-    synonyms, what it refers to, owner. They are rows of one table the
+    synonyms, what it refers to, owner, `broader` (the concept it falls
+    under) and `related` (related concepts; `narrower` follows from
+    `broader` and shows in `list_concepts`). They are rows of one table the
     platform keeps per workspace, so they are published with
     `request_publish_data_table` on the `tableId` every write returns.
   - **What moves a number** (influences): `list_measure_influences`,
