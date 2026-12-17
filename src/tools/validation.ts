@@ -481,7 +481,7 @@ export function registerApprovalTools(
           r.entityType === "flow" ? { ...r, entityType: "method" as const } : r,
         );
         const answer = await client.post("/api/v1/publish-approvals/bulk", { requests: current });
-        return jsonResult(withTestNameNotices(answer, await namesOfBulk(client, current, answer)));
+        return jsonResult(withTestNameNotices(answer, await namesOfBulk(client, answer)));
       }),
   );
 

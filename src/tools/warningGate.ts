@@ -226,7 +226,7 @@ function throwForWarnings(workflowId: string, warnings: ValidationIssue[]): neve
 }
 
 /** How many readiness reads of a bulk run at the same time. */
-const READ_GROUP = 10;
+export const READ_GROUP = 10;
 
 export interface ObjectRef {
   entityType: string;

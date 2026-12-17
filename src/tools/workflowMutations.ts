@@ -25,6 +25,7 @@ import type { AxonityClient } from "../client.js";
 import { AxonityApiError } from "../errors.js";
 import { guard, jsonResult } from "./result.js";
 import { pathId, seg } from "../ids.js";
+import { NOTICES_NOTE, withTestNameNotices } from "./testNames.js";
 
 /** A required literal — an agent cannot satisfy it by filling in a default. */
 const CONFIRM = z
@@ -461,7 +462,8 @@ export function registerWorkflowMutations(
       "here is REFUSED with a 422 naming the field, while round-tripping it " +
       "unchanged passes. The failure policy is on each start (onFailure on a " +
       "schedule or conditional start), not on the workflow. So read, edit, write is safe, and re-linking a " +
-      "workflow is a separate call.",
+      "workflow is a separate call." +
+      NOTICES_NOTE,
     {
       id: pathId.describe("The workflow's id."),
       expectedVersion: z
@@ -481,10 +483,15 @@ export function registerWorkflowMutations(
         );
         // One document written, so appliedCount is 1 — the same shape as a
         // single-command sequence, which is what a caller compares against.
-        return jsonResult({
-          ...summarizeMutation(response, 1, returnDocument === true),
-          validation: await catalogVerdict(client, id),
-        });
+        return jsonResult(
+          withTestNameNotices(
+            {
+              ...summarizeMutation(response, 1, returnDocument === true),
+              validation: await catalogVerdict(client, id),
+            },
+            [document.name],
+          ),
+        );
       }),
   );
 

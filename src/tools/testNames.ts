@@ -10,7 +10,7 @@
 
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
-import { READINESS_PATH } from "./readiness.js";
+import { READ_GROUP } from "./warningGate.js";
 import { MAX_REASON_CHARS, cap } from "./workflowMutations.js";
 
 export interface TestNameNotice {
@@ -43,7 +43,11 @@ export function testNameNotices(names: readonly unknown[]): TestNameNotice[] {
   return [...found.values()];
 }
 
-/** The answer with `notices` beside it when any of the names has the word "test"; else the answer as it was. */
+/**
+ * The answer with `notices` beside it when any of the names has the word "test"; else the answer as it was.
+ * An answer that has a `notices` of its own keeps it: a list gets ours after it, anything else
+ * keeps its field and ours goes under `testNameNotices`.
+ */
 export function withTestNameNotices(answer: unknown, names: readonly unknown[]): unknown {
   const notices = testNameNotices(names);
   if (notices.length === 0) return answer;
@@ -51,7 +55,10 @@ export function withTestNameNotices(answer: unknown, names: readonly unknown[]):
     answer !== null && typeof answer === "object" && !Array.isArray(answer)
       ? (answer as Record<string, unknown>)
       : { result: answer };
-  return { ...base, notices };
+  // A `notices` the platform already put there is not ours to overwrite.
+  if (!("notices" in base)) return { ...base, notices };
+  if (Array.isArray(base.notices)) return { ...base, notices: [...base.notices, ...notices] };
+  return { ...base, testNameNotices: notices };
 }
 
 /** The name a write answered with, else the one it was sent. */
@@ -59,44 +66,26 @@ export function nameOfWrite(answer: unknown, sent: Record<string, unknown> | und
   return (answer as { name?: unknown } | null)?.name ?? sent?.name;
 }
 
-interface Requested {
-  entityType: string;
-  entityId?: string;
-}
-
-/** How many names of a bulk are read at the same time. */
-const READ_GROUP = 10;
-
 /**
- * The names of the entries a bulk got through. The bulk's own answer has ids
- * only. A name that cannot be read is no notice, never a failed request: the
- * request has gone through by now.
+ * The names of the entries a bulk got through. Flow's answer to a bulk has no
+ * names: a success carries the id of the approval it made (a failure carries
+ * the entity id), so the name is read from that approval, once per success and
+ * never as a whole workflow document. A name that cannot be read is no notice,
+ * never a failed request: the request has gone through by now.
  */
-export async function namesOfBulk(
-  client: AxonityClient,
-  requests: readonly Requested[],
-  answer: unknown,
-): Promise<unknown[]> {
+export async function namesOfBulk(client: AxonityClient, answer: unknown): Promise<unknown[]> {
   const results = (answer as { results?: unknown } | null)?.results;
   if (!Array.isArray(results)) return [];
-  const through = new Set(
-    results.flatMap((r: { id?: unknown; success?: unknown }) => (r?.success === true ? [r.id] : [])),
+  const approvalIds = results.flatMap((r: { id?: unknown; success?: unknown }) =>
+    r?.success === true && typeof r.id === "string" ? [r.id] : [],
   );
-  const wanted = requests.filter((r) => r.entityId !== undefined && through.has(r.entityId));
   const names: unknown[] = [];
-  for (let i = 0; i < wanted.length; i += READ_GROUP) {
+  for (let i = 0; i < approvalIds.length; i += READ_GROUP) {
     names.push(
       ...(await Promise.all(
-        wanted.slice(i, i + READ_GROUP).map(async (r) => {
+        approvalIds.slice(i, i + READ_GROUP).map(async (id) => {
           try {
-            const read =
-              r.entityType === "workflow"
-                ? await client.get<{ name?: unknown }>(`/api/v1/workflows/${seg(String(r.entityId))}`)
-                : await client.get<{ name?: unknown }>(READINESS_PATH, {
-                    entityType: r.entityType,
-                    entityId: r.entityId,
-                  });
-            return read?.name;
+            return (await client.get<{ entityName?: unknown }>(`/api/v1/publish-approvals/${seg(id)}`))?.entityName;
           } catch {
             return undefined;
           }
