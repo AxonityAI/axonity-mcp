@@ -35,7 +35,7 @@ import {
 import { currentSpelling, defineTool, formerName } from "./aliases.js";
 import { guard, jsonResult } from "./result.js";
 import { withReadinessVerdict, READINESS_NOTE } from "./readiness.js";
-import { nameOfWrite, withTestNameNotices } from "./testNames.js";
+import { NOTICES_NOTE, nameOfWrite, withTestNameNotices } from "./testNames.js";
 import {
   refuseWhileObjectWarns,
   refuseWhileWorkflowWarns,
@@ -421,6 +421,7 @@ export function registerEntityTools(
         `with its id and version.` +
         (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
         (readiness ? READINESS_NOTE : "") +
+        NOTICES_NOTE +
         (def.createNote ? `\n\n${def.createNote}` : ""),
       {
         fields: z
@@ -465,6 +466,7 @@ export function registerEntityTools(
         : "") +
       (singular === "workflow" ? WORKFLOW_VALIDATION_NOTE : "") +
       (readiness ? READINESS_NOTE : "") +
+      NOTICES_NOTE +
       (def.updateWarning ? `\n\n${def.updateWarning}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),
@@ -618,6 +620,7 @@ export function registerEntityTools(
       `pending approval (with its readiness).` +
       `\n\n${READ_THE_STATUS}` +
       (singular === "workflow" ? "" : WARNING_HOLDS_BACK) +
+      NOTICES_NOTE +
       (def.publishNote ? `\n\n${def.publishNote}` : ""),
     {
       id: pathId.describe(`The ${singular}'s id.`),

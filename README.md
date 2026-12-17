@@ -899,11 +899,21 @@ write. The guide itself is offered twice, with the same text:
 
 - **Prompt `build-or-change-agent`** and **resource `axonity://authoring/guide`**:
   the working method (read the published version live, a placement map, the
-  smallest change, one release, test on the real workflow), one line per layer
+  smallest change, one release, test on the real workflow), the testing rules
+  (the new version of the real workflow on staging, no test copy, no test part
+  on the whole workspace, clean up after), one line per layer
   for where a rule belongs (knowledge table, skill, reference doc, policy,
   persona, output schema with validator, code, model), and the placement rules
   this deployment serves, read live on every request. When those cannot be
   read, the guide says that part is not available and the rest stays usable.
+
+A write (`create_*`, `update_*`) or a publish request (`request_publish_*`,
+`request_publish_bulk`, `request_publish_release`) whose part has the word
+"test" or "testversie" in its name answers with `notices`: one entry per name
+(`code: "test_name"`, `name`, `message`). The word counts on a word boundary
+(`latest` and `contest` do not). It is a notice, not a validation warning: it is
+not in `validation` or `readiness`, it holds no publication back, and asking
+again with the same name goes through.
 
 Local and hosted give the same instructions, prompt and resources
 (`test/hosted.prompts.test.ts`); the hosted connector replays them per request

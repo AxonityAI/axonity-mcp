@@ -116,3 +116,8 @@ export function namesOfRelease(answer: unknown): unknown[] {
     ...members.filter((m) => m?.state !== "unchanged" && m?.state !== "missing").map((m) => m?.name),
   ];
 }
+
+/** The sentence the tools that answer with `notices` carry. Says what the answer holds, not who may ask. */
+export const NOTICES_NOTE =
+  "\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do " +
+  "(rename it or clean up). It is a notice, not a validation warning, and holds nothing back.";
