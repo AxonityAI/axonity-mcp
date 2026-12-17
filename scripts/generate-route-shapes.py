@@ -55,15 +55,22 @@ def respell_files(node, spelling):
     return node
 
 
-# Two Flow versions run at once (staging ahead of production), so a route whose
-# answer moved can have two valid forms. The snapshot pins one; the hash of the
-# other, taken from Flow's own OpenAPI dump (see test/fixtures/README.md), is
-# listed here and accepted next to it. Drop the entry when the snapshot is
-# re-taken on a Flow that every deploy runs.
-OTHER_FORMS = {
-    # axonity-flow#3468 (d338b8659) added `stepSettings` to the answer.
-    "GET /api/v1/workflows/operations": ["5eab2e441541"],
-}
+# Flow runs in more than one version at once (production behind main, and the
+# pin behind both), so a route whose form moved has more than one valid form.
+# The snapshot pins one; the forms Flow itself reports are read from its own
+# contract exports (compute_contract, see test/fixtures/README.md), one per Flow
+# version, and every one that differs from the pin is accepted next to it, for
+# that route only. A re-take of an export replaces its file: no list to keep here.
+FLOW_CONTRACTS = ROOT / "test/fixtures/flow-contracts"
+
+
+def flow_forms():
+    """Route -> the forms Flow's contract exports report for it."""
+    forms = {}
+    for path in sorted(FLOW_CONTRACTS.glob("*.json")):
+        for route, digest in json.loads(path.read_text())["routeShapes"].items():
+            forms.setdefault(route, []).append(digest)
+    return forms
 
 
 def refs(node):
@@ -111,15 +118,18 @@ def shapes_of(spec, spelling=None):
 
 
 def variants_of(spec, primary):
-    """Extra accepted hashes per route: the other spellings of its file fields, and OTHER_FORMS."""
+    """Extra accepted hashes per route: the other spellings of its file fields, and the forms of Flow's exports."""
     found = {}
     for spelling in FILE_SPELLINGS:
         for route, digest in shapes_of(spec, spelling).items():
             if digest != primary[route] and digest not in found.get(route, []):
                 found.setdefault(route, []).append(digest)
-    for route, digests in OTHER_FORMS.items():
-        if route in primary:
-            found.setdefault(route, []).extend(d for d in digests if d != primary[route] and d not in found.get(route, []))
+    for route, digests in flow_forms().items():
+        if route not in primary:
+            continue
+        for digest in digests:
+            if digest != primary[route] and digest not in found.get(route, []):
+                found.setdefault(route, []).append(digest)
     return {route: sorted(found[route]) for route in sorted(found)}
 
 
@@ -128,7 +138,7 @@ if __name__ == "__main__":
     shapes = shapes_of(spec)
     output = "// Generated from the pinned OpenAPI snapshot by scripts/generate-route-shapes.py.\n"
     output += "export const ROUTE_SHAPES: Readonly<Record<string, string>> = " + json.dumps(shapes, indent=2) + ";\n"
-    output += ("// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and OTHER_FORMS, both in the generator.\n"
+    output += ("// Other accepted forms of a route: file-field spellings (FILE_SPELLINGS) and the forms in Flow's exports (test/fixtures/flow-contracts/).\n"
                "export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> = "
                + json.dumps(variants_of(spec, shapes), indent=2) + ";\n")
     if "--stdout" in sys.argv:
