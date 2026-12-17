@@ -77,7 +77,8 @@ export function registerEntityContractTools(server: McpServer, client: AxonityCl
     "Read this deploy's CREATE CONTRACT per entity kind from the platform " +
       "itself, per kind: `tool` (each type's implementation, connectors " +
       "included), `agent` (its persona included), `application`, `measure`, " +
-      "`query`, `data_table`, `output_schema`, `policy`, `skill`, " +
+      "`query`, `data_table`, `data_source`, `table_database`, " +
+      "`table_relationship`, `concept`, `output_schema`, `policy`, `skill`, " +
       "`reference_doc`, `prompt_snippet`, `toolbox`, `secret`, " +
       "`conditional_trigger` and `trigger_element`. Answers `{ kinds, contracts, rulesVersion }`: per kind the " +
       "`create` and `update` fields (name, required, type, allowed values, " +

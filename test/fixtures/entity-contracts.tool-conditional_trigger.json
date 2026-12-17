@@ -143,7 +143,7 @@
       }
     },
     "tool": {
-      "contractVersion": "01aceb97eb9c",
+      "contractVersion": "bd22b4c9c6c5",
       "create": {
         "fields": [
           {
@@ -298,6 +298,20 @@
         "approval": true,
         "rules": [
           {
+            "appliesTo": {
+              "type": [
+                "connector",
+                "evaluator",
+                "executor",
+                "function",
+                "validator"
+              ]
+            },
+            "code": "archived",
+            "enforcedAt": "readiness",
+            "message": "This is archived. Unarchive it first, then publish it."
+          },
+          {
             "allowed": [
               "reads",
               "acts"
@@ -362,6 +376,35 @@
             "code": "no_implementation",
             "enforcedAt": "readiness",
             "message": "The tool has no implementation yet."
+          },
+          {
+            "appliesTo": {
+              "type": [
+                "application",
+                "connector",
+                "evaluator",
+                "executor",
+                "function",
+                "query",
+                "table",
+                "validator"
+              ]
+            },
+            "code": "slot_ref_field_not_enforced",
+            "enforcedAt": "readiness",
+            "field": "input_schema",
+            "message": null
+          },
+          {
+            "appliesTo": {
+              "type": [
+                "connector"
+              ]
+            },
+            "code": "undeclared_placeholder",
+            "enforcedAt": "readiness",
+            "field": "implementation",
+            "message": null
           },
           {
             "appliesTo": {
@@ -465,19 +508,6 @@
               "object",
               "array"
             ]
-          },
-          {
-            "allowed": [
-              "draft",
-              "active",
-              "archived"
-            ],
-            "default": null,
-            "description": "Lifecycle status of the tool.",
-            "name": "status",
-            "nullable": true,
-            "required": false,
-            "type": "string"
           },
           {
             "allowed": [
@@ -585,6 +615,18 @@
                 "nullable": true,
                 "required": false,
                 "type": "string"
+              },
+              {
+                "allowed": [
+                  "header",
+                  "template"
+                ],
+                "default": null,
+                "description": "How the credential reaches the request (#2722). 'header' (or absent): it writes the header of its own kind. 'template': it writes none and only fills the {{credential.<key>}} references in the connector's headers or body — so a Basic secret can go out as 'Authorization: Bearer {{credential.username}}'.",
+                "name": "sendAs",
+                "nullable": true,
+                "required": false,
+                "type": "string"
               }
             ]
           },
@@ -594,10 +636,11 @@
               {
                 "allowed": [
                   "rest",
-                  "graphql"
+                  "graphql",
+                  "mcp"
                 ],
                 "default": "rest",
-                "description": "rest or graphql.",
+                "description": "rest, graphql or mcp.",
                 "name": "connectorType",
                 "required": false,
                 "type": "string"
@@ -605,7 +648,8 @@
               {
                 "allowed": [
                   "rest",
-                  "graphql"
+                  "graphql",
+                  "mcp"
                 ],
                 "default": null,
                 "deprecated": true,
@@ -674,7 +718,7 @@
                 "type": "array"
               },
               {
-                "description": "A list of {key, value, enabled} entries, never an object.",
+                "description": "A list of {key, value, enabled} entries, never an object. An entry whose value is nothing but one {{input}} placeholder is left out when that input has no value; a placeholder inside a longer value stays as written.",
                 "items": {
                   "description": "A single query parameter key-value pair with enabled toggle.",
                   "shape": {
@@ -1077,6 +1121,13 @@
                 "type": "string"
               },
               {
+                "default": "",
+                "description": "The name of the MCP server's tool this connector calls (mcp). A stored tool always calls this one tool (tools/call); the tool's inputs are sent as the call's arguments, only the ones its input schema declares.",
+                "name": "mcpTool",
+                "required": false,
+                "type": "string"
+              },
+              {
                 "default": null,
                 "description": "Inputs filled from the credential's metadata: {input name: metadata key}. They override any value a caller sends (#967).",
                 "name": "secret_params",
@@ -1116,6 +1167,68 @@
                 "type": "object"
               }
             ]
+          },
+          "inputChecks": {
+            "checked": [
+              "$dynamicRef",
+              "$ref",
+              "additionalProperties",
+              "allOf",
+              "anyOf",
+              "const",
+              "contains",
+              "dependentSchemas",
+              "enum",
+              "exclusiveMaximum",
+              "exclusiveMinimum",
+              "format",
+              "items",
+              "maxItems",
+              "maxLength",
+              "maximum",
+              "minContains",
+              "minItems",
+              "minLength",
+              "minimum",
+              "multipleOf",
+              "oneOf",
+              "pattern",
+              "patternProperties",
+              "prefixItems",
+              "properties",
+              "type",
+              "unevaluatedItems",
+              "uniqueItems"
+            ],
+            "description": "Before a connector sends anything, every value a caller gives for an input is checked against what the tool's inputSchema says of that input; a value that fails is refused in words and nothing is sent. A value is checked as the text it is sent as, so the text '25' is an integer; types reads each type as named there. A value that lands in a query language (an OData $filter, SOQL, a qualifier) is only as safe as its input's pattern: give such an input a pattern anchored with ^ and $. In a pattern, $ is the end of the text and \\d and \\w are ASCII, as in JSON Schema; \\s is ASCII too and . also matches a carriage return, U+2028 and U+2029, unlike JSON Schema. A pattern is searched, so an unanchored one holds for any value that contains a match. oneOf is read as anyOf; additionalProperties holds only as a schema; a false schema (no value allowed) is not checked. Only a $ref inside the schema is followed; any other makes the schema unreadable, and a schema that cannot be read refuses every call. One check may take 0.25 s; a check that runs out of it refuses the call, and so does JSON text of an object longer than 1,000,000 characters.",
+            "formats": [
+              "date",
+              "date-time",
+              "ipv4",
+              "ipv6",
+              "time",
+              "uuid"
+            ],
+            "notChecked": [
+              "required",
+              "dependentRequired",
+              "minProperties",
+              "maxProperties",
+              "propertyNames",
+              "unevaluatedProperties",
+              "not",
+              "if",
+              "maxContains"
+            ],
+            "types": {
+              "array": "a list, or one value (an object too), checked as its one item",
+              "boolean": "true or false, or that text",
+              "integer": "an integer, or text that is one",
+              "null": "no value only; a nested null passes every type",
+              "number": "a number, or text that is one",
+              "object": "an object, or the JSON text of one, checked as that object",
+              "string": "any value: each one is sent as text"
+            }
           },
           "literalCredentialFieldPattern": "^(authorization|cookie|proxy-authorization|.*[-_]?(key|token|secret|password|credential|auth)|api[-_.]?key)$",
           "maxFileBytes": 26214400
@@ -1203,6 +1316,11 @@
                 "type": "array"
               }
             ]
+          },
+          "reservedNames": {
+            "enforcedAt": "save",
+            "field": "name",
+            "reservedBy": "isLocked"
           }
         },
         "executor": {
@@ -1310,6 +1428,8 @@
             "allowed": [
               "validators.abs_min",
               "validators.advice_follows_its_link",
+              "validators.advice_judgement_follows_contract",
+              "validators.advice_review_quotes_judgement",
               "validators.answer_is_brief",
               "validators.array_item_values_in_input_tokens",
               "validators.array_items_field_in_set",
@@ -1420,6 +1540,11 @@
                 "type": "array"
               }
             ]
+          },
+          "reservedNames": {
+            "enforcedAt": "save",
+            "field": "name",
+            "reservedBy": "isLocked"
           }
         }
       }
@@ -1428,7 +1553,9 @@
   "kinds": [
     "agent",
     "application",
+    "concept",
     "conditional_trigger",
+    "data_source",
     "data_table",
     "measure",
     "output_schema",
@@ -1438,9 +1565,11 @@
     "reference_doc",
     "secret",
     "skill",
+    "table_database",
+    "table_relationship",
     "tool",
     "toolbox",
     "trigger_element"
   ],
-  "rulesVersion": "ee97725f0aa6"
+  "rulesVersion": "045b19c26797"
 }
