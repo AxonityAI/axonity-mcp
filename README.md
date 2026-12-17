@@ -145,7 +145,8 @@ Plus:
   a content hash over all of them — same hash, nothing to re-fetch.
 - `get_entity_authoring_contract` — the platform's **create contract per
   entity kind** (`tool` with each type's implementation, `agent` with its
-  persona, `application`, `measure`, `query`, `data_table`, `output_schema`,
+  persona, `application`, `measure`, `query`, `data_table`, `data_source`,
+  `table_database`, `table_relationship`, `concept`, `output_schema`,
   `policy`, `skill`, `reference_doc`, `prompt_snippet`, `toolbox`, `secret`,
   `conditional_trigger`, `trigger_element`), read live from
   `GET /api/v1/authoring/entity-contracts` (axonity-flow#2103):
