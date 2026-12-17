@@ -104,6 +104,9 @@ async function whoReads(client: AxonityClient, tableId: string): Promise<ReachVe
       const answer = await client.get<Json>(path, cursor ? { cursor } : undefined);
       if (!Array.isArray(answer.items)) return { kind: "unavailable", why: "the answer has no list of places" };
       places.push(...asRows(answer.items));
+      if (answer.nextCursor != null && typeof answer.nextCursor !== "string") {
+        return { kind: "unavailable", why: "invalid reaches cursor; reading incomplete" };
+      }
       const next = text(answer.nextCursor);
       if (!next) break;
       if (seen.has(next)) return { kind: "unavailable", why: "reaches cursor repeated; reading incomplete" };
@@ -190,9 +193,12 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
               try {
                 const published = await client.get<Json | null>(`/api/v1/toolboxes/${seg(boxId)}/versions/published`);
                 const document = published?.document as Json | undefined;
-                if (Array.isArray(document?.toolIds)) document.toolIds.forEach((id) => ids.add(String(id)));
+                if (!Array.isArray(document?.toolIds)) throw new Error("published toolbox has no document with toolIds");
+                document.toolIds.forEach((id) => ids.add(String(id)));
               } catch (err) {
-                notes.push(`toolbox ${boxId} not available: ${reason(err)}`);
+                const why = `toolbox ${boxId} not available: ${reason(err)}`;
+                notes.push(why);
+                unavailable.push({ check: "code_versus_model", status: UNAVAILABLE, reason: why });
               }
             }
             return readAgentTools(client, { toolIds: [...ids] }, notes);
@@ -406,7 +412,7 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
           { id: "workspace_knowledge", done: !unavailable.some((u) => u.check === "workspace_knowledge") },
           { id: "test_name", done: true },
           { id: "same_topic_in_two_elements", done: true },
-          { id: "code_versus_model", done: true },
+          { id: "code_versus_model", done: !unavailable.some((u) => u.check === "code_versus_model") },
         ];
 
         return jsonResult({
@@ -427,9 +433,9 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
             },
             code: {
               rule: CODE_RULE,
-              status: "oordeel van het model nodig",
+              status: unavailable.some((u) => u.check === "code_versus_model") ? UNAVAILABLE : "oordeel van het model nodig",
               elements: codeElements,
-              ...(codeElements.length === 0 ? { note: "The agent has no code elements to judge." } : {}),
+              ...(codeElements.length === 0 && !unavailable.some((u) => u.check === "code_versus_model") ? { note: "The agent has no code elements to judge." } : {}),
             },
           },
           notes,

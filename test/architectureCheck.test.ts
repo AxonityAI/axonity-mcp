@@ -488,6 +488,23 @@ describe("175-AC5 an unknown agent or one that may not be read is a clear error,
 });
 
 describe("175-AC6 every code element is listed for the model's judgement, against the rule of Jonathan, verbatim", () => {
+  it.each([new AxonityApiError("forbidden", 403), new AxonityApiError("missing", 404), new Error("network down"), null, { document: null }])("175-AC6 incomplete toolbox is unavailable: %s", async (response) => {
+    const routes = emptyAgentRoutes({
+      [`/api/v1/agents/${EMPTY_AGENT}`]: { id: EMPTY_AGENT, toolIds: [], toolboxIds: ["box"] },
+      "/api/v1/toolboxes/box/versions/published": response,
+    });
+    const map = body(await run(routes, { agentId: EMPTY_AGENT }).result);
+    expect(map.unavailable).toEqual(expect.arrayContaining([expect.objectContaining({ check: "code_versus_model", status: UNAVAILABLE, reason: expect.any(String) })]));
+    expect(map.checked).not.toContain("code_versus_model");
+    expect(map.material.code.note ?? "").not.toMatch(/no code elements/i);
+  });
+
+  it("175-AC3 non-string reaches cursor is incomplete", async () => {
+    const routes = agentRoutes({ "/api/v1/data-tables/tb-1/reaches": { items: [], nextCursor: 42 } });
+    const map = body(await run(routes, { agentId: AGENT }).result);
+    expect(map.unavailable).toEqual(expect.arrayContaining([expect.objectContaining({ check: "table_not_read", tables: expect.arrayContaining(["tb-1"]) })]));
+    expect(finding(map, "table_not_read").some((f: any) => f.id === "tb-1")).toBe(false);
+  });
   const code = async (args: Record<string, unknown>, routes: Routes) => body(await run(routes, args).result).material.code;
 
   it("175-AC6 unit: tools of type function, validator and evaluator are listed, with the fixed fields; a table or connector tool is not", async () => {
