@@ -53,6 +53,29 @@ function setup() {
 }
 
 describe("a query is an entity of its own (#91)", () => {
+  it("208-AC1 describes the current SQL and source used to fill a table, including drafts", () => {
+    const text = setup().descriptions.get("update_query")!;
+    expect(text).toMatch(/table fill reads the current SQL and data source, even from a draft/i);
+  });
+
+  it("208-AC2 describes the published snapshot used by the certified tool", () => {
+    const text = setup().descriptions.get("update_query")!;
+    expect(text).toMatch(/certified query tool reads the published snapshot/i);
+  });
+
+  it("208-AC3 forwards SQL, dataSourceId and expectedVersion to the query route", async () => {
+    const { handlers, client } = setup();
+    await handlers.get("update_query")!({ id: "q1", expectedVersion: 4, fields: { sql: "select 1", dataSourceId: "s2" } });
+    expect(client.put).toHaveBeenCalledWith("/api/v1/queries/q1", {
+      sql: "select 1", dataSourceId: "s2", expectedVersion: 4,
+    });
+  });
+
+  it("208-AC4 describes behavior without claims about who may call the tool", () => {
+    const text = setup().descriptions.get("update_query")!;
+    expect(text).not.toMatch(/\b(token|permission|authori[sz]ed|allowed|may (?:call|update|set))\b/i);
+  });
+
   it("gets the whole family, publish request and versions included", () => {
     const { handlers } = setup();
     for (const name of [
