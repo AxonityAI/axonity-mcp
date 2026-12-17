@@ -213,11 +213,6 @@ export const FORBIDDEN: Rule[] = [
   // inventing a parallel graph reader would make the schema surface an
   // unreviewed second modelling API.
   { label: "table database relationship graph (no MCP modelling API)", path: /\/api\/v1\/table-databases\/[^/]+\/schema$/ },
-  // Verifying a relationship changes its persisted verification outcome based
-  // on live table data. That is a human data-quality decision: when values are
-  // missing the caller must interpret them, and an MCP token must not mark the
-  // relationship verified on behalf of that review.
-  { label: "verify table relationship (human data-quality decision)", path: /\/api\/v1\/table-relationships\/[^/]+\/verify$/ },
 
   // ---- axonity-mcp#59 — the last stacks, answered -----------------------
 
@@ -488,10 +483,6 @@ export const FORBIDDEN: Rule[] = [
   // administrator's screen action, not tenant authoring through this token.
   { label: "mailbox diagnostics and messages (human mail screen)", path: /^\/api\/v1\/mail\/mailboxes(\/|$)/ },
   { label: "mail delivery decisions (human mail screen)", path: /^\/api\/v1\/mail\/messages\/[^/]+\/[^/]+$/ },
-  // Concept-relationship rows are the experimental semantic graph's direct
-  // table edits. The MCP has no reviewed graph authoring contract for them, so
-  // it must not turn an internal row API into an unvalidated modelling tool.
-  { label: "concept relationship rows (no MCP graph authoring API)", path: /^\/api\/v1\/concept-relationships(\/|$)/ },
   // This generic object catalogue has no typed object contract. The connector
   // exposes typed tenant entities only; an untyped catch-all would bypass their
   // validation and lifetime rules.
