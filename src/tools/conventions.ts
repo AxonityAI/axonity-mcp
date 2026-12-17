@@ -1450,6 +1450,20 @@ async function readServedRules(
 }
 
 /**
+ * The line between code and the model, as the owner of the platform gave it
+ * (axonity-mcp#175). It stands here and nowhere else: the placement map quotes
+ * it, and `review_agent_architecture` hands it to the model as the rule to judge
+ * each code element by. Verbatim: no paraphrase, no example, no threshold.
+ */
+export const CODE_RULE = {
+  source: "Jonathan, 16/12/2026",
+  text:
+    "grens aandeel code vs model. dat is zeer moeilijk te bepalen. het moet een balans zijn. " +
+    "we zijn een guardrailed agentic platform. voor mij is het vooral: je mag niet beginnen met code te werken op " +
+    "dingen die interpretatie nodig hebben, want dan ga je eindeloos veel uitzonderingen hebben",
+} as const;
+
+/**
  * Where a piece of knowledge belongs, for the layers around the prompt elements
  * (story 170). It names no rule of Flow's own elements: where persona, policy,
  * skill, reference doc and step activities meet is the platform's rule, served
@@ -1469,7 +1483,7 @@ them.
 - **Policy** — a hard rule that holds everywhere; not how to do a task and not a preference.
 - **Persona** — who the agent is; never rules.
 - **Output schema with validator** — enforcing a shape or a check, not asking for it in prose; a failed check goes back to the model once, with its reason.
-- **Code** — fetching, preparing and enforcing; never writing sentences and never overriding a decision of the model.
+- **Code** — fetching, preparing and enforcing; never writing sentences and never overriding a decision of the model. Where the line between code and model lies is no number; ${CODE_RULE.source}, verbatim: "${CODE_RULE.text}"
 - **Model** — drafting and choosing; not looking up, counting or enforcing.
 `;
 

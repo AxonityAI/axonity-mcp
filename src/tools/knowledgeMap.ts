@@ -31,22 +31,45 @@ import { pathId, seg } from "../ids.js";
 
 type Json = Record<string, unknown>;
 
-const NOT_SEEN =
+export const NOT_SEEN =
   "A function tool can read a table in its code; this reading does not see that. " +
   "Whether a skill is actually loaded in a run is the model's behaviour and shows in the runs, not in the links.";
 
-const KNOWLEDGE = [
+export const KNOWLEDGE = [
   { kind: "skill", path: "skills-v2", rowsKey: "skills" },
   { kind: "policy", path: "policies", rowsKey: "policies" },
   { kind: "reference_doc", path: "reference-docs", rowsKey: "references" },
 ] as const;
 
-const asRows = (value: unknown): Json[] =>
+export const asRows = (value: unknown): Json[] =>
   Array.isArray(value) ? value.filter((r): r is Json => typeof r === "object" && r !== null) : [];
 
-const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
+export const text = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
-const reason = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+export const reason = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** The tools an agent holds, each read once; a tool that cannot be read is a note and has no `tool`. */
+export async function readAgentTools(
+  client: AxonityClient,
+  agent: Json,
+  notes: string[],
+): Promise<{ toolId: string; tool: Json | undefined }[]> {
+  const toolIds = Array.isArray(agent.toolIds) ? agent.toolIds.map(String) : [];
+  return Promise.all(
+    toolIds.map(async (toolId) => {
+      try {
+        return { toolId, tool: await client.get<Json>(`/api/v1/tools/${seg(toolId)}`) };
+      } catch (err) {
+        notes.push(`tool ${toolId} not available: ${reason(err)}`);
+        return { toolId, tool: undefined };
+      }
+    }),
+  );
+}
+
+/** The table a table tool names; a function tool names none (its code is not read). */
+export const tableOfTool = (tool: Json | undefined): string | undefined =>
+  text((tool?.implementation as Json | null | undefined)?.tableId);
 
 interface KnowledgeRow {
   kind: string;
@@ -168,20 +191,9 @@ export function registerKnowledgeMapTools(server: McpServer, client: AxonityClie
 
         // The tables behind an agent's table tools: the tool names its table.
         if (agent) {
-          const toolIds = Array.isArray(agent.toolIds) ? agent.toolIds.map(String) : [];
-          const found = await Promise.all(
-            toolIds.map(async (toolId) => {
-              try {
-                const tool = await client.get<Json>(`/api/v1/tools/${seg(toolId)}`);
-                const impl = tool.implementation as Json | null | undefined;
-                return { toolId, tableId: text(impl?.tableId) };
-              } catch (err) {
-                notes.push(`tool ${toolId} not available: ${reason(err)}`);
-                return { toolId, tableId: undefined };
-              }
-            }),
-          );
-          for (const { toolId, tableId } of found) {
+          const found = await readAgentTools(client, agent, notes);
+          for (const { toolId, tool } of found) {
+            const tableId = tableOfTool(tool);
             if (tableId) tableRow(tableId).viaTools.push(toolId);
           }
         }

@@ -52,7 +52,7 @@ approval of each call is the guard.
 
 ## Tools
 
-590 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
+591 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
 rules — drafts vs live, optimistic locking, per-entity fields, delete/restore,
 and how to tell a retryable error from one that will never succeed.
 `axonity_semantic_conventions` is its counterpart for one job only: building a
@@ -329,6 +329,20 @@ across these routes — the tool parameter names say which.
   answer: the link that brings each (`linkSource`), the step or tool that leads
   to it, and a table's `versioning` and row count. A table a function tool
   reads in its code is not seen, and the answer says so.
+- **Is this agent built in the right layers?**: `review_agent_architecture({ agentId, workflowId? })`
+  is a read-only check of one agent. `findings` are facts from Flow: a table its
+  tools lead to for which Flow names no place that reads the rows
+  (`GET /data-tables/{id}/reaches`, field `reads`), knowledge connected to the
+  whole workspace (`GET /workspace/knowledge-choices`), and a part whose name has
+  the word "test" (the word-boundary rule of the `notices` that the writes carry). `material` is what the reader of the answer judges: the skills,
+  policies, reference docs and plan lines with their text and place (one topic,
+  one place), and every code element (function, validator and evaluator tools,
+  decisions that branch with an evaluator) next to the line between code and
+  model, verbatim. The tool recognises no topic and decides nothing. The size of
+  activities, skills and reference docs and the names in them say "niet
+  beschikbaar op deze deploy" until they are read from Flow; so does a check
+  whose route Flow does not serve (or serves without `reads`), and the rest of
+  the answer stays.
 - **What uses this?**: `list_workflows_using({ entityKind, entityId })` names
   the workflows that reference a tool, agent, method, output schema or workflow,
   **and the steps they reference it in**, with `draft`/`published` per hit.
@@ -1071,7 +1085,7 @@ These are enforced by the backend, not merely by convention:
   schema; `test/conformance.test.ts` fails if a route or documented enum
   diverges (see `test/fixtures/README.md`).
 - **Every backend route is accounted for, and the build says so.**
-  `test/completeness.test.ts` partitions all 973 operations in the pinned
+  `test/completeness.test.ts` partitions all 974 operations in the pinned
   snapshot using four classifiers. For tenant-API routes it checks for
   *covered by a tool* or *excluded by a rule that carries a
   written reason*, with an explicit temporary exception for the unresolved

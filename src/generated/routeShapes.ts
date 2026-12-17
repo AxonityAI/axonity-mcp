@@ -452,6 +452,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/workflows/{workflow_id}/versions/deleted": "f199175413c9",
   "GET /api/v1/workflows/{workflow_id}/versions/{version}": "ce0e0ead4449",
   "GET /api/v1/workflows/{workflow_id}/webhook-triggers": "7a150fef45f5",
+  "GET /api/v1/workspace/knowledge-choices": "4d87ee1d4974",
   "PATCH /api/v1/admin/wake-tasks/{task_id}": "a5cf2079208e",
   "PATCH /api/v1/agents/{agent_id}/versions/major/{major_version}": "890ca5f06ac7",
   "PATCH /api/v1/app-surface/tables/{table}/rows/{row_id}": "6d70204ac785",
@@ -1008,6 +1009,9 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
   "GET /api/v1/config/values": [
     "d198dbaf1a50"
   ],
+  "GET /api/v1/data-tables/{table_id}/reaches": [
+    "41d8626c1f6a"
+  ],
   "GET /api/v1/flow-apps": [
     "06e203723e6d"
   ],
@@ -1042,7 +1046,7 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "0124913a9f85"
   ],
   "GET /api/v1/publish-approvals/release/readiness": [
-    "f8d6998bb4e6"
+    "5aef15dbe6ae"
   ],
   "GET /api/v1/publish-approvals/release/{release_id}": [
     "5fe9858788f9"
