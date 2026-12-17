@@ -11,6 +11,16 @@ diff in review.
 
 ## Provenance
 
+- **`entity-contracts.tool-conditional_trigger.json` re-recorded (axonity-mcp#192), 2026-12-17.**
+  From axonity-flow `main` at `3e7e8f4f349905993130fdef07fe0faae99c43cc` (#3489, story #3479: the route
+  now also serves `concept` and `table_relationship`; `data_source` and `table_database` were not yet in
+  the old recording either). A clean `git archive` of that sha in a Render sandbox, python 3.13,
+  `pip install .[sandbox]`, `ENVIRONMENT=development`, no database. The route
+  `GET /api/v1/authoring/entity-contracts?kinds=tool,conditional_trigger` is called through the ASGI
+  app (`TestClient`, `get_auth_context` overridden) and the answer written with `indent=2`,
+  `sort_keys=True`, `ensure_ascii=False`, no trailing newline, like the file it replaces. `kinds` is now
+  nineteen; `rulesVersion` `045b19c26797`. The route form in `src/generated/routeShapes.ts` is unchanged.
+
 - **Pin checked against Flow production and Flow `main` (axonity-mcp#195), 2026-12-17.**
   `flow-contracts/` holds Flow's own contract export (`deploy_contract_service.compute_contract(app)`
   with its `MIN_CONNECTOR_VERSION`, `ENVIRONMENT=development`, no database, the two dev prefixes of
