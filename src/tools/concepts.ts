@@ -97,7 +97,9 @@ const RELATED = z
   .array(z.string())
   .describe(
     "Names of existing related concepts. The link holds in both directions. " +
-      "`[]` removes all links of this concept, on the other side too.",
+      "`[]` removes all links of this concept, on the other side too. " +
+      "A list replaces the concept's whole list: read the current `related` " +
+      "in list_concepts and send it with the change.",
   );
 
 const PUBLISHING =
@@ -159,7 +161,7 @@ export function registerConceptTools(
     "update_concept",
     "Change named fields of one concept; the fields you do not send keep " +
       "their values. Sending `\"\"` or `[]` is a real edit — it clears that " +
-      "field. " +
+      "field." +
       "\n\n`narrower` is not set here: it follows from the `broader` of the " +
       "concept below, and list_concepts shows it. If list_concepts says " +
       "`hierarchyAvailable: false`, the table does not have the `broader` and " +
