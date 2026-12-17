@@ -19,7 +19,12 @@ export interface TestNameNotice {
   message: string;
 }
 
-const TEST_WORD = /test/i;
+/**
+ * The word "test" or "testversie", with no letter before or after: "latest",
+ * "contest" and "testing" are other words. A digit or a sign next to it is a
+ * boundary ("test2", "test_run", "(test)").
+ */
+const TEST_WORD = /(?<!\p{L})test(?:versie)?(?!\p{L})/iu;
 
 /** One notice per distinct name that has the word "test"; what is not a name is skipped. */
 export function testNameNotices(names: readonly unknown[]): TestNameNotice[] {
