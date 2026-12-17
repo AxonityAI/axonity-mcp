@@ -222,7 +222,7 @@ describe("174-AC2 a write or a publish request with a test name answers with a n
     // the name comes from the approval, once per success; no whole workflow document for a name
     const reads = get.mock.calls.map((c) => c[0] as string);
     expect(reads.filter((p) => p.startsWith("/api/v1/publish-approvals/approval-for-"))).toHaveLength(2);
-    expect(reads.filter((p) => p.startsWith("/api/v1/workflows/"))).toEqual([`/api/v1/workflows/${OTHER}`]);
+    expect(reads.filter((p) => p.startsWith("/api/v1/workflows/"))).toEqual([]);
     names.clear();
   });
 
