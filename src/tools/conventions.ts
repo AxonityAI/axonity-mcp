@@ -1471,6 +1471,9 @@ them.
 - **Model** — drafting and choosing; not looking up, counting or enforcing.
 `;
 
+/** How a change is tested (axonity-mcp#174). Stub: filled in after the tests. */
+export const TESTING_SECTION = "";
+
 /** Read this deploy's placement rules, or say why not. Exported for testing. */
 export async function readPlacementRules(client: AxonityClient): Promise<string> {
   return readServedRules(
