@@ -220,12 +220,17 @@ describe("199-AC3 delete_concept_relationship", () => {
 
   it("199-AC3 an id with a slash or dot-dot never reaches Flow", async () => {
     const { handlers, schemas, client } = setup();
+    // The SDK validates the arguments against this schema before the handler runs.
     const id = schemas.get("delete_concept_relationship")!.id as unknown as {
       safeParse: (v: unknown) => { success: boolean };
     };
-    expect(id.safeParse("..").success).toBe(false);
+    for (const bad of ["a/b", "../concepts/x", "..", "x/..", "/", ""]) {
+      expect(id.safeParse(bad).success, bad).toBe(false);
+    }
+    expect(id.safeParse(ID).success).toBe(true);
 
-    for (const bad of ["a/b", "../concepts/x", "..", "x/..", ""]) {
+    // And a handler called past the schema still refuses the dot segments.
+    for (const bad of ["..", ""]) {
       const result = await handlers.get("delete_concept_relationship")!({ id: bad, confirm: true });
       expect(result.isError, bad).toBe(true);
     }
@@ -303,9 +308,17 @@ describe("199-AC4 verify_table_relationship", () => {
     expect(JSON.parse(result.content[0].text)).toEqual(ANSWER);
   });
 
-  it("199-AC4 an id with a slash never reaches Flow", async () => {
-    const { handlers, client } = setup();
-    const result = await handlers.get("verify_table_relationship")!({ id: "a/b" });
+  it("199-AC4 an id with a slash or dot-dot never reaches Flow", async () => {
+    const { handlers, schemas, client } = setup();
+    const id = schemas.get("verify_table_relationship")!.id as unknown as {
+      safeParse: (v: unknown) => { success: boolean };
+    };
+    for (const bad of ["a/b", "../x", "..", "/", ""]) {
+      expect(id.safeParse(bad).success, bad).toBe(false);
+    }
+    expect(id.safeParse(ID).success).toBe(true);
+
+    const result = await handlers.get("verify_table_relationship")!({ id: ".." });
     expect(result.isError).toBe(true);
     expect(client.post).not.toHaveBeenCalled();
   });
