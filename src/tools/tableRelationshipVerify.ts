@@ -29,7 +29,9 @@ export function registerTableRelationshipVerify(server: McpServer, client: Axoni
       "While hasMore is true you have not seen them all — pass nextCursor " +
       "back as cursor; the check is made again for every page.",
     {
-      id: pathId.describe("The table relationship's id (from list_table_relationships)."),
+      id: pathId
+        .regex(/^[^/]*$/, "An id cannot contain '/'.")
+        .describe("The table relationship's id (from list_table_relationships)."),
       limit: z.number().int().positive().optional().describe("Page size of the missing values."),
       cursor: z
         .string()

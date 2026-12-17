@@ -328,7 +328,9 @@ export function registerConceptTools(
       "\n\nThe `id` is the row id that list_data_table_rows gives for a " +
       "relationship, on the `tableId` create_concept_relationship answered with.",
     {
-      id: pathId.describe("The relationship's row id (from list_data_table_rows)."),
+      id: pathId
+        .regex(/^[^/]*$/, "An id cannot contain '/'.")
+        .describe("The relationship's row id (from list_data_table_rows)."),
       confirm: z
         .literal(true)
         .describe("Must be true. Acknowledges the relationship is removed from the draft."),
