@@ -25396,7 +25396,7 @@
       },
       "MergeBranchRequest": {
         "additionalProperties": false,
-        "description": "Merge ``branch`` into ``into`` — by merging the pull request that is open.",
+        "description": "Start merging the exact pull request the administrator selected.",
         "properties": {
           "branch": {
             "maxLength": 200,
@@ -25404,15 +25404,29 @@
             "title": "Branch",
             "type": "string"
           },
+          "fullName": {
+            "maxLength": 400,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+            "title": "Fullname",
+            "type": "string"
+          },
           "into": {
             "maxLength": 200,
             "minLength": 1,
             "title": "Into",
             "type": "string"
+          },
+          "pullRequestNumber": {
+            "exclusiveMinimum": 0.0,
+            "title": "Pullrequestnumber",
+            "type": "integer"
           }
         },
         "required": [
           "branch",
+          "fullName",
+          "pullRequestNumber",
           "into"
         ],
         "title": "MergeBranchRequest",
@@ -25430,8 +25444,15 @@
             "type": "string"
           },
           "mergeSha": {
-            "title": "Mergesha",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mergesha"
           },
           "pullRequestNumber": {
             "title": "Pullrequestnumber",
@@ -25440,16 +25461,94 @@
           "pullRequestUrl": {
             "title": "Pullrequesturl",
             "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "default": "merged",
+            "enum": [
+              "merged",
+              "refused",
+              "already_merged",
+              "already_closed"
+            ],
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
           "branch",
           "into",
           "pullRequestNumber",
-          "pullRequestUrl",
-          "mergeSha"
+          "pullRequestUrl"
         ],
         "title": "MergeBranchResponse",
+        "type": "object"
+      },
+      "MergeJobResponse": {
+        "description": "Durable merge identity and state; terminal success carries its own answer.\n\nFailed jobs are answered with the existing HTTP error envelope instead.\nPolling this resource never calls GitHub or repeats the mutation.",
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "string"
+          },
+          "fullName": {
+            "title": "Fullname",
+            "type": "string"
+          },
+          "into": {
+            "title": "Into",
+            "type": "string"
+          },
+          "jobId": {
+            "format": "uuid",
+            "title": "Jobid",
+            "type": "string"
+          },
+          "pullRequestNumber": {
+            "title": "Pullrequestnumber",
+            "type": "integer"
+          },
+          "response": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MergeBranchResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "succeeded",
+              "failed",
+              "dead_letter"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "fullName",
+          "pullRequestNumber",
+          "branch",
+          "into",
+          "state"
+        ],
+        "title": "MergeJobResponse",
         "type": "object"
       },
       "MethodCloneRequest": {
@@ -64841,7 +64940,7 @@
     },
     "/api/v1/config/branches/merge": {
       "post": {
-        "description": "Merge ``branch`` into ``into`` by merging the pull request that is open.\n\nThe direction is not negotiable: a chain branch may only go to the next\nenvironment down the chain, a side branch only back into its own stem, and\nanything else is a 409. With no open pull request it is a 404 — open one\nfirst, so the change is reviewed where it is reviewed (B6). Audited.",
+        "description": "Durably start the selected PR's merge without provider I/O.",
         "operationId": "merge_branch_api_v1_config_branches_merge_post",
         "requestBody": {
           "content": {
@@ -64854,11 +64953,11 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "202": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MergeBranchResponse"
+                  "$ref": "#/components/schemas/MergeJobResponse"
                 }
               }
             },
@@ -64881,6 +64980,55 @@
           }
         ],
         "summary": "Merge Branch",
+        "tags": [
+          "config-deploy"
+        ]
+      }
+    },
+    "/api/v1/config/branches/merges/{job_id}": {
+      "get": {
+        "description": "Read the stored merge result under the same authority as starting it.",
+        "operationId": "merge_status_api_v1_config_branches_merges__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge Status",
         "tags": [
           "config-deploy"
         ]

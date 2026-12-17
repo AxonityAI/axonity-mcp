@@ -477,6 +477,10 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
+  "GET /api/v1/config/branches/merges/{job_id}": {
+    "class": "dicht",
+    "why": "credentials, secrets, platform, deployment, configuration"
+  },
   "GET /api/v1/config/environments": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"

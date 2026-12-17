@@ -11,6 +11,32 @@ diff in review.
 
 ## Provenance
 
+- **Merge as a durable job (axonity-flow#3525), 2026-12-17.**
+  This is a composed pin: MCP `main` at `b18fcb24c` plus only the two merge
+  operations and their three schemas (`MergeBranchRequest`, `MergeBranchResponse`,
+  `MergeJobResponse`) from Flow's exports at `b6e880c6c`, taken in the `b3525`
+  Render sandbox. The exports came from `scripts/dump_openapi.py`,
+  `scripts/dump_deploy_contract.py` and `scripts/dump_token_route_classes.py`.
+  The complete refresh was narrowed by the team leader's decision: unrelated
+  routes and schemas stay at MCP `main`, pending their own product decisions.
+  This pin contains 975 OpenAPI operations and 991 backend-contract routes;
+  it does not claim to be a complete export of one deployed Flow version.
+  The merge POST now returns 202 with `MergeJobResponse` and requires `fullName`
+  and `pullRequestNumber`. The new admin-person status route returns the stored
+  `MergeBranchResponse`, including a terminal refusal and its reason. Both routes
+  remain closed to machine credentials. Backend-generated form hashes:
+  `POST /api/v1/config/branches/merge`: `c84881d7539a`;
+  `GET /api/v1/config/branches/merges/{job_id}`: `e48c2ecce76b`.
+  Both operations remain excluded by the existing `config / migration surface`
+  rule in `src/denyList.ts`; no merge tool is added. The backend-contract hash
+  is recomputed with Flow's `stable_hash`: `ca96bd0bee24`. Its metadata labels
+  the composition rather than attributing it to the old export's build.
+  `routeShapes.ts` and `tokenRouteClasses.ts` are regenerated from these pins.
+  A full `check:contract` against the newer backend still reports pre-existing
+  drift outside these two operations; the builder report compares it with the
+  same check against the unchanged MCP-main pin.
+  The historical `flow-contracts/` exports stay as recorded.
+
 - **`reaches` with `reads` and `workspace/knowledge-choices` pinned (axonity-mcp#175), 2026-12-17.**
   `flow-contracts/main-9fc9a21fe.json` is replaced by `main-5dea574a0.json`: Flow `main` at
   `5dea574a04902aac9ee4b6b9ca9676d4241539e9` (the merge of #3502, which adds `reads` to every place of

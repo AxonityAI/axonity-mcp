@@ -156,6 +156,7 @@ export const TOKEN_ROUTE_CLASSES: Readonly<Record<string, TokenRoute>> = {
   "GET /api/v1/conditional-triggers": { class: "lezen" },
   "GET /api/v1/conditional-triggers/{trigger_id}/checks": { class: "lezen" },
   "GET /api/v1/config/branches": { class: "dicht", why: "credentials, secrets, platform, deployment, configuration" },
+  "GET /api/v1/config/branches/merges/{job_id}": { class: "dicht", why: "credentials, secrets, platform, deployment, configuration" },
   "GET /api/v1/config/environments": { class: "dicht", why: "credentials, secrets, platform, deployment, configuration" },
   "GET /api/v1/config/environments/rollback-target": { class: "dicht", why: "credentials, secrets, platform, deployment, configuration" },
   "GET /api/v1/config/environments/runtime": { class: "dicht", why: "credentials, secrets, platform, deployment, configuration" },
