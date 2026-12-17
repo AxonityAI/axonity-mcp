@@ -198,7 +198,9 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
               } catch (err) {
                 const why = `toolbox ${boxId} not available: ${reason(err)}`;
                 notes.push(why);
-                unavailable.push({ check: "code_versus_model", status: UNAVAILABLE, reason: why });
+                for (const check of ["code_versus_model", "table_not_read", "test_name"]) {
+                  unavailable.push({ check, status: UNAVAILABLE, reason: why });
+                }
               }
             }
             return readAgentTools(client, { toolIds: [...ids] }, notes);
@@ -410,7 +412,7 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
         const checks = [
           { id: "table_not_read", done: !unavailable.some((u) => u.check === "table_not_read") },
           { id: "workspace_knowledge", done: !unavailable.some((u) => u.check === "workspace_knowledge") },
-          { id: "test_name", done: true },
+          { id: "test_name", done: !unavailable.some((u) => u.check === "test_name") },
           { id: "same_topic_in_two_elements", done: true },
           { id: "code_versus_model", done: !unavailable.some((u) => u.check === "code_versus_model") },
         ];

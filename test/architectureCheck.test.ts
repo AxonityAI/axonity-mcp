@@ -495,7 +495,10 @@ describe("175-AC6 every code element is listed for the model's judgement, agains
     });
     const map = body(await run(routes, { agentId: EMPTY_AGENT }).result);
     expect(map.unavailable).toEqual(expect.arrayContaining([expect.objectContaining({ check: "code_versus_model", status: UNAVAILABLE, reason: expect.any(String) })]));
-    expect(map.checked).not.toContain("code_versus_model");
+    for (const check of ["code_versus_model", "table_not_read", "test_name"]) {
+      expect(map.unavailable).toEqual(expect.arrayContaining([expect.objectContaining({ check, status: UNAVAILABLE, reason: expect.stringContaining("toolbox box") })]));
+      expect(map.checked).not.toContain(check);
+    }
     expect(map.material.code.note ?? "").not.toMatch(/no code elements/i);
   });
 
