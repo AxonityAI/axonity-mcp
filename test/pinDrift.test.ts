@@ -80,7 +80,11 @@ it("195-AC2 integration: a Flow main form of one route hides nothing, the same f
   const form = main.routeShapes[operations];
   expect((await pinProblems(copy(production, { [operations]: form }))).problems).toEqual([]);
   const elsewhere = await pinProblems(copy(production, { "GET /api/v1/workflows/{workflow_id}": form }));
-  expect(elsewhere.problems).toEqual([expect.stringContaining("read_workflow")]);
+  // review_agent_architecture (#175) reads the same route, so a foreign form there hides it as well.
+  expect(elsewhere.problems).toEqual([
+    expect.stringContaining("read_workflow"),
+    expect.stringContaining("review_agent_architecture"),
+  ]);
 }, 150_000);
 
 it("195-AC3 still hides a tool whose route has a foreign form, with that one route as the reason", async () => {
