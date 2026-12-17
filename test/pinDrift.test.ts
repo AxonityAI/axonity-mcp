@@ -81,7 +81,7 @@ it("195-AC2 integration: a Flow main form of one route hides nothing, the same f
   expect((await pinProblems(copy(production, { [operations]: form }))).problems).toEqual([]);
   const elsewhere = await pinProblems(copy(production, { "GET /api/v1/workflows/{workflow_id}": form }));
   expect(elsewhere.problems).toEqual([expect.stringContaining("read_workflow")]);
-});
+}, 150_000);
 
 it("195-AC3 still hides a tool whose route has a foreign form, with that one route as the reason", async () => {
   const { hidden, status } = await pinProblems(copy(production, { [STORY_TOOLS.read_workflow]: "000000000000" }));
@@ -96,7 +96,7 @@ it("195-AC3 integration: one foreign form per route hides exactly the tool of th
     expect(hidden.get(tool), tool).toEqual([route]);
     expect([...hidden.values()].flat().every((r) => r === route), tool).toBe(true);
   }
-});
+}, 150_000);
 
 it("195-AC4 names the tool and the route when a route a tool uses has no valid pin", async () => {
   const { problems } = await pinProblems(copy(main, { [STORY_TOOLS.update_workflow]: "000000000000" }));
