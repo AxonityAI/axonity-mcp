@@ -6,13 +6,14 @@ import { followBackendContract } from "../src/contract.js";
 import { registerAll } from "../src/index.js";
 import { loadFlowContracts, pinProblems } from "./flowPin.js";
 
-// Exported by Flow's compute_contract(app) in Render, alongside the OpenAPI
-// pin. This fixture must come from the backend, not our copied hash generator.
+// Flow's exported contract with the scoped #3525 merge forms overlaid; see
+// fixtures/README.md. Every route form comes from Flow, including the two
+// merge forms, rather than our copied hash generator.
 const contract = JSON.parse(readFileSync(
   new URL("./fixtures/backend-contract.snapshot.json", import.meta.url), "utf8",
 ));
 
-it("hides zero tools against the real backend contract used to refresh the pin", async () => {
+it("hides zero tools against the composed backend contract pin", async () => {
   const plan = await followBackendContract(
     { get: async () => contract } as unknown as AxonityClient,
     (server, client) => registerAll(server as never, client),

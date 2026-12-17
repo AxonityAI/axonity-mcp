@@ -422,9 +422,6 @@
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
   },
-  "GET /api/v1/authoring/agents/{agent_id}/placement": {
-    "class": "lezen"
-  },
   "GET /api/v1/authoring/entity-contracts": {
     "class": "lezen"
   },
@@ -994,10 +991,6 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "GET /api/v1/platform/workspaces/{workspace_id}/closed-workspace-retention": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
   "GET /api/v1/platform/workspaces/{workspace_id}/cost-by-key": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -1333,18 +1326,12 @@
   "GET /api/v1/tenant-settings/outbound-recipients": {
     "class": "lezen"
   },
-  "GET /api/v1/tenant-settings/run-retention": {
-    "class": "lezen"
-  },
   "GET /api/v1/tenant-settings/system-agent-models": {
     "class": "lezen"
   },
   "GET /api/v1/tenant-settings/token-self-publish": {
     "class": "dicht",
     "why": "the switch that lets a token publish for its person: a person at a screen sets it"
-  },
-  "GET /api/v1/tenant-settings/trash-retention": {
-    "class": "lezen"
   },
   "GET /api/v1/tenant-settings/waiting-backlog-limit": {
     "class": "lezen"
@@ -3306,10 +3293,6 @@
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
   },
-  "PUT /api/v1/platform/workspaces/{workspace_id}/closed-workspace-retention": {
-    "class": "dicht",
-    "why": "credentials, secrets, platform, deployment, configuration"
-  },
   "PUT /api/v1/platform/workspaces/{workspace_id}/fallbacks/{group}": {
     "class": "dicht",
     "why": "credentials, secrets, platform, deployment, configuration"
@@ -3353,20 +3336,12 @@
     "class": "dicht",
     "why": "where a workspace's outbound mail may go: a person at a screen sets it"
   },
-  "PUT /api/v1/tenant-settings/run-retention": {
-    "class": "dicht",
-    "why": "a workspace's own retention: a person at a screen sets it (#3050, #3064)"
-  },
   "PUT /api/v1/tenant-settings/system-agent-models/{slug}": {
     "class": "configuratie"
   },
   "PUT /api/v1/tenant-settings/token-self-publish": {
     "class": "dicht",
     "why": "the switch that lets a token publish for its person: a person at a screen sets it"
-  },
-  "PUT /api/v1/tenant-settings/trash-retention": {
-    "class": "dicht",
-    "why": "a workspace's own retention: a person at a screen sets it (#3050, #3064)"
   },
   "PUT /api/v1/test-api/echo": {
     "class": "dicht",
