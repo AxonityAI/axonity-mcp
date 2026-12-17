@@ -1,6 +1,6 @@
 {
   "buildVersion": "ac5e38fc8b8a512923482719de37d6d8bbc4b72a",
-  "contractHash": "8e69d8d675ac",
+  "contractHash": "51422602e807",
   "environment": "staging-export",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -461,6 +461,7 @@
     "GET /api/v1/workflows/{workflow_id}/versions/deleted": "f199175413c9",
     "GET /api/v1/workflows/{workflow_id}/versions/{version}": "ce0e0ead4449",
     "GET /api/v1/workflows/{workflow_id}/webhook-triggers": "7a150fef45f5",
+    "GET /api/v1/workspace/knowledge-choices": "4d87ee1d4974",
     "PATCH /api/v1/admin/wake-tasks/{task_id}": "a5cf2079208e",
     "PATCH /api/v1/agents/{agent_id}/versions/major/{major_version}": "890ca5f06ac7",
     "PATCH /api/v1/app-surface/tables/{table}/rows/{row_id}": "6d70204ac785",
@@ -1452,6 +1453,7 @@
     "GET /api/v1/workflows/{workflow_id}/versions/deleted",
     "GET /api/v1/workflows/{workflow_id}/versions/{version}",
     "GET /api/v1/workflows/{workflow_id}/webhook-triggers",
+    "GET /api/v1/workspace/knowledge-choices",
     "PATCH /api/v1/admin/wake-tasks/{task_id}",
     "PATCH /api/v1/agents/{agent_id}/versions/major/{major_version}",
     "PATCH /api/v1/app-surface/tables/{table}/rows/{row_id}",

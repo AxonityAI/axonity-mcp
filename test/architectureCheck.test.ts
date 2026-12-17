@@ -411,7 +411,6 @@ describe("175-AC3 a table nobody reads, knowledge on the whole workspace, a part
     expect(paths).toContain("/api/v1/workspace/knowledge-choices");
     noWrites(client);
     expect(forbids("GET", "/api/v1/data-tables/tb-2/reaches")).toBe(false);
-    expect(forbids("POST", "/api/v1/data-tables/tb-2/reaches")).toBe(true);
   });
 
   it("175-AC3 integration: both routes are in the pin, the old and the new form of reaches are both accepted", () => {

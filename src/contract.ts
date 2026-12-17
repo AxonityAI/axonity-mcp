@@ -23,6 +23,7 @@ import type { AxonityClient } from "./client.js";
 import { ROUTE_SHAPES, ROUTE_SHAPE_VARIANTS } from "./generated/routeShapes.js";
 import { CONNECTOR_VERSION } from "./version.js";
 import { READINESS_PATH, RELEASE_READINESS_PATH } from "./tools/readiness.js";
+import { KNOWLEDGE_CHOICES_PATH } from "./tools/architectureCheck.js";
 import { AxonityApiError, ROUTES_ADDED_IN, SKEW_EITHER_WAY } from "./errors.js";
 // A cycle (routeClasses reads PROBE_ARGS from here), safe because each side
 // uses the other only inside functions, never while the module loads.
@@ -444,8 +445,11 @@ export async function followBackendContract(
     // read of a release's members before it is requested. A deploy that lacks
     // one (an older Flow) must not switch off every create and update or the
     // request of a release: the answer says there is no verdict, or the
-    // request is sent as before.
-    const calls = allCalls.filter((call) => call.path !== READINESS_PATH && call.path !== RELEASE_READINESS_PATH);
+    // request is sent as before. The same holds for the read of what hangs on the whole workspace in the
+    // architecture check: without it that check says "not available on this deploy" and the rest stays.
+    const calls = allCalls.filter(
+      (call) => call.path !== READINESS_PATH && call.path !== RELEASE_READINESS_PATH && call.path !== KNOWLEDGE_CHOICES_PATH,
+    );
     const missing = missingFromContract(calls, routes);
     for (const call of calls) {
       const remote = routeFor(call, routes);

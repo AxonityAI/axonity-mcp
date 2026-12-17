@@ -11,6 +11,21 @@ diff in review.
 
 ## Provenance
 
+- **`reaches` with `reads` and `workspace/knowledge-choices` pinned (axonity-mcp#175), 2026-12-17.**
+  `flow-contracts/main-9fc9a21fe.json` is replaced by `main-5dea574a0.json`: Flow `main` at
+  `5dea574a04902aac9ee4b6b9ca9676d4241539e9` (the merge of #3502, which adds `reads` to every place of
+  `GET /data-tables/{id}/reaches`; 993 routes, contract hash `8d2149697983`), taken as described under
+  "Taking an export" (clean `git archive` in a Render sandbox, python 3.13.18, `pip install .[sandbox]`,
+  `ENVIRONMENT=development`, no database). The pin keeps the old form of `reaches` (`b61b7dd11ba4`, the
+  one of production) and accepts the new one (`41d8626c1f6a`) as a variant, so a Flow with and a Flow
+  without `reads` both work; the tool says "niet beschikbaar op deze deploy" for a place without `reads`.
+  `GET /workspace/knowledge-choices` was in the token classes but not in the OpenAPI snapshot: its path
+  and the three schemas it newly needs (`KnowledgeChoices`, `KnowledgeChoice`, `PendingWorkspaceRelease`)
+  come from Flow's own `scripts/dump_openapi.py` on the same checkout (form `4d87ee1d4974`, the one both
+  Flow exports report), and the route is added to `backend-contract.snapshot.json` (`contractHash`
+  recomputed with Flow's `stable_hash`, `51422602e807`). Nothing else of the OpenAPI snapshot is re-taken.
+  The route is optional for the tool (`src/contract.ts`): a deploy without it does not switch the tool off.
+
 - **`entity-contracts.tool-conditional_trigger.json` re-recorded (axonity-mcp#192), 2026-12-17.**
   From axonity-flow `main` at `3e7e8f4f349905993130fdef07fe0faae99c43cc` (#3489, story #3479: the route
   now also serves `concept` and `table_relationship`; `data_source` and `table_database` were not yet in

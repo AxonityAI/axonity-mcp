@@ -450,12 +450,6 @@ export const FORBIDDEN: Rule[] = [
     path: /^\/api\/v1\/data-sources\/[^/]+\/catalogue$/,
     methods: ["GET"],
   },
-  // A table's reachability graph is likewise a screen-only model inspection.
-  {
-    label: "data table reach graph (no MCP graph API)",
-    path: /^\/api\/v1\/data-tables\/[^/]+\/reaches$/,
-    methods: ["GET"],
-  },
   // A live-row read executes against the connected source and can expose its
   // current external records. Source limits make it token-permitted, but no
   // reviewed MCP contract governs that runtime data-read surface; persisted

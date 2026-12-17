@@ -20305,6 +20305,117 @@
         "title": "KnowledgeChangeItem",
         "type": "object"
       },
+      "KnowledgeChoice": {
+        "properties": {
+          "agentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agentid"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "stepId": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stepid"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "KnowledgeChoice",
+        "type": "object"
+      },
+      "KnowledgeChoices": {
+        "properties": {
+          "choices": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/KnowledgeChoice"
+              },
+              "maxItems": 10000,
+              "type": "array"
+            },
+            "propertyNames": {
+              "enum": [
+                "policy",
+                "skill",
+                "reference_doc"
+              ]
+            },
+            "title": "Choices",
+            "type": "object"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeChoice"
+                  },
+                  "maxItems": 10000,
+                  "type": "array"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "policy",
+                    "skill",
+                    "reference_doc"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingWorkspaceRelease"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "choices"
+        ],
+        "title": "KnowledgeChoices",
+        "type": "object"
+      },
       "KnowledgeItem": {
         "properties": {
           "content": {
@@ -30948,6 +31059,26 @@
           "name"
         ],
         "title": "PendingWorkflowResponse",
+        "type": "object"
+      },
+      "PendingWorkspaceRelease": {
+        "description": "The workspace release waiting on the draft (#3289).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "requestedByYou": {
+            "title": "Requestedbyyou",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "requestedByYou"
+        ],
+        "title": "PendingWorkspaceRelease",
         "type": "object"
       },
       "PersonRef": {
@@ -108593,6 +108724,32 @@
         "summary": "Create Webhook Trigger",
         "tags": [
           "webhook-admin"
+        ]
+      }
+    },
+    "/api/v1/workspace/knowledge-choices": {
+      "get": {
+        "operationId": "read_workspace_choices_api_v1_workspace_knowledge_choices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Workspace Choices",
+        "tags": [
+          "knowledge-owners"
         ]
       }
     },

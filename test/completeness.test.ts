@@ -87,6 +87,15 @@ function isOutsideTheApi(operation: string): boolean {
  */
 let coveredCache: Promise<Set<string>> | undefined;
 
+/**
+ * Operations a tool reaches only after another read has answered. The replay's
+ * recorder answers `{}`, so it cannot follow such a chain. The architecture
+ * check asks a table's reaches once an agent's tool names the table (#175);
+ * `test/architectureCheck.test.ts` ("175-AC3 integration: the reaches route is
+ * called") proves the tool calls it.
+ */
+const COVERED_AFTER_ANOTHER_READ: readonly string[] = ["GET /api/v1/data-tables/{table_id}/reaches"];
+
 async function coveredOperations(): Promise<Set<string>> {
   coveredCache ??= (async () => {
     const calls = await collectCalledRoutes(registerAll as never);
@@ -97,6 +106,7 @@ async function coveredOperations(): Promise<Set<string>> {
         if (matchesRoute(call, operation)) covered.add(operation);
       }
     }
+    for (const operation of COVERED_AFTER_ANOTHER_READ) covered.add(operation);
     return covered;
   })();
   return coveredCache;
