@@ -45,8 +45,6 @@ export const KNOWLEDGE_CHOICES_PATH = "/api/v1/workspace/knowledge-choices";
 /** The tool types whose work is code. A table, query or connector tool is not read for its code. */
 const CODE_TOOL_TYPES = new Set(["function", "validator", "evaluator"]);
 
-const MAX_REACH_PAGES = 200;
-
 interface StepRef {
   stepId: string;
   stepName: string;
@@ -101,12 +99,15 @@ async function whoReads(client: AxonityClient, tableId: string): Promise<ReachVe
   const places: Json[] = [];
   let cursor: string | undefined;
   try {
-    for (let pageNo = 0; pageNo < MAX_REACH_PAGES; pageNo++) {
+    const seen = new Set<string>();
+    while (true) {
       const answer = await client.get<Json>(path, cursor ? { cursor } : undefined);
       if (!Array.isArray(answer.items)) return { kind: "unavailable", why: "the answer has no list of places" };
       places.push(...asRows(answer.items));
       const next = text(answer.nextCursor);
       if (!next) break;
+      if (seen.has(next)) return { kind: "unavailable", why: "reaches cursor repeated; reading incomplete" };
+      seen.add(next);
       cursor = next;
     }
   } catch (err) {
@@ -183,7 +184,19 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
               }
             }),
           ),
-          readAgentTools(client, agent, notes),
+          (async () => {
+            const ids = new Set(Array.isArray(agent.toolIds) ? agent.toolIds.map(String) : []);
+            for (const boxId of Array.isArray(agent.toolboxIds) ? agent.toolboxIds.map(String) : []) {
+              try {
+                const published = await client.get<Json | null>(`/api/v1/toolboxes/${seg(boxId)}/versions/published`);
+                const document = published?.document as Json | undefined;
+                if (Array.isArray(document?.toolIds)) document.toolIds.forEach((id) => ids.add(String(id)));
+              } catch (err) {
+                notes.push(`toolbox ${boxId} not available: ${reason(err)}`);
+              }
+            }
+            return readAgentTools(client, { toolIds: [...ids] }, notes);
+          })(),
           client.get<Json>(KNOWLEDGE_CHOICES_PATH).then(
             (answer) => ({ answer }),
             (err: unknown) => ({ failure: reason(err) }),
@@ -358,7 +371,11 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
         const codeElements: Json[] = [];
         for (const { toolId, tool } of held) {
           if (!tool || !CODE_TOOL_TYPES.has(String(tool.type))) continue;
-          const users = steps.filter((s) => toolsNamedBy(s).includes(toolId));
+          const users = steps.filter((s) => {
+            const tools = (s.contract as Json | undefined)?.tools as Json | undefined;
+            const inherits = ownedBy(agentId, [s]).length > 0 && tools?.mode !== "custom";
+            return inherits || toolsNamedBy(s).includes(toolId);
+          });
           codeElements.push({
             kind: "tool",
             id: toolId,
