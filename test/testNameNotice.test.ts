@@ -6,7 +6,7 @@ import type { AxonityClient } from "../src/client.js";
 import { buildServer } from "../src/index.js";
 import { buildAuthoringGuide } from "../src/resources/authoringGuide.js";
 import { PLACEMENT_ROUTE, TESTING_SECTION } from "../src/tools/conventions.js";
-import { testNameNotices } from "../src/tools/testNames.js";
+import { testNameNotices, withTestNameNotices } from "../src/tools/testNames.js";
 import { PLACEMENT_RESPONSE } from "./placementStub.js";
 import { RIGHTS_WORDS } from "./rightsWords.js";
 
@@ -42,6 +42,13 @@ describe("174-AC1 the build guide says how to test a change", () => {
     expect(TESTING_SECTION).toMatch(/clean up|remove/i);
   });
 
+  it("174-AC1 only sends an agent to what the MCP can do", () => {
+    // an agent requests publication and a person approves; there is no tool that deletes a version
+    expect(TESTING_SECTION).not.toMatch(/\bpublish it\b/i);
+    expect(TESTING_SECTION).not.toMatch(/versions/i);
+    expect(TESTING_SECTION).toMatch(/request(s)? (its )?publication/i);
+  });
+
   it("174-AC1 says nothing about who may call or what a token may do", () => {
     expect(RIGHTS_WORDS.test(TESTING_SECTION)).toBe(false);
   });
@@ -58,6 +65,14 @@ describe("174-AC2/AC3 the word 'test' on a word boundary", () => {
       expect(found[0].message).toMatch(/clean up|remove/i);
     },
   );
+
+  it("174-AC2 an answer that already has a `notices` field keeps it", () => {
+    const own = withTestNameNotices({ id: 1, notices: [{ own: "backend" }] }, ["test x"]) as Record<string, unknown>;
+    expect(own.notices).toEqual([{ own: "backend" }, expect.objectContaining({ code: "test_name", name: "test x" })]);
+    const odd = withTestNameNotices({ id: 1, notices: "keep me" }, ["test x"]) as Record<string, unknown>;
+    expect(odd.notices).toBe("keep me");
+    expect(odd.testNameNotices).toEqual([expect.objectContaining({ code: "test_name" })]);
+  });
 
   it.each(["Intake", "latest", "contest", "protest", "attestation", "Testing", "", "   "])(
     "174-AC3 %j earns no notice",
@@ -76,7 +91,7 @@ describe("174-AC2/AC3 the word 'test' on a word boundary", () => {
 
 const names = new Map<string, string>();
 
-async function connected(opts: { workflowName?: string } = {}) {
+async function connected(opts: { workflowName?: string; failingIds?: string[] } = {}) {
   const get = vi.fn(async (path: string, query?: Record<string, unknown>) => {
     if (path === READINESS) {
       return {
@@ -90,6 +105,11 @@ async function connected(opts: { workflowName?: string } = {}) {
     }
     if (path === RELEASE_READINESS) return { workflowId: ID, name: "Intake", ready: true, blockers: [], members: [] };
     if (path.startsWith("/api/v1/workflows/")) return { name: names.get(path.split("/").pop() ?? "") ?? "W", document: {} };
+    // One approval read: Flow's PublishApprovalItem, with the name of what it asks to publish.
+    if (path.startsWith("/api/v1/publish-approvals/approval-for-")) {
+      const entityId = path.split("approval-for-")[1];
+      return { id: path.split("/").pop(), entityId, entityName: names.get(entityId) ?? "Thing", status: "pending" };
+    }
     return {};
   });
   const post = vi.fn(async (path: string, body?: Record<string, unknown>) => {
@@ -100,10 +120,19 @@ async function connected(opts: { workflowName?: string } = {}) {
     }
     if (path === "/api/v1/publish-approvals/bulk") {
       const requests = (body?.requests ?? []) as { entityId?: string }[];
+      // Flow's BulkResultItem: a success carries the id of the APPROVAL it made
+      // (publish_approval_service.py: `BulkResultItem(id=item.id, ...)`); only a
+      // failure carries the entity id. The names are not in it.
+      const failing = new Set(opts.failingIds ?? []);
+      const results = requests.map((r) =>
+        failing.has(String(r.entityId))
+          ? { id: r.entityId, success: false, status: null, error: "unknown id" }
+          : { id: `approval-for-${r.entityId}`, success: true, status: "pending", error: null },
+      );
       return {
-        results: requests.map((r) => ({ id: r.entityId, success: true, status: "pending", error: null })),
-        succeededCount: requests.length,
-        failedCount: 0,
+        results,
+        succeededCount: results.filter((r) => r.success).length,
+        failedCount: results.filter((r) => !r.success).length,
       };
     }
     if (path === "/api/v1/publish-approvals/release") {
@@ -133,7 +162,7 @@ async function connected(opts: { workflowName?: string } = {}) {
   await server.connect(serverSide);
   const client = new Client({ name: "probe", version: "0.0.0" });
   await client.connect(clientSide);
-  return { client, get, post };
+  return { client, get, post, put: write };
 }
 
 async function call(client: Client, name: string, args: Record<string, unknown>) {
@@ -177,10 +206,10 @@ describe("174-AC2 a write or a publish request with a test name answers with a n
     names.clear();
   });
 
-  it("174-AC2 request_publish_bulk names every succeeded entry with a test name", async () => {
+  it("174-AC2 request_publish_bulk names every succeeded entry with a test name (Flow's real answer: approval ids)", async () => {
     names.set(ID, "mail test A");
     names.set(OTHER, "Intake");
-    const { client } = await connected();
+    const { client, get } = await connected();
     const { answer } = await call(client, "request_publish_bulk", {
       requests: [
         { entityType: "agent", entityId: ID },
@@ -190,7 +219,55 @@ describe("174-AC2 a write or a publish request with a test name answers with a n
     expect(answer.succeededCount).toBe(2);
     expect(answer.notices).toHaveLength(1);
     expect(answer.notices[0]).toMatchObject({ code: "test_name", name: "mail test A" });
+    // the name comes from the approval, once per success; no whole workflow document for a name
+    const reads = get.mock.calls.map((c) => c[0] as string);
+    expect(reads.filter((p) => p.startsWith("/api/v1/publish-approvals/approval-for-"))).toHaveLength(2);
+    expect(reads.filter((p) => p.startsWith("/api/v1/workflows/"))).toEqual([`/api/v1/workflows/${OTHER}`]);
     names.clear();
+  });
+
+  it("174-AC2 request_publish_bulk gives no notice for an entry that failed, and none from a failed read", async () => {
+    names.set(ID, "mail test A");
+    names.set(OTHER, "test two");
+    const { client } = await connected({ failingIds: [ID] });
+    const { answer } = await call(client, "request_publish_bulk", {
+      requests: [
+        { entityType: "agent", entityId: ID },
+        { entityType: "agent", entityId: OTHER },
+      ],
+    });
+    expect(answer.failedCount).toBe(1);
+    expect(answer.notices.map((n: { name: string }) => n.name)).toEqual(["test two"]);
+    names.clear();
+  });
+
+  it("174-AC2 create_toolbox and update_toolbox answer with a notice for a test name", async () => {
+    const { client } = await connected();
+    const made = await call(client, "create_toolbox", { name: "mail test A", description: "Mail tools" });
+    expect(made.answer.notices?.[0]).toMatchObject({ code: "test_name", name: "mail test A" });
+    const renamed = await call(client, "update_toolbox", { toolboxId: ID, expectedVersion: 1, name: "testversie r2" });
+    expect(renamed.answer.notices?.[0]).toMatchObject({ code: "test_name", name: "testversie r2" });
+    const fine = await call(client, "create_toolbox", { name: "Mail", description: "Mail tools" });
+    expect(fine.answer.notices).toBeUndefined();
+  });
+
+  it("174-AC2 replace_workflow_document answers with a notice when the document is renamed to a test name", async () => {
+    const { client } = await connected();
+    const { answer } = await call(client, "replace_workflow_document", {
+      id: ID,
+      expectedVersion: 1,
+      document: { name: "testversie r2", steps: [] },
+    });
+    expect(answer.notices?.[0]).toMatchObject({ code: "test_name", name: "testversie r2" });
+    expect(JSON.stringify(answer.validation ?? null)).not.toContain("test_name");
+    const fine = await call(client, "replace_workflow_document", {
+      id: ID,
+      expectedVersion: 1,
+      document: { name: "Intake", steps: [] },
+    });
+    expect(fine.answer.notices).toBeUndefined();
+    const unnamed = await call(client, "replace_workflow_document", { id: ID, expectedVersion: 1, document: { steps: [] } });
+    expect(unnamed.answer.notices).toBeUndefined();
   });
 
   it("174-AC2 request_publish_release names the workflow and the members that go live", async () => {
@@ -258,8 +335,11 @@ describe("174-AC4 a real name with 'test' in it: repeat the call, the publicatio
 
   it("174-AC4 request_publish_release with a test name is requested", async () => {
     const { client, post } = await connected({ workflowName: "testversie r2" });
-    const { result } = await call(client, "request_publish_release", { workflowId: ID });
+    const { result, answer } = await call(client, "request_publish_release", { workflowId: ID });
     expect(result.isError).toBeUndefined();
     expect(post).toHaveBeenCalledWith("/api/v1/publish-approvals/release", { workflowId: ID });
+    expect(answer).toMatchObject({ id: "release-1", status: "pending" });
+    expect(answer.notices?.[0]).toMatchObject({ code: "test_name", name: "testversie r2" });
+    expect(answer.validation).toBeUndefined();
   });
 });
