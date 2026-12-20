@@ -384,7 +384,8 @@ made any time before you attach them.
     command that executor does not know; \`list_executors\` and
     \`list_executor_commands\` say what exists.
   - **validator / evaluator** — a constrained kind, and \`implementation\` takes
-    ONE OF TWO shapes. Either \`{"builtin": "validators.<name>"}\`, naming a
+    ONE OF TWO shapes. Either \`{"builtin": "validators.<name>"}\` for a validator or
+    \`{"builtin": "evaluators.<name>"}\` for an evaluator, naming a
     house predicate — look at the tenant's existing validator/evaluator tools
     (\`list_tools\`) for the keys in use rather than inventing one. Or authored
     Python, like a function tool, whose \`run\` returns a VERDICT: \`True\` /
@@ -733,7 +734,9 @@ get "into" a workflow — there is no attach route for it):
   \`contract.tools.toolIds[]\` (and/or per plan-step \`contract.activities[]\`
   entries of \`{ "kind": "tool", "toolId": "<id>" }\`). On an \`automation\` step,
   set \`config.automationType: "tool"\` and \`config.toolId\`. A \`connector\` step
-  references a connector tool the same way.
+  references a connector tool the same way. A decision selects an evaluator
+  with \`config.evalMethod: "automation"\`, \`config.automationType: "evaluator"\`
+  and the published evaluator tool's \`config.toolId\` (find it with \`list_tools\`).
 - Every id you place in a document must be a REAL id in THIS tenant. The workflow
   validator flags a step whose owner agent or referenced tool no longer exists —
   \`validate_workflow\` is how you catch a bad reference before publishing.
@@ -1281,8 +1284,15 @@ landed. Same rule as everywhere else here — a draft changes nothing until it i
 published — and it is the first thing an agent gets wrong about tables.
 
 **Routing a decision on a table.** A decision can branch by looking a value up
-in one column and taking the branch named in another, with
-\`builtin: "evaluators.table_lookup"\`. The behaviour worth knowing, because no
+in one column and taking the branch named in another using the published Table
+lookup evaluator tool. Find it with \`list_tools\` and set the decision config to
+\`{evalMethod: "automation", automationType: "evaluator", toolId: "<evaluator-tool-id>"}\`.
+The \`builtin: "evaluators.table_lookup"\` belongs on the tool implementation,
+not on the decision. \`evaluatorBuiltin\` is reserved for platform-created
+decisions, not for authors: a selectable evaluator name there silently takes the
+default branch, with "not registered" in the trace. Without a valid \`toolId\`
+(missing, unknown or unpublished), execution fails with an error.
+The behaviour worth knowing, because no
 catalogue states it: THE CELL'S VALUE IS THE BRANCH'S OUTCOME KEY — not a new
 field, and not something you map afterwards. Every value in the result column
 must be the outcome key of an outgoing branch, or publishing the workflow is

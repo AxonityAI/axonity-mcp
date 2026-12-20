@@ -174,7 +174,9 @@ export function registerAuthoringSpecTools(
       "present it WINS over the `type` or `kind` beside it." +
       "\n\nAND TWO MORE:" +
       "\n- `decisionEvaluators` — what a decision may branch with, each with " +
-      "the arguments it reads, generated from the registry that dispatches them." +
+      "the arguments it reads, generated from the registry that dispatches them. " +
+      "On a decision use config with `evalMethod: \"automation\"`, " +
+      "`automationType: \"evaluator\"` and the published evaluator tool `toolId` from `list_tools`." +
       "\n- `tableColumnKinds` — the kind a table column may have, with its own " +
       "spellings: do not carry a value across from the three above." +
       "\n\nGetting this wrong is silent. A `kind` written on a trigger " +
