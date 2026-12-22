@@ -301,3 +301,29 @@ describe("172-AC5 a missing required parameter is named with its type and an exa
     expect(get).not.toHaveBeenCalled();
   });
 });
+
+describe("3449 readable names cross the MCP boundary", () => {
+  it("returns displayName on read_tool and list_secrets", async () => {
+    const { client } = await connected({
+      [`/api/v1/tools/${FULL}`]: { id: FULL, name: "lookup", displayName: "Order lookup" },
+      "/api/v1/secrets": [{ id: FULL, name: "token", displayName: "Partner token", metadata: { token: "secret" } }],
+    });
+    const tool = await call(client, "read_tool", { id: FULL });
+    const secrets = await call(client, "list_secrets", {});
+    expect(tool.result.isError).toBeFalsy();
+    expect(tool.text).toContain("Order lookup");
+    expect(secrets.result.isError).toBeFalsy();
+    expect(secrets.text).toContain("Partner token");
+    expect(secrets.text).not.toContain('"secret"');
+  });
+
+  it.each(["tool", "policy"])("passes displayName on %s creation and update", async (kind) => {
+    const { client, backend } = await connected();
+    const created = await call(client, `create_${kind}`, { fields: { name: "working", displayName: "Readable" } });
+    expect(created.result.isError).toBeFalsy();
+    expect(backend.post).toHaveBeenCalledWith(`/api/v1/${kind === "policy" ? "policies" : "tools"}`, expect.objectContaining({ displayName: "Readable" }));
+    const updated = await call(client, `update_${kind}`, { id: FULL, expectedVersion: 1, fields: { displayName: "Updated" } });
+    expect(updated.result.isError).toBeFalsy();
+    expect(backend.put).toHaveBeenCalledWith(`/api/v1/${kind === "policy" ? "policies" : "tools"}/${FULL}`, expect.objectContaining({ displayName: "Updated" }));
+  });
+});

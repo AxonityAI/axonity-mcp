@@ -987,7 +987,8 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "be4456de8727"
   ],
   "GET /api/v1/agents/{agent_id}/policies": [
-    "19db8f37564e"
+    "19db8f37564e",
+    "9559d91d61ce"
   ],
   "GET /api/v1/agents/{agent_id}/publish-overview": [
     "4f0679980de6"
@@ -1038,10 +1039,12 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "be875d3eed33"
   ],
   "GET /api/v1/policies": [
-    "789f65f92248"
+    "789f65f92248",
+    "ffb547a8f590"
   ],
   "GET /api/v1/policies/{policy_id}": [
-    "3f10eb5f2742"
+    "3f10eb5f2742",
+    "974bc09da21f"
   ],
   "GET /api/v1/publish-approvals/release": [
     "0124913a9f85"
@@ -1074,8 +1077,20 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
   "GET /api/v1/runs/{run_id}/values/{digest}": [
     "31113fb17e91"
   ],
+  "GET /api/v1/secrets": [
+    "0fe2e44c942f"
+  ],
+  "GET /api/v1/secrets/{secret_id}": [
+    "91ae27b63334"
+  ],
   "GET /api/v1/tenant-settings/system-agent-models": [
     "0c39f9bde7e1"
+  ],
+  "GET /api/v1/tools": [
+    "e6f1204ade0d"
+  ],
+  "GET /api/v1/tools/{tool_id}": [
+    "46b609124343"
   ],
   "GET /api/v1/workflows/operations": [
     "5eab2e441541"
@@ -1121,10 +1136,15 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "05d3daba2124"
   ],
   "POST /api/v1/config/plan": [
-    "59e0553a1622"
+    "59e0553a1622",
+    "a481ed7ea512"
+  ],
+  "POST /api/v1/config/secrets": [
+    "90b654654219"
   ],
   "POST /api/v1/config/secrets/preflight": [
-    "2b2392716365"
+    "2b2392716365",
+    "7d45f66291b1"
   ],
   "POST /api/v1/config/values/commit": [
     "e59822e67dbd"
@@ -1134,13 +1154,16 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "9e21b7e5205a"
   ],
   "POST /api/v1/deployment/ci/deploy": [
+    "25d115fa7bfd",
     "422bd523387c"
   ],
   "POST /api/v1/deployment/ci/plan": [
-    "0feba16bfd7c"
+    "0feba16bfd7c",
+    "96dd16e8ac5a"
   ],
   "POST /api/v1/deployment/deploy": [
-    "5130bb843938"
+    "5130bb843938",
+    "e00ac917f3d7"
   ],
   "POST /api/v1/flow-apps/{entity_id}/archive": [
     "c3af22d2d5bc"
@@ -1149,7 +1172,8 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "c3af22d2d5bc"
   ],
   "POST /api/v1/policies": [
-    "daa3ade087db"
+    "daa3ade087db",
+    "e941b0e11d08"
   ],
   "POST /api/v1/publish-approvals/release": [
     "b8e7d9db4b6c"
@@ -1166,6 +1190,18 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
   "POST /api/v1/run-input-files": [
     "46606ce657b5",
     "fd1e26649d18"
+  ],
+  "POST /api/v1/secrets": [
+    "90b654654219"
+  ],
+  "POST /api/v1/secrets/{secret_id}/duplicate": [
+    "c2d3e7bb9597"
+  ],
+  "POST /api/v1/tools": [
+    "79800a37e14a"
+  ],
+  "POST /api/v1/tools/execute-connector": [
+    "91b0e9ade1c3"
   ],
   "POST /api/v1/users": [
     "62f82772b413"
@@ -1189,12 +1225,22 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "00677846aa2c"
   ],
   "PUT /api/v1/policies/{policy_id}": [
-    "2a99cf486be6"
+    "2a99cf486be6",
+    "f7c660695dd4"
   ],
   "PUT /api/v1/reference-docs/{ref_id}": [
     "3a9bf827f67b"
   ],
+  "PUT /api/v1/secrets/{secret_id}": [
+    "6c8afb727d9e"
+  ],
   "PUT /api/v1/tenant-settings/system-agent-models/{slug}": [
     "cf2926217b62"
+  ],
+  "PUT /api/v1/tools/{tool_id}": [
+    "efb4d08c8f72"
+  ],
+  "PUT /api/v1/tools/{tool_id}/toolbox": [
+    "97adc926d588"
   ]
 };
