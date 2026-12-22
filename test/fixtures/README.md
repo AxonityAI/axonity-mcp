@@ -11,6 +11,13 @@ diff in review.
 
 ## Provenance
 
+- **Readable names (axonity-flow#3449).** `flow-contracts/main-8938465b1.json`
+  replaces the main export with the contract of Flow commit
+  `8938465b1cfa31493b05be0962b21f4637d82ac1`, generated from its archived
+  backend in a Render sandbox using `export-flow-contract.py`. It contains
+  996 routes and contract hash `eea47dc96ef9`. The production pin remains.
+  Generic tool and policy writes pass `displayName` through; reads retain it.
+
 - **Invocation activity `turn_state` (axonity-flow#3552).**
   `flow-contracts/story-3552-7bd4c3fd3.json` is Flow's complete contract export
   from the unmerged story commit `7bd4c3fd36c39aed7887ff7d3001434a7ea0bb6e`,
