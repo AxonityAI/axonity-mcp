@@ -593,15 +593,16 @@ describe("184 a release is held back for a warning on a member", () => {
     expect(releaseCalls(get)).toEqual([[RELEASE_ROUTE, { workflowId: ID }]]);
   });
 
-  it("184-AC1 a warning on the workflow itself holds the request back as before", async () => {
-    const { client, post } = await connected();
-    post.mockImplementation(async (path: string) =>
-      path.endsWith("/validate")
-        ? { issues: [{ code: "some_warning", message: "The workflow warns.", severity: "warning", stepIds: ["s1"] }] }
-        : { id: ID },
-    );
+  it("184-AC1 a warning on the workflow itself holds the request back: release/readiness reports it, as for any member", async () => {
+    const workflow = member({
+      entityType: "workflow",
+      name: "Intake",
+      warnings: [{ code: "some_warning", message: "The workflow warns.", severity: "warning" }],
+    });
+    const { client, post } = await connected(undefined, () => releaseAnswer([workflow]));
     const { result, text } = await call(client, "request_publish_release", { workflowId: ID });
     expect(result.isError).toBe(true);
+    expect(text).toContain(`workflow ${ID}`);
     expect(text).toContain("some_warning");
     expect(releasePosts(post)).toEqual([]);
   });
@@ -643,11 +644,12 @@ describe("184 a release is held back for a warning on a member", () => {
     expect(releasePosts(post)).toEqual([]);
   });
 
-  it("184-AC2 an answer without members is read as no warning", async () => {
+  it("184-AC2 an answer without members is not read as no warning: it refuses and requests nothing", async () => {
     const { client, post } = await connected(undefined, () => ({ workflowId: ID, ready: true }));
-    const { result } = await call(client, "request_publish_release", { workflowId: ID });
-    expect(result.isError).toBeUndefined();
-    expect(releasePosts(post)).toHaveLength(1);
+    const { result, text } = await call(client, "request_publish_release", { workflowId: ID });
+    expect(result.isError).toBe(true);
+    expect(text).toContain("Nothing was requested, so asking again is safe");
+    expect(releasePosts(post)).toEqual([]);
   });
 });
 

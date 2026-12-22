@@ -89,17 +89,22 @@ export interface ReleaseMember {
 
 /**
  * The members of the release of one workflow, with their warnings, as Flow
- * answers them; none when this deploy has no such route (an older Flow). A
- * failed read throws.
+ * answers them; null when this deploy has no such route (an older Flow), which
+ * is the only thing that says so: an empty list is an answer. An answer that
+ * carries no list of members is not readable and throws, like a failed read.
  */
-export async function readReleaseMembers(client: AxonityClient, workflowId: string): Promise<ReleaseMember[]> {
+export async function readReleaseMembers(client: AxonityClient, workflowId: string): Promise<ReleaseMember[] | null> {
+  let found: { members?: unknown } | null;
   try {
-    const found = await client.get<{ members?: unknown }>(RELEASE_READINESS_PATH, { workflowId });
-    return list(found?.members) as ReleaseMember[];
+    found = await client.get<{ members?: unknown }>(RELEASE_READINESS_PATH, { workflowId });
   } catch (err) {
-    if (routeIsMissing(err, "release_id")) return [];
+    if (routeIsMissing(err, "release_id")) return null;
     throw err;
   }
+  if (!Array.isArray(found?.members)) {
+    throw new Error("the answer of the release readiness route has no list of members");
+  }
+  return found.members as ReleaseMember[];
 }
 
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);

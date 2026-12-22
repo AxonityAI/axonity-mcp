@@ -17,6 +17,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { AxonityClient } from "./client.js";
+import { RELEASE_READINESS_PATH } from "./tools/readiness.js";
 import {
   type CalledRoute,
   PROBE_ARGS,
@@ -83,7 +84,8 @@ export async function routesPerTool(
       calls.set(`${method} ${path}`, { method, path });
       seen.set(tool, calls);
     }
-    return {} as never;
+    // As in `collectCalledRoutes`: the release route answers with a list of members.
+    return (path === RELEASE_READINESS_PATH ? { members: [] } : {}) as never;
   };
   const recorder = {
     get: record("GET"),

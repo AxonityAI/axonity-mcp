@@ -150,7 +150,9 @@ export async function collectCalledRoutes(
   const calls: CalledRoute[] = [];
   const record = (method: string) => async (path: string) => {
     calls.push({ method, path });
-    return {} as never;
+    // The release route answers with a list of members; a release request that
+    // meets none reads the answer as unreadable and never reaches its POST.
+    return (path === RELEASE_READINESS_PATH ? { members: [] } : {}) as never;
   };
   const recorder = {
     get: record("GET"),

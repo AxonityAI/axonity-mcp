@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
+import { AxonityApiError } from "../src/errors.js";
 import { registerCompanyTools } from "../src/tools/company.js";
 import { registerConventions } from "../src/tools/conventions.js";
 import { placementClient } from "./placementStub.js";
@@ -35,6 +36,13 @@ function fakeClient() {
     del: vi.fn(async () => ({ ok: true })),
   };
 }
+
+/** A Flow from before `release/readiness`: that route is not there, every other read answers `answer`. */
+const withoutReleaseRoute = (answer: unknown = { ok: true }) =>
+  vi.fn(async (path: string) => {
+    if (path === "/api/v1/publish-approvals/release/readiness") throw new AxonityApiError("Not Found", 404, { detail: "Not Found" });
+    return answer;
+  }) as never;
 
 function text(r: ToolResult) {
   return r.content[0].text;
@@ -315,6 +323,7 @@ describe("release bundles — one approval for a workflow and its closure (#799)
   it("proposes a release by workflow id and never publishes", async () => {
     const { server, handlers } = fakeServer();
     const client = fakeClient();
+    client.get = vi.fn(async () => ({ members: [] })) as never;
     registerApprovalTools(server as never, client as unknown as AxonityClient);
 
     await handlers.get("request_publish_release")!({
@@ -326,15 +335,15 @@ describe("release bundles — one approval for a workflow and its closure (#799)
       workflowId: "wf-1",
       changeSummary: "the refreshed rewrite prompt",
     });
-    // Requesting only. Nothing in this tool may decide: the one other call
-    // is the read-only validation of the warning gate.
-    expect(client.post).toHaveBeenCalledWith("/api/v1/workflows/wf-1/validate");
-    expect(client.post).toHaveBeenCalledTimes(2);
+    // Requesting only. Nothing in this tool may decide: the release is the
+    // one write; the warning gate only reads (`release/readiness`).
+    expect(client.post).toHaveBeenCalledTimes(1);
   });
 
   it("omits changeSummary rather than sending an empty one", async () => {
     const { server, handlers } = fakeServer();
     const client = fakeClient();
+    client.get = vi.fn(async () => ({ members: [] })) as never;
     registerApprovalTools(server as never, client as unknown as AxonityClient);
 
     await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
@@ -387,6 +396,8 @@ describe("no workflow goes to approval while it has warnings", () => {
     client.post = vi.fn(async (path: string) =>
       path.endsWith("/validate") ? verdict : { ok: true },
     ) as never;
+    // These are about the standalone validation, the check of a Flow without release/readiness.
+    client.get = withoutReleaseRoute();
     return client;
   }
 
@@ -416,13 +427,13 @@ describe("no workflow goes to approval while it has warnings", () => {
         stepIds: ["mail"],
       }],
     });
-    client.get = vi.fn(async () => ({
+    client.get = withoutReleaseRoute({
       document: {
         steps: { all: [{ id: "mail", type: "agent", contract: {
           owners: [{ id: "agent-1", type: "agent" }],
         } }] },
       },
-    })) as never;
+    });
     registerApprovalTools(server as never, client as unknown as AxonityClient);
 
     await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
@@ -442,12 +453,12 @@ describe("no workflow goes to approval while it has warnings", () => {
         stepIds: ["mail"],
       }],
     });
-    client.get = vi.fn(async () => ({
+    client.get = withoutReleaseRoute({
       document: {
         orchestratorAgentId: "agent-owner",
         steps: { all: [{ id: "mail", type: "agent", contract: { owners: [] } }] },
       },
-    })) as never;
+    });
     registerApprovalTools(server as never, client as unknown as AxonityClient);
 
     await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
@@ -467,13 +478,13 @@ describe("no workflow goes to approval while it has warnings", () => {
         stepIds: ["mail"],
       }],
     });
-    client.get = vi.fn(async () => ({
+    client.get = withoutReleaseRoute({
       document: {
         steps: { all: [{ id: "mail", type: "agent", contract: {
           owners: [{ id: "team-1", type: "team" }],
         } }] },
       },
-    })) as never;
+    });
     registerApprovalTools(server as never, client as unknown as AxonityClient);
 
     const result = await handlers.get("request_publish_release")!({ workflowId: "wf-1" });
