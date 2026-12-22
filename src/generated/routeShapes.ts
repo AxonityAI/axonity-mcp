@@ -1065,7 +1065,8 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "d33c753abb7a"
   ],
   "GET /api/v1/runs/{run_id}/invocations/{invocation_id}/messages": [
-    "9596c0ca89bc"
+    "9596c0ca89bc",
+    "dcf4f13c3e23"
   ],
   "GET /api/v1/runs/{run_id}/trace": [
     "a1bf8c490266"

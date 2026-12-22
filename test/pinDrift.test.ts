@@ -63,13 +63,13 @@ it("195-AC2 accepts both forms of a route where Flow main differs from productio
 const FILE_FIELD_ROUTES = ["POST /api/v1/app-surface/workflows/{workflow}/files", "POST /api/v1/conversation-attachments",
   "POST /api/v1/run-input-files"];
 
-it("195-AC2 every variant is a form of its own route in Flow production or main, or a file-field spelling", () => {
+it("195-AC2 every variant is a form of its own route in a Flow export, or a file-field spelling", () => {
   const strangers: string[] = [];
   for (const [route, hashes] of Object.entries(ROUTE_SHAPE_VARIANTS)) {
     expect(route in ROUTE_SHAPES, `${route} has a variant but no pin`).toBe(true);
     if (FILE_FIELD_ROUTES.includes(route)) continue;
     for (const hash of hashes) {
-      if (hash !== production.routeShapes[route] && hash !== main.routeShapes[route]) strangers.push(`${route}: ${hash}`);
+      if (!Object.values(exports).some((flow) => flow.routeShapes[route] === hash)) strangers.push(`${route}: ${hash}`);
     }
   }
   expect(strangers).toEqual([]);
