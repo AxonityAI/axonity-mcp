@@ -199,6 +199,19 @@ describe("a run is readable in outline before it is read in full", () => {
     );
   });
 
+  it("passes turn_state events and their optional sentences through unchanged", async () => {
+    const events = ["I cannot answer that.", null].map((sentence, at) => ({
+      kind: "turn_state", at, turn: 1, state: "not_publishable",
+      reason: "refused", resumable: true, technical: false, sentence,
+    }));
+    const response = { invocationId: "inv-1", messages: [], activity: { events, turns: 1 } };
+    const { handlers, client } = setup(response);
+    const result = await handlers.get("read_run_invocation_messages")!({ runId: "r-1", invocationId: "inv-1" });
+    expect(client.get).toHaveBeenCalledWith("/api/v1/runs/r-1/invocations/inv-1/messages");
+    expect(result.isError).not.toBe(true);
+    expect(body(result)).toEqual(response);
+  });
+
   it("the outline points at the two reads that let it stay small", () => {
     const { descriptions } = setup();
     const text = descriptions.get("read_run_outline")!;

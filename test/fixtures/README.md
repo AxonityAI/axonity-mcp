@@ -11,6 +11,16 @@ diff in review.
 
 ## Provenance
 
+- **Invocation activity `turn_state` (axonity-flow#3552).**
+  `flow-contracts/story-3552-7bd4c3fd3.json` is Flow's complete contract export
+  from the unmerged story commit `7bd4c3fd36c39aed7887ff7d3001434a7ea0bb6e`,
+  generated in Render with `export-flow-contract.py`, Python 3.13.9 and FastAPI
+  0.168.4. SHA-256 `ea282bc5cb4832feb815035463fbbae6887ab3eb433f387c9670727184c8b76c`,
+  contract hash `ab3c46449ed0`; the invocation messages form is `dcf4f13c3e23`.
+  The existing production and main exports remain pinned. Generating variants
+  from this export adds only the invocation messages form, retaining prior forms.
+  Remove this story export after #3552 merges into Flow and a new main export replaces it.
+
 - **Merge as a durable job (axonity-flow#3525), 2026-12-17.**
   This is a composed pin: MCP `main` at `b18fcb24c` plus only the two merge
   operations and their three schemas (`MergeBranchRequest`, `MergeBranchResponse`,
