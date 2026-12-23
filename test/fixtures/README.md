@@ -31,6 +31,15 @@ diff in review.
 
 ## Provenance
 
+- **Platform actor in the audit trail (axonity-flow#3556).**
+  `flow-contracts/story-3556-40182d291.json` is Flow's complete contract export
+  from the unmerged story commit `40182d2911fac37ee22201f823cac01fed4315c8`,
+  generated in Render with `export-flow-contract.py` (997 routes). SHA-256
+  `2c74f91fe36695352b0e65c2ddf18461eaac087ea873af640bf0540adf0b04bd`, contract hash `ba3c612d34ae`; the audit events form is
+  `cd16c7c104b2`. The existing production and main exports remain pinned.
+  Generating variants from this export adds only that form, retaining prior forms.
+  Remove this story export after #3556 merges into Flow and a new main export replaces it.
+
 - **The connector read route of axonity-flow#3694 pinned (axonity-mcp#3693 story #3693), 2026-12-23.**
   `POST /api/v1/tools/{tool_id}/execute-connector-read` (Flow #3694, merged as `8d332a80c`), the read-only
   road beside `execute-connector` for `read_stored_connector`. Taken from a real dump of Flow `origin/main`
