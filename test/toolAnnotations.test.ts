@@ -13,8 +13,10 @@
  * SDK's own client over an in-memory transport.
  */
 
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { fileURLToPath } from "node:url";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -170,10 +172,23 @@ describe("3693-AC1 integration — tools/list of the real registration annotates
 /**
  * The two reads that take their filter in a body, in the words of the AC2 line:
  * Flow gives them no GET form, so their POST is a read's route, not a write's.
- * `list_measure_rows` (`POST /api/v1/measures/rows`) was already so before this
- * story; `read_stored_connector` follows the read route of axonity-flow#3694
- * (`POST /api/v1/tools/{tool_id}/execute-connector-read`), which the backend
- * refuses for a connector that writes, in words.
+ * The exception stays at exactly these two (the team leader's decision on
+ * review ronde 1 of #3693), each because Flow's own code shows the route
+ * writes nothing (axonity-flow `origin/main`, `b0d52ad6a`):
+ *
+ * - `POST /api/v1/measures/rows` — `backend/src/modules/insights/routes/measures.py:175`,
+ *   `top_rows`: "The first rows of a published dynamic table in an order — a
+ *   list tile." It runs one SELECT with a windowed COUNT and writes nothing
+ *   (`backend/src/modules/insights/repositories/measure_query_repository.py:1814`,
+ *   `top_rows`: `WITH source … SELECT *, COUNT(*) OVER () AS matched`).
+ * - `POST /api/v1/tools/{tool_id}/execute-connector-read` — `backend/src/routes/sandbox.py:155`,
+ *   `execute_stored_read_connector_endpoint`: Flow refuses a connector whose
+ *   effect is not `reads` before anything is sent
+ *   (`backend/src/services/tool_execution_service.py:270`), so only a connector
+ *   Flow itself classifies as reading can run here (axonity-flow#3694).
+ *
+ * Any OTHER non-GET route under a read mark fails the AC2 line; the mutation
+ * control in the describe below proves it over the real registration.
  */
 const READS_WITH_BODY = [
   "POST /api/v1/measures/rows",
@@ -181,10 +196,13 @@ const READS_WITH_BODY = [
 ];
 
 /** The AC2 violations: a tool marked read that calls a route that writes. */
-const readRouteViolations = (tools: Iterable<{ name: string; calls: { method: string; path: string }[] }>) => {
+const readRouteViolations = (
+  tools: Iterable<{ name: string; calls: { method: string; path: string }[] }>,
+  classify: (name: string) => typeof READS | typeof WRITES = annotationsFor,
+) => {
   const wrong: string[] = [];
   for (const tool of tools) {
-    if (annotationsFor(tool.name) !== READS) continue;
+    if (classify(tool.name) !== READS) continue;
     for (const call of tool.calls) {
       if (call.method === "GET" || READS_WITH_BODY.some((route) => matchesRoute(call, route))) continue;
       wrong.push(`${tool.name}: ${call.method} ${call.path}`);
@@ -216,7 +234,63 @@ describe("3693-AC2 — a tool marked read calls no route that writes", () => {
     ]);
     expect(wrong).toEqual([]);
   });
+
+  it("the mutation control: a classifier that marks one more POST tool read is flagged over the real registration", async () => {
+    // The AC2 line must fail for ANY other non-GET route a read mark lands on.
+    // The mutation marks `create_workflow` — POST /api/v1/workflows, a genuine
+    // write — read, and runs the check over the real registration: the
+    // violation is named, tool and route, and it is the only one.
+    const routes = await routesPerTool((server, client) => registerAll(server, client));
+    const tools = [...routes].map(([name, calls]) => ({ name, calls: calls as { method: string; path: string }[] }));
+    const asRead = (name: string) => (name === "create_workflow" ? READS : annotationsFor(name));
+    expect(readRouteViolations(tools, asRead)).toEqual(["create_workflow: POST /api/v1/workflows"]);
+  });
 });
+
+/**
+ * The pinned basis of the surface: what origin/main (`58a73fb9`, before the
+ * annotations) served on both transports, recorded with
+ * `scripts/dump-tools-list.mjs` — name, description and input schema per
+ * tool. AC3's promise is that the annotations change nothing else, so every
+ * tool of the basis must be served unchanged, and the one tool this story
+ * adds is named up front: nothing else may arrive.
+ */
+type BaselineTool = { name: string; description?: string; inputSchema?: Listed["inputSchema"] };
+const BASELINE = JSON.parse(
+  readFileSync(fileURLToPath(new URL("./fixtures/tools-list.baseline.json", import.meta.url)), "utf8"),
+) as { provenance: { commit: string }; stdio: BaselineTool[]; hosted: BaselineTool[] };
+const NEW_TOOLS = ["read_stored_connector"];
+
+/** Key-order-blind JSON, so only a schema's content decides equality. */
+const canonical = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+};
+
+/** What the served list changed against the basis: a tool gone, a name changed (gone + new), re-described or re-schemed. */
+const regressionsOf = (basis: BaselineTool[], served: Listed[]): string[] => {
+  const byName = new Map(served.map((tool) => [tool.name, tool]));
+  const wrong: string[] = [];
+  for (const old of basis) {
+    const now = byName.get(old.name);
+    if (!now) {
+      wrong.push(`${old.name}: gone`);
+      continue;
+    }
+    if (now.description !== old.description) wrong.push(`${old.name}: description`);
+    if (canonical(now.inputSchema) !== canonical(old.inputSchema)) wrong.push(`${old.name}: schema`);
+  }
+  const known = new Set([...basis.map((tool) => tool.name), ...NEW_TOOLS]);
+  for (const name of byName.keys()) if (!known.has(name)) wrong.push(`${name}: new`);
+  return wrong;
+};
 
 describe("3693-AC3 — the annotations change nothing else about the tool", () => {
   it("the layer adds the annotations and nothing else: name, description, schema and handler pass through unchanged", () => {
@@ -260,6 +334,33 @@ describe("3693-AC3 — the annotations change nothing else about the tool", () =
       await bareClient.close();
       await bare.close();
     }
+  });
+});
+
+describe("3693-AC3 regression — both transports serve the pinned basis of origin/main, plus the one new tool", () => {
+  it("the local list keeps the name, description and schema of every tool of the basis", async () => {
+    expect(regressionsOf(BASELINE.stdio, await stdioList())).toEqual([]);
+  });
+
+  it("the comparison catches a mutation in name, description and schema", async () => {
+    // The control, beside the pinned comparison: an empty `wrong` could also
+    // mean a comparison that looks at nothing. Each mutation of the served
+    // list — a name, a description, a schema — must be caught, by name.
+    const served = await stdioList();
+    const withName = served.map((tool) =>
+      tool.name === "update_workflow" ? { ...tool, name: "update_workflows" } : tool,
+    );
+    expect(regressionsOf(BASELINE.stdio, withName)).toEqual(["update_workflow: gone", "update_workflows: new"]);
+    const withDescription = served.map((tool) =>
+      tool.name === "update_workflow" ? { ...tool, description: `${tool.description} More.` } : tool,
+    );
+    expect(regressionsOf(BASELINE.stdio, withDescription)).toEqual(["update_workflow: description"]);
+    const withSchema = served.map((tool) =>
+      tool.name === "update_workflow"
+        ? { ...tool, inputSchema: { ...tool.inputSchema, properties: {} } }
+        : tool,
+    );
+    expect(regressionsOf(BASELINE.stdio, withSchema)).toEqual(["update_workflow: schema"]);
   });
 });
 
@@ -345,6 +446,10 @@ describe("3693 hosted — the same tools on the hosted route", () => {
       expect(tool.annotations, tool.name).toEqual(byName.get(tool.name)!.annotations);
       expect(tool.description, tool.name).toBe(recorded.get(tool.name)!.description);
     }
+  });
+
+  it("3693-AC3 the hosted list keeps the name, description and schema of every tool of the basis", async () => {
+    expect(regressionsOf(BASELINE.hosted, (await client.listTools()).tools as Listed[])).toEqual([]);
   });
 
   it("3693-AC4 a long list answer still comes in parts with a cursor, hosted, with the annotations on the tool", async () => {

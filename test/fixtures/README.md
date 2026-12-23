@@ -1,3 +1,23 @@
+# `tools-list.baseline.json` — the served tool surface of one commit
+
+The name, description and input schema of every tool this connector serves, on
+stdio and on the hosted route, recorded by `scripts/dump-tools-list.mjs` at one
+commit. `test/toolAnnotations.test.ts` pins the surface against it (#3693 AC3,
+review ronde 1 must 1): the annotations may change nothing else about a tool, so
+a changed name, description or schema — and any tool a story did not name —
+fails the test instead of shipping silently.
+
+## Provenance
+
+- **The basis of #3693's AC3 regression, 2026-12-23.** Recorded at `origin/main`
+  = `58a73fb9` ("1.7.9"), the commit before the annotations: 602 tools on stdio
+  and 602 on hosted. Made in a clean worktree of that sha (`npm ci`, `npm run
+  build`) with `node scripts/dump-tools-list.mjs -o
+  test/fixtures/tools-list.baseline.json`; the recorded `commit` field inside
+  the file names the sha it was made at. The story adds exactly one tool,
+  `read_stored_connector`; the test names it up front. Regenerate at the commit
+  that deliberately changes the surface, never to make a red test green.
+
 # `openapi.snapshot.json` — pinned backend contract
 
 This is a vendored copy of the Axonity Flow backend's OpenAPI schema
