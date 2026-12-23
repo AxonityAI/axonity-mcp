@@ -6,14 +6,17 @@
  * three ways this connector can put a workflow in the approval queue —
  * request_publish_release, request_publish_workflow and a workflow entry of
  * request_publish_bulk — first validate the STORED workflow against the
- * catalog and refuse while any issue is a warning.
+ * catalog and refuse while any issue is a warning (a release first reads its
+ * members, below).
  *
  * The same holds for every other publishable object (axonity-mcp#167, round 3):
  * `request_publish_<kind>` and the entries of `request_publish_bulk` first read
  * the object's publish readiness and refuse while it carries a warning
  * (`refuseWhileObjectWarns`), and so does `request_publish_company`. A release
  * is gated by its members: `refuseWhileReleaseMembersWarn` reads what the
- * release would meet (axonity-flow#3444) and refuses while any member warns.
+ * release would meet (axonity-flow#3444) and refuses while any member warns, the
+ * workflow among them. Only a Flow without that route falls back on the stored
+ * workflow's validation (axonity-flow#3672).
  *
  * In a bulk, one warning is solved by the bulk itself: `catalog_workflow_unpublished`
  * on a step whose called workflow is a workflow of the same bulk (axonity-mcp#185).
@@ -183,8 +186,13 @@ export async function refuseWhileWorkflowWarns(
 /**
  * Refuse a release while any member it would carry has a warning, or while its
  * members cannot be read: nothing is requested, and the refusal names each
- * member. Errors are Flow's to refuse. A deploy without the route (an older
- * Flow) cannot say, and does not stop the request.
+ * member (the workflow among them). Errors are Flow's to refuse.
+ *
+ * `release/readiness` decides (axonity-flow#3672): Flow weighs each member of
+ * the release on what the release publishes, a tool of the same release on its
+ * draft, which the standalone validation of the workflow does not know. Only a
+ * deploy without the route (an older Flow) cannot say; there the stored
+ * workflow's own validation is the check, as it was before the route.
  */
 export async function refuseWhileReleaseMembersWarn(client: AxonityClient, workflowId: string): Promise<void> {
   let members;
@@ -197,6 +205,7 @@ export async function refuseWhileReleaseMembersWarn(client: AxonityClient, workf
         "Nothing was requested, so asking again is safe.",
     );
   }
+  if (members === null) return refuseWhileWorkflowWarns(client, workflowId, { release: true });
   const lines: string[] = [];
   for (const member of members) {
     const warnings = Array.isArray(member.warnings) ? (member.warnings as { code?: unknown; message?: unknown }[]) : [];

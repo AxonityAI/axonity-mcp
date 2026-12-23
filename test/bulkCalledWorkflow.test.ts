@@ -3,6 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
+import { AxonityApiError } from "../src/errors.js";
 import { buildServer } from "../src/index.js";
 import { refuseWhileWorkflowWarns } from "../src/tools/warningGate.js";
 
@@ -45,6 +46,8 @@ interface Setup {
 
 function backendFor({ issues = {}, documents = {} }: Setup) {
   const get = vi.fn(async (path: string) => {
+    // A Flow without `release/readiness`: a release is weighed by the standalone validation.
+    if (path === "/api/v1/publish-approvals/release/readiness") throw new AxonityApiError("Not Found", 404);
     const doc = /^\/api\/v1\/workflows\/([^/]+)$/.exec(path);
     if (doc) return { document: documents[doc[1]!] };
     return { entityType: "agent", ready: true, blockers: [], warnings: [] };

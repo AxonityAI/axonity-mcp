@@ -530,7 +530,6 @@ export function registerApprovalTools(
     },
     async ({ workflowId, changeSummary }) =>
       guard(async () => {
-        await refuseWhileWorkflowWarns(client, workflowId, { release: true });
         await refuseWhileReleaseMembersWarn(client, workflowId);
         const release = await client.post("/api/v1/publish-approvals/release", {
           workflowId,
