@@ -16,6 +16,8 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+
 import type { AxonityClient } from "./client.js";
 import { RELEASE_READINESS_PATH } from "./tools/readiness.js";
 import {
@@ -24,6 +26,7 @@ import {
   PROBE_VARIANTS,
   type ProbeServer,
 } from "./contract.js";
+import { annotationsFor } from "./toolAnnotations.js";
 
 /** The five classes axonity-flow puts a route in for a personal token. */
 export type RouteClass = "lezen" | "actie" | "actie_beheerder" | "configuratie" | "dicht";
@@ -40,6 +43,12 @@ export interface RegisteredTool {
   description: string;
   shape: Record<string, unknown>;
   handler: (args: never, extra: never) => Promise<unknown>;
+  /**
+   * Whether the tool only reads (`readOnlyHint`) or also writes, as the MCP
+   * annotations (toolAnnotations.ts). Stored here so the hosted connector
+   * replays each tool with the rule it was built with.
+   */
+  annotations: ToolAnnotations;
 }
 
 /**
@@ -57,7 +66,7 @@ export function recordTools(
   register(
     {
       tool: (name, description, shape, handler) =>
-        tools.push({ name, description, shape, handler: handler as RegisteredTool["handler"] }),
+        tools.push({ name, description, shape, handler: handler as RegisteredTool["handler"], annotations: annotationsFor(name) }),
     },
     client,
   );

@@ -885,6 +885,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "POST /api/v1/tools/{tool_id}/discard-draft": "38c450b7463d",
   "POST /api/v1/tools/{tool_id}/dry-run": "b82ad37bb4cd",
   "POST /api/v1/tools/{tool_id}/execute-connector": "92a4f0d89f56",
+  "POST /api/v1/tools/{tool_id}/execute-connector-read": "92a4f0d89f56",
   "POST /api/v1/tools/{tool_id}/publish": "b15dc3ed045f",
   "POST /api/v1/tools/{tool_id}/restore": "01afc3049eff",
   "POST /api/v1/tools/{tool_id}/unpublish": "e562528ea6bb",

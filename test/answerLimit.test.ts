@@ -2,9 +2,13 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 
-import { ANSWER_LIMIT, cut, decodeCursor, encodeCursor } from "../src/answerLimit.js";
+import { z } from "zod";
+
+import { ANSWER_LIMIT, cut, decodeCursor, encodeCursor, withAnswerLimit } from "../src/answerLimit.js";
 import type { AxonityClient } from "../src/client.js";
 import { buildServer } from "../src/index.js";
+import type { ToolRegistrar } from "../src/toolInput.js";
+import { READS, WRITES } from "../src/toolAnnotations.js";
 import { CONVENTIONS } from "../src/tools/conventions.js";
 import { PLACEMENT_RESPONSE } from "./placementStub.js";
 
@@ -474,5 +478,74 @@ describe("171 the cursor", () => {
     expect(decodeCursor(`mcp1.${Buffer.from('{"t":1}').toString("base64url")}`)).toBeUndefined();
     expect(decodeCursor(`mcp1.${Buffer.from(JSON.stringify({ ...state, o: -1 })).toString("base64url")}`)).toBeUndefined();
     expect(decodeCursor("flow-page-2")).toBeUndefined();
+  });
+});
+
+/**
+ * #3693 — the annotations travel as the extra argument of `tool(...)`, between
+ * the schema and the handler. The limit must not notice: a reading tool keeps
+ * its `cursor` and its parts, and the annotations reach the registration.
+ */
+describe("3693-AC4 the annotations as an extra argument do not switch the limit off", () => {
+  /** A registrar that records what reached it, and lets the test call the handler it was given. */
+  const sink = () => {
+    const calls: { args: unknown[] }[] = [];
+    const server = {
+      tool: (...args: unknown[]) => {
+        calls.push({ args });
+      },
+    };
+    return { server, calls };
+  };
+  const shape = { a: z.string().optional() };
+  const longAnswer = () => {
+    const rows = Array.from({ length: 400 }, (_, i) => ({ id: `row-${i}`, text: "x".repeat(150) }));
+    return { content: [{ type: "text", text: JSON.stringify({ items: rows }, null, 2) }] };
+  };
+
+  it("3693-AC4 a reading tool registered with annotations still cuts the answer and offers a cursor", async () => {
+    const { server, calls } = sink();
+    const layer = withAnswerLimit(server as unknown as ToolRegistrar, ANSWER_LIMIT);
+    layer.tool("list_rows", "description", shape, READS, longAnswer);
+    // The registration carried the cursor the limit adds, and the annotations.
+    expect(calls.length).toBe(1);
+    const [, , fields, annotations, handler] = calls[0].args as [unknown, unknown, Record<string, unknown>, unknown, (args: unknown) => Promise<Answer>];
+    expect(Object.keys(fields)).toContain("cursor");
+    expect(annotations).toEqual(READS);
+    expect(typeof handler).toBe("function");
+    const cut = await handler({});
+    expect(cut.content[0].text!.length).toBeLessThanOrEqual(ANSWER_LIMIT);
+    const part = JSON.parse(cut.content[0].text!);
+    expect(part.hasMore).toBe(true);
+    expect(part.nextCursor).toMatch(/^mcp1\./);
+    // The rest of the answer comes with the cursor, and the walk ends at the last part.
+    let cursor: string | undefined = part.nextCursor;
+    for (let i = 0; i < 20 && cursor !== undefined; i++) {
+      const next = await handler({ cursor });
+      const nextPart = JSON.parse(next.content[0].text!);
+      cursor = nextPart.hasMore ? nextPart.nextCursor : undefined;
+      expect(nextPart.answerLimit.note).toBeTruthy();
+    }
+    expect(cursor).toBeUndefined();
+  });
+
+  it("3693-AC4 a tool without annotations keeps the limit as before", async () => {
+    const { server, calls } = sink();
+    const layer = withAnswerLimit(server as unknown as ToolRegistrar, ANSWER_LIMIT);
+    layer.tool("list_rows", "description", shape, longAnswer);
+    const [, , fields, handler] = calls[0].args as [unknown, unknown, Record<string, unknown>, (args: unknown) => Promise<Answer>];
+    expect(Object.keys(fields)).toContain("cursor");
+    const cut = await handler({});
+    expect(cut.content[0].text!.length).toBeLessThanOrEqual(ANSWER_LIMIT);
+  });
+
+  it("3693-AC4 a tool the limit does not read passes the annotations on unchanged", () => {
+    const { server, calls } = sink();
+    const layer = withAnswerLimit(server as unknown as ToolRegistrar, ANSWER_LIMIT);
+    layer.tool("update_thing", "description", shape, WRITES, longAnswer);
+    expect(calls.length).toBe(1);
+    const [name, , , annotations] = calls[0].args as [string, unknown, unknown, unknown, unknown];
+    expect(name).toBe("update_thing");
+    expect(annotations).toEqual(WRITES);
   });
 });

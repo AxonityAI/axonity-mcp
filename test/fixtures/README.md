@@ -11,6 +11,27 @@ diff in review.
 
 ## Provenance
 
+- **The connector read route of axonity-flow#3694 pinned (axonity-mcp#3693 story #3693), 2026-12-23.**
+  `POST /api/v1/tools/{tool_id}/execute-connector-read` (Flow #3694, merged as `8d332a80c`), the read-only
+  road beside `execute-connector` for `read_stored_connector`. Taken from a real dump of Flow `origin/main`
+  at `b0d52ad6a` (a clean temporary worktree of that sha, a python 3.13 venv with
+  `pip install 'backend[sandbox]'`, `ENVIRONMENT=development`, no database) with the backend's own
+  `scripts/dump_openapi.py`, `scripts/dump_deploy_contract.py` and `scripts/dump_token_route_classes.py`.
+  ONLY this route was composed in, nothing else of the Flow diff since the last pin: the operation verbatim
+  from the dump, into `openapi.snapshot.json`; the three schemas it reaches
+  (`ExecuteStoredConnectorRequest`, `ExecuteStoredConnectorResponse`, `HTTPValidationError` — the same ones
+  `execute-connector` reaches) verified structurally identical, modulo prose no form hash reads, between the
+  dump and the pin. The route's form is `92a4f0d89f56`, the same as `execute-connector`'s and the same one
+  Flow's own contract export reports for it. The token class is Flow's own table row (`actie`). The route was
+  added to `backend-contract.snapshot.json` and to each export of `flow-contracts/`, with `contractHash`
+  recomputed over the route shapes with Flow's own `stable_hash`
+  (`backend-contract.snapshot.json` `ca96bd0bee24` → `50a765fed067`;
+  `production-b45224aa1.json` `c7b506fa6f28` → `c66ef0c877eb`;
+  `main-8938465b1.json` `eea47dc96ef9` → `e651663362ee`;
+  `story-3552-7bd4c3fd3.json` `ab3c46449ed0` → `b60f71f82472`).
+  `routeShapes.ts` and `tokenRouteClasses.ts` are regenerated from these pins, and the README's count of
+  partitioned operations moves 975 → 976. The next full re-take of a pin replaces these lines.
+
 - **Readable names (axonity-flow#3449).** `flow-contracts/main-8938465b1.json`
   replaces the main export with the contract of Flow commit
   `8938465b1cfa31493b05be0962b21f4637d82ac1`, generated from its archived

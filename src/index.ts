@@ -95,6 +95,7 @@ import { registerWorkflowMutations } from "./tools/workflowMutations.js";
 import { registerWorkflowUnpublishTool } from "./tools/workflowUnpublish.js";
 import { withAnswerLimit } from "./answerLimit.js";
 import { withInputLayer } from "./toolInput.js";
+import { withToolAnnotations } from "./toolAnnotations.js";
 
 /**
  * What fills a table (axonity-flow#2013). The inline `provenance` bag is gone:
@@ -1031,7 +1032,7 @@ export const ENTITIES: EntityDef[] = [
  * persona is not here: since axonity-flow#2176 it is a field of the agent and
  * its history is the agent's.
  */
-const VERSIONED: VersionedEntity[] = [
+export const VERSIONED: VersionedEntity[] = [
   { singular: "workflow", basePath: "/api/v1/workflows", publishedPath: "entity" },
   { singular: "agent", basePath: "/api/v1/agents", publishedPath: "entity" },
   { singular: "tool", basePath: "/api/v1/tools", publishedPath: "entity" },
@@ -1225,7 +1226,10 @@ export function buildServer(
     ? `${SERVER_INSTRUCTIONS}\n\n${plan.notice}`
     : SERVER_INSTRUCTIONS;
   const server = new McpServer(SERVER_INFO, { instructions });
-  registerAll(withoutTools(inputLayer(server, client), new Set(plan.hidden?.keys() ?? [])), client);
+  // The annotations sit OUTSIDE the answer limit, so they travel as the extra
+  // argument of `tool(...)` through both layers to the SDK — the same path the
+  // hosted connector replays its stored tools along (toolAnnotations.ts).
+  registerAll(withoutTools(withToolAnnotations(inputLayer(server, client)), new Set(plan.hidden?.keys() ?? [])), client);
   registerEntrySurface(server, client);
   return server;
 }

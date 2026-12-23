@@ -3071,6 +3071,9 @@
   "POST /api/v1/tools/{tool_id}/execute-connector": {
     "class": "actie"
   },
+  "POST /api/v1/tools/{tool_id}/execute-connector-read": {
+    "class": "actie"
+  },
   "POST /api/v1/tools/{tool_id}/publish": {
     "class": "dicht",
     "why": "direct publish: only the approval request"

@@ -1,6 +1,6 @@
 {
   "buildVersion": "8938465b1cfa31493b05be0962b21f4637d82ac1",
-  "contractHash": "eea47dc96ef9",
+  "contractHash": "e651663362ee",
   "environment": "main-export",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -907,6 +907,7 @@
     "POST /api/v1/tools/{tool_id}/discard-draft": "38c450b7463d",
     "POST /api/v1/tools/{tool_id}/dry-run": "b82ad37bb4cd",
     "POST /api/v1/tools/{tool_id}/execute-connector": "92a4f0d89f56",
+    "POST /api/v1/tools/{tool_id}/execute-connector-read": "92a4f0d89f56",
     "POST /api/v1/tools/{tool_id}/publish": "b15dc3ed045f",
     "POST /api/v1/tools/{tool_id}/restore": "01afc3049eff",
     "POST /api/v1/tools/{tool_id}/unpublish": "e562528ea6bb",
@@ -1905,6 +1906,7 @@
     "POST /api/v1/tools/{tool_id}/discard-draft",
     "POST /api/v1/tools/{tool_id}/dry-run",
     "POST /api/v1/tools/{tool_id}/execute-connector",
+    "POST /api/v1/tools/{tool_id}/execute-connector-read",
     "POST /api/v1/tools/{tool_id}/publish",
     "POST /api/v1/tools/{tool_id}/restore",
     "POST /api/v1/tools/{tool_id}/unpublish",

@@ -940,6 +940,7 @@ export const TOKEN_ROUTE_CLASSES: Readonly<Record<string, TokenRoute>> = {
   "POST /api/v1/tools/{tool_id}/discard-draft": { class: "configuratie" },
   "POST /api/v1/tools/{tool_id}/dry-run": { class: "actie" },
   "POST /api/v1/tools/{tool_id}/execute-connector": { class: "actie" },
+  "POST /api/v1/tools/{tool_id}/execute-connector-read": { class: "actie" },
   "POST /api/v1/tools/{tool_id}/publish": { class: "dicht", why: "direct publish: only the approval request" },
   "POST /api/v1/tools/{tool_id}/restore": { class: "configuratie" },
   "POST /api/v1/tools/{tool_id}/unpublish": { class: "dicht", why: "direct publish: only the approval request" },

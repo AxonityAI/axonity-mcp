@@ -33,6 +33,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import type { ToolRegistrar } from "./toolInput.js";
+import { isAnnotations } from "./toolAnnotations.js";
 
 /**
  * The most characters of one answer.
@@ -319,10 +320,17 @@ const refusal = (tool: string, why: string): TextResult => ({
 export function withAnswerLimit(server: ToolRegistrar, limit: number = ANSWER_LIMIT): ToolRegistrar {
   const register = server.tool as unknown as (...args: unknown[]) => unknown;
   const tool = (name: string, ...rest: unknown[]) => {
-    const [description, shape, handler] = rest;
-    if (!limited(name) || rest.length !== 3 || typeof description !== "string" || !isFields(shape) || typeof handler !== "function") {
+    // The arguments this layer reads wherever they sit, so the annotations
+    // that travel between the schema and the handler (toolAnnotations.ts) do
+    // not switch the limit off: a reading tool keeps its cursor either way.
+    const description = rest.find((arg): arg is string => typeof arg === "string");
+    const at = rest.findIndex(isFields);
+    const handler = rest.length > 0 && typeof rest[rest.length - 1] === "function" ? rest[rest.length - 1] : undefined;
+    const annotations = at >= 0 && rest.length > at + 2 && isAnnotations(rest[at + 1]) ? rest[at + 1] : undefined;
+    if (!limited(name) || description === undefined || at < 0 || handler === undefined) {
       return register.call(server, name, ...rest);
     }
+    const shape = rest[at] as z.ZodRawShape;
     const native = "cursor" in shape;
     const fields: z.ZodRawShape = native
       ? shape
@@ -368,7 +376,7 @@ export function withAnswerLimit(server: ToolRegistrar, limit: number = ANSWER_LI
         throw error;
       }
     };
-    return register.call(server, name, description, fields, answering);
+    return register.call(server, name, description, fields, ...(annotations !== undefined ? [annotations] : []), answering);
   };
   return { tool: tool as ToolRegistrar["tool"] };
 }
