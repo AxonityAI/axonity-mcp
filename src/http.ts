@@ -447,7 +447,9 @@ function replay(
   const server = new McpServer(serverInfo, entry.instructions ? { instructions: entry.instructions } : undefined);
   const registrar = entry.layer ? entry.layer(server) : server;
   for (const tool of tools) {
-    registrar.tool(tool.name, tool.description, tool.shape as never, tool.handler as never);
+    // The annotations travel as the fourth argument, the same path a local
+    // registration takes (toolAnnotations.ts); the layers between pass them on.
+    registrar.tool(tool.name, tool.description, tool.shape as never, tool.annotations as never, tool.handler as never);
   }
   entry.into?.(server);
   return server;

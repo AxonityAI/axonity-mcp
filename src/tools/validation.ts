@@ -722,4 +722,28 @@ export function registerExecutionTools(
         ),
       ),
   );
+
+  server.tool(
+    "read_stored_connector",
+    "Read data through an ALREADY-SAVED connector by its tool id — the backend loads " +
+      "its stored authConfig and decrypts the real secret server-side, and it " +
+      "refuses, in words, a connector whose own act writes. Takes only input " +
+      "parameters, nothing else — there is no way to point this at a URL or " +
+      "auth config of your choosing.",
+    {
+      toolId: pathId.describe("The connector's tool id — must already be saved."),
+      inputParams: z
+        .record(z.unknown())
+        .optional()
+        .describe("Parameters for the connector read."),
+    },
+    async ({ toolId, inputParams }) =>
+      guard(async () =>
+        jsonResult(
+          await client.post(`/api/v1/tools/${seg(toolId)}/execute-connector-read`, {
+            ...(inputParams ? { inputParams } : {}),
+          }),
+        ),
+      ),
+  );
 }

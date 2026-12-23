@@ -1,6 +1,6 @@
 {
   "buildVersion": "mcp-main-b18fcb24c+flow-3525-b6e880c6c",
-  "contractHash": "ca96bd0bee24",
+  "contractHash": "50a765fed067",
   "environment": "composed-contract-pin",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -908,6 +908,7 @@
     "POST /api/v1/tools/{tool_id}/discard-draft": "38c450b7463d",
     "POST /api/v1/tools/{tool_id}/dry-run": "b82ad37bb4cd",
     "POST /api/v1/tools/{tool_id}/execute-connector": "92a4f0d89f56",
+    "POST /api/v1/tools/{tool_id}/execute-connector-read": "92a4f0d89f56",
     "POST /api/v1/tools/{tool_id}/publish": "b15dc3ed045f",
     "POST /api/v1/tools/{tool_id}/restore": "01afc3049eff",
     "POST /api/v1/tools/{tool_id}/unpublish": "e562528ea6bb",
@@ -1901,6 +1902,7 @@
     "POST /api/v1/tools/{tool_id}/discard-draft",
     "POST /api/v1/tools/{tool_id}/dry-run",
     "POST /api/v1/tools/{tool_id}/execute-connector",
+    "POST /api/v1/tools/{tool_id}/execute-connector-read",
     "POST /api/v1/tools/{tool_id}/publish",
     "POST /api/v1/tools/{tool_id}/restore",
     "POST /api/v1/tools/{tool_id}/unpublish",

@@ -103741,6 +103741,65 @@
         ]
       }
     },
+    "/api/v1/tools/{tool_id}/execute-connector-read": {
+      "post": {
+        "description": "Execute a stored connector ONLY when it is classified as reading (#3694).\n\nThe read-only road beside ``/{tool_id}/execute-connector``, so a client can\nset its safety choice for reading and for writing apart. Flow does the\ncheck on every call, with the connector's own ``effect``: ``acts``, no\nlabel, a tool that is not a connector and another tenant's connector are\nall refused before anything is sent. The road that writes stays as it is.",
+        "operationId": "execute_stored_read_connector_endpoint_api_v1_tools__tool_id__execute_connector_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tool Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteStoredConnectorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteStoredConnectorResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Execute Stored Read Connector Endpoint",
+        "tags": [
+          "sandbox"
+        ]
+      }
+    },
     "/api/v1/tools/{tool_id}/publish": {
       "post": {
         "description": "Publish the tool's working draft as live.",
