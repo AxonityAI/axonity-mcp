@@ -168,3 +168,10 @@ it("195 fixtures: each export comes from Flow's contract and says which Flow", (
     expect(Object.keys(flow.routeShapes).sort()).toEqual([...flow.routes].sort());
   }
 });
+
+it("3556-AC4 keeps list_audit_events on a Flow whose audit trail knows the platform actor", async () => {
+  // The form of GET /api/v1/audit-events once ActorKind holds "platform" (axonity-flow#3556).
+  const flow = copy(main, { "GET /api/v1/audit-events": "cd16c7c104b2" });
+  const { hidden } = await pinProblems(flow);
+  expect(hidden.has("list_audit_events")).toBe(false);
+});

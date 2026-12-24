@@ -998,7 +998,8 @@ export const ROUTE_SHAPE_VARIANTS: Readonly<Record<string, readonly string[]>> =
     "5b12401a4585"
   ],
   "GET /api/v1/audit-events": [
-    "19def3365183"
+    "19def3365183",
+    "cd16c7c104b2"
   ],
   "GET /api/v1/config/branches": [
     "0d97b291d60e"
