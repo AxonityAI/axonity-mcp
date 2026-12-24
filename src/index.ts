@@ -93,6 +93,7 @@ import {
 import { type VersionedEntity, registerVersionTools } from "./tools/versions.js";
 import { registerWorkflowMutations } from "./tools/workflowMutations.js";
 import { registerWorkflowUnpublishTool } from "./tools/workflowUnpublish.js";
+import { registerReleaseReadinessTool } from "./tools/releaseReadiness.js";
 import { withAnswerLimit } from "./answerLimit.js";
 import { withInputLayer } from "./toolInput.js";
 import { withToolAnnotations } from "./toolAnnotations.js";
@@ -1129,6 +1130,7 @@ export function registerAll(
   registerValidationTools(server as McpServer, client);
   registerExecutionTools(server as McpServer, client);
   registerApprovalTools(server as McpServer, client);
+  registerReleaseReadinessTool(server as McpServer, client);
   registerActionApprovalTools(server as McpServer, client);
   registerTriggerTools(server as McpServer, client);
   registerRunTools(server as McpServer, client, { hosted: options.hosted === true });

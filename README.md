@@ -52,12 +52,18 @@ approval of each call is the guard.
 
 ## Tools
 
-591 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
+604 tools total (28 of them the old `flow` names, see Methods below). `axonity_conventions` (read this first) covers the authoring
 rules — drafts vs live, optimistic locking, per-entity fields, delete/restore,
 and how to tell a retryable error from one that will never succeed.
 `axonity_semantic_conventions` is its counterpart for one job only: building a
 workspace's semantic layer. Both serve the platform's own rules, read live —
 there is no copy of them in this repository.
+
+`check_release_readiness({ workflowId })` reads Flow's release verdict: the
+members, blockers and warnings, changes from the last published version, totals,
+and schedules publication would switch on. It requests and executes nothing.
+Names with the word "test" carry the existing `notices`; an older deploy without
+the route answers `niet beschikbaar op deze deploy`, with no replacement calculation.
 
 What the connector does **not** state is as deliberate as what it does: the
 mutation commands, the step types, the trigger types, the schedule-rule shapes

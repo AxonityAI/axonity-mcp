@@ -47,7 +47,7 @@ interface ReadinessResponse {
  * `release/readiness` as the id of `GET /publish-approvals/release/{release_id}`
  * and answers 422 on `release_id`; a 422 on `workflowId` is the route's own.
  */
-function routeIsMissing(err: unknown, pathId = "approval_id"): boolean {
+export function routeIsMissing(err: unknown, pathId = "approval_id"): boolean {
   if (!(err instanceof AxonityApiError)) return false;
   if (err.status === 404 || err.status === 405) return true;
   if (err.status !== 422) return false;
