@@ -111,6 +111,7 @@ function hostedTools(): RegisteredTool[] {
 const EXTRA_READS = new Set([
   "axonity_conventions",
   "axonity_semantic_conventions",
+  "check_release_readiness",
   "count_data_table_rows",
   "export_task_queue",
   "find_capability",
@@ -259,7 +260,7 @@ type BaselineTool = { name: string; description?: string; inputSchema?: Listed["
 const BASELINE = JSON.parse(
   readFileSync(fileURLToPath(new URL("./fixtures/tools-list.baseline.json", import.meta.url)), "utf8"),
 ) as { provenance: { commit: string }; stdio: BaselineTool[]; hosted: BaselineTool[] };
-const NEW_TOOLS = ["read_stored_connector"];
+const NEW_TOOLS = ["read_stored_connector", "check_release_readiness"];
 
 /** Key-order-blind JSON, so only a schema's content decides equality. */
 const canonical = (value: unknown): string => {
@@ -337,7 +338,7 @@ describe("3693-AC3 — the annotations change nothing else about the tool", () =
   });
 });
 
-describe("3693-AC3 regression — both transports serve the pinned basis of origin/main, plus the one new tool", () => {
+describe("3693-AC3 regression — both transports serve the pinned basis of origin/main, plus declared new tools", () => {
   it("the local list keeps the name, description and schema of every tool of the basis", async () => {
     expect(regressionsOf(BASELINE.stdio, await stdioList())).toEqual([]);
   });
