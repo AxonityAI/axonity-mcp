@@ -1,6 +1,6 @@
 {
   "buildVersion": "mcp-main-b18fcb24c+flow-3525-b6e880c6c",
-  "contractHash": "50a765fed067",
+  "contractHash": "776c9d4c7cdc",
   "environment": "composed-contract-pin",
   "minConnectorVersion": "1.4.0",
   "routeShapes": {
@@ -124,6 +124,7 @@
     "GET /api/v1/auth/me": "e84ddc998576",
     "GET /api/v1/auth/sso/config": "4172c78298ce",
     "GET /api/v1/auth/sso/entra/authorize-url": "c7e7ac879690",
+    "GET /api/v1/authoring/agents/{agent_id}/placement": "2bcccc8bbcdf",
     "GET /api/v1/authoring/entity-contracts": "df13bc5fcb6b",
     "GET /api/v1/authoring/prompt-placement": "315f6a4c4e5b",
     "GET /api/v1/authoring/prompt-variables": "b984f74f554e",
@@ -1118,6 +1119,7 @@
     "GET /api/v1/auth/me",
     "GET /api/v1/auth/sso/config",
     "GET /api/v1/auth/sso/entra/authorize-url",
+    "GET /api/v1/authoring/agents/{agent_id}/placement",
     "GET /api/v1/authoring/entity-contracts",
     "GET /api/v1/authoring/prompt-placement",
     "GET /api/v1/authoring/prompt-variables",

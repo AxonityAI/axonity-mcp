@@ -138,6 +138,7 @@ export const TOKEN_ROUTE_CLASSES: Readonly<Record<string, TokenRoute>> = {
   "GET /api/v1/auth/me": { class: "lezen" },
   "GET /api/v1/auth/sso/config": { class: "dicht", why: "no authentication of its own: a token never reaches the gate" },
   "GET /api/v1/auth/sso/entra/authorize-url": { class: "dicht", why: "no authentication of its own: a token never reaches the gate" },
+  "GET /api/v1/authoring/agents/{agent_id}/placement": { class: "lezen" },
   "GET /api/v1/authoring/entity-contracts": { class: "lezen" },
   "GET /api/v1/authoring/prompt-placement": { class: "lezen" },
   "GET /api/v1/authoring/prompt-variables": { class: "lezen" },

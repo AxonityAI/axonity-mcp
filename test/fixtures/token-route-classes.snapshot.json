@@ -422,6 +422,9 @@
     "class": "dicht",
     "why": "no authentication of its own: a token never reaches the gate"
   },
+  "GET /api/v1/authoring/agents/{agent_id}/placement": {
+    "class": "lezen"
+  },
   "GET /api/v1/authoring/entity-contracts": {
     "class": "lezen"
   },

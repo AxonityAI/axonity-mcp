@@ -118,6 +118,7 @@ export const ROUTE_SHAPES: Readonly<Record<string, string>> = {
   "GET /api/v1/auth/me": "e84ddc998576",
   "GET /api/v1/auth/sso/config": "4172c78298ce",
   "GET /api/v1/auth/sso/entra/authorize-url": "c7e7ac879690",
+  "GET /api/v1/authoring/agents/{agent_id}/placement": "2bcccc8bbcdf",
   "GET /api/v1/authoring/entity-contracts": "df13bc5fcb6b",
   "GET /api/v1/authoring/prompt-placement": "315f6a4c4e5b",
   "GET /api/v1/authoring/prompt-variables": "b984f74f554e",
