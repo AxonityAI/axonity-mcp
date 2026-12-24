@@ -58,6 +58,7 @@ export const SPECIAL_RULES: Record<string, ToolAnnotations> = {
   // — Reads: list, read and get bewerkingen, and the tools beside them that only read —
   axonity_conventions: READS,
   axonity_semantic_conventions: READS,
+  check_release_readiness: READS,
   count_data_table_rows: READS,
   export_task_queue: READS,
   find_capability: READS,
