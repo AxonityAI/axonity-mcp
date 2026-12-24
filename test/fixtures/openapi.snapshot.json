@@ -1434,6 +1434,39 @@
         "title": "AgentListItem",
         "type": "object"
       },
+      "AgentPlacementResponse": {
+        "description": "GET /api/v1/authoring/agents/{agent_id}/placement — the form of an agent's elements.\n\nSize and names of the agent's step activities, skills and reference docs.\nRead only: no readiness and no publication looks at it. ``checked`` lists\nevery rule that was held to, also when ``findings`` is empty.",
+        "properties": {
+          "agentId": {
+            "description": "The agent that was checked.",
+            "title": "Agentid",
+            "type": "string"
+          },
+          "checked": {
+            "description": "The rules that were checked.",
+            "items": {
+              "$ref": "#/components/schemas/CheckedRuleItem"
+            },
+            "title": "Checked",
+            "type": "array"
+          },
+          "findings": {
+            "description": "One per violation; empty when there is none.",
+            "items": {
+              "$ref": "#/components/schemas/PlacementFindingItem"
+            },
+            "title": "Findings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agentId",
+          "findings",
+          "checked"
+        ],
+        "title": "AgentPlacementResponse",
+        "type": "object"
+      },
       "AgentPoliciesResponse": {
         "description": "GET /api/v1/agents/{agent_id}/policies — composed runtime view.",
         "properties": {
@@ -5094,6 +5127,27 @@
           "sender"
         ],
         "title": "ChannelReplyRequest",
+        "type": "object"
+      },
+      "CheckedRuleItem": {
+        "description": "A rule the check holds the elements to.",
+        "properties": {
+          "code": {
+            "description": "The code a finding of this rule carries.",
+            "title": "Code",
+            "type": "string"
+          },
+          "rule": {
+            "description": "The rule, in words, with its numbers.",
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rule"
+        ],
+        "title": "CheckedRuleItem",
         "type": "object"
       },
       "CiPlanRequest": {
@@ -31359,6 +31413,88 @@
           "status"
         ],
         "title": "PersonalTokenItem",
+        "type": "object"
+      },
+      "PlacementElement": {
+        "description": "The element a finding is about: a skill, a reference doc or a step's activities.",
+        "properties": {
+          "id": {
+            "description": "The element's id; for a step's activities '<workflowId>:<stepId>'.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "description": "'skill', 'reference_doc' or 'step_activities'.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "The skill's name, the reference doc's title, or 'Workflow / Step'.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ],
+        "title": "PlacementElement",
+        "type": "object"
+      },
+      "PlacementFindingItem": {
+        "description": "One thing about the form of one element.",
+        "properties": {
+          "code": {
+            "description": "Machine-readable and stable, e.g. 'skill_too_long'.",
+            "title": "Code",
+            "type": "string"
+          },
+          "element": {
+            "$ref": "#/components/schemas/PlacementElement"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name that was found; null for a size.",
+            "title": "Excerpt"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First line (1-based) of the name; null for a size.",
+            "title": "Line"
+          },
+          "message": {
+            "description": "What was found, in words.",
+            "title": "Message",
+            "type": "string"
+          },
+          "rule": {
+            "description": "The placement rule the element is held to.",
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "element",
+          "rule",
+          "message"
+        ],
+        "title": "PlacementFindingItem",
         "type": "object"
       },
       "PlacementWarning": {
@@ -62908,6 +63044,55 @@
         "summary": "Entra Callback",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/authoring/agents/{agent_id}/placement": {
+      "get": {
+        "description": "The size and names of an agent's step activities, skills and reference docs (#3469).\n\nRead only, next to the persona check: nothing is written, and neither the\nreadiness nor a publication looks at the findings. An agent that does not\nexist, or is not this workspace's, is a 404.",
+        "operationId": "read_agent_placement_api_v1_authoring_agents__agent_id__placement_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agent Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPlacementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Agent Placement",
+        "tags": [
+          "authoring"
         ]
       }
     },

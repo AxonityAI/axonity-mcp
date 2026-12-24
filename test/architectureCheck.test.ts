@@ -10,6 +10,7 @@ import { TOKEN_ROUTE_CLASSES } from "../src/generated/tokenRouteClasses.js";
 import { forbids } from "./denyList.js";
 import { PLACEMENT_MAP_SECTION } from "../src/tools/conventions.js";
 import { registerArchitectureCheckTools } from "../src/tools/architectureCheck.js";
+import { followBackendContract } from "../src/contract.js";
 import { RIGHTS_WORDS } from "./rightsWords.js";
 
 /**
@@ -581,5 +582,99 @@ describe("175-AC6 every code element is listed for the model's judgement, agains
     const { readFileSync } = await import("node:fs");
     const source = readFileSync(new URL("../src/tools/architectureCheck.ts", import.meta.url), "utf8");
     expect(source).not.toContain("guardrailed");
+  });
+});
+
+
+// #190: Flow owns the size/name rules, including their numbers and wording.
+const PLACEMENT = `/api/v1/authoring/agents/${AGENT}/placement`;
+const SHAPE_CHECKS = ["size_of_activities_skills_reference_docs", "names_in_a_skill_or_activity"];
+const flowPlacement = {
+  agentId: AGENT,
+  findings: [
+    { code: "skill_too_long", element: { kind: "skill", id: "sk-1", name: "Tone" }, rule: "Live budget: 12345", message: "Flow says too long.", excerpt: null, line: null },
+    { code: "activities_name_a_tool_or_field", element: { kind: "step_activities", id: "wf:step", name: "Offer / Write" }, rule: "Live names rule", message: "Move this name.", excerpt: "customer_id", line: 7 },
+    { code: "future_flow_rule", element: { kind: "reference_doc", id: "rd-1", name: "News" }, rule: "A future rule", message: "Future wording.", excerpt: null, line: null },
+  ],
+  checked: [{ code: "skill_too_long", rule: "Live budget: 12345" }, { code: "activities_name_a_tool_or_field", rule: "Live names rule" }],
+};
+
+describe("190 Flow placement", () => {
+  it("190-AC1 unit: every Flow finding and checked rule passes through verbatim, without a local budget", async () => {
+    const { client, result } = run(agentRoutes({ [PLACEMENT]: flowPlacement }), { agentId: AGENT });
+    const map = body(await result);
+    expect(map.flowPlacement).toEqual(flowPlacement);
+    for (const f of flowPlacement.findings) expect(map.findings).toContainEqual(f);
+    expect(map.checked).toEqual(expect.arrayContaining(SHAPE_CHECKS));
+    expect(map.unavailable.some((u: any) => SHAPE_CHECKS.includes(u.check))).toBe(false);
+    expect(client.get).toHaveBeenCalledWith(PLACEMENT);
+    noWrites(client);
+  });
+
+  it("190-AC1 integration: the MCP transport returns the literal Flow answer and the route is pinned as lezen", async () => {
+    const backendClient = backend(agentRoutes({ [PLACEMENT]: flowPlacement }));
+    const server = buildServer(backendClient as unknown as AxonityClient);
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const mcp = new Client({ name: "shape-probe", version: "0" });
+    await server.connect(b);
+    await mcp.connect(a);
+    try {
+      const out = await mcp.callTool({ name: TOOL, arguments: { agentId: AGENT } }) as ToolResult;
+      expect(body(out).flowPlacement).toEqual(flowPlacement);
+      expect(body(out).findings).toEqual(expect.arrayContaining(flowPlacement.findings));
+      const route = "GET /api/v1/authoring/agents/{agent_id}/placement";
+      expect(ROUTE_SHAPES[route]).toBeTypeOf("string");
+      expect(TOKEN_ROUTE_CLASSES[route]?.class).toBe("lezen");
+      noWrites(backendClient);
+    } finally { await mcp.close(); await server.close(); }
+  });
+
+  it.each([new AxonityApiError("missing", 404), new AxonityApiError("method", 405), new AxonityApiError("failed", 500), new Error("network"), null, {}, { findings: [], checked: null }])(
+    "190-AC2 unit: a missing, failed or unreadable placement is unavailable and leaves the rest intact: %s", async (answer) => {
+      const { client, result } = run(agentRoutes({ [PLACEMENT]: answer }), { agentId: AGENT });
+      const map = body(await result);
+      expect(client.get).toHaveBeenCalledWith(PLACEMENT);
+      for (const check of SHAPE_CHECKS) {
+        expect(map.unavailable).toContainEqual(expect.objectContaining({ check, status: UNAVAILABLE, reason: expect.any(String) }));
+        expect(map.checked).not.toContain(check);
+      }
+      expect(map.flowPlacement).toBeUndefined();
+      expect(finding(map, "workspace_knowledge")).toHaveLength(2);
+      expect(map.material.sameTopic.elements.length).toBeGreaterThan(0);
+      noWrites(client);
+    },
+  );
+
+  it("190-AC2 integration: a deploy without placement still offers the tool and returns the other checks", async () => {
+    const { readFileSync } = await import("node:fs");
+    const pin = JSON.parse(readFileSync(new URL("./fixtures/backend-contract.snapshot.json", import.meta.url), "utf8"));
+    const route = "GET /api/v1/authoring/agents/{agent_id}/placement";
+    pin.routes = pin.routes.filter((r: string) => r !== route);
+    delete pin.routeShapes[route];
+    const c = backend(agentRoutes({ "/api/v1/contract": pin }));
+    const plan = await followBackendContract(c as unknown as AxonityClient, (s, client) => registerAll(s, client), { apiUrl: "https://shape.test", ignoreCache: true, log: () => {} });
+    expect(plan.hidden.has(TOOL)).toBe(false);
+    const server = buildServer(c as unknown as AxonityClient, plan);
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const mcp = new Client({ name: "old-shape-probe", version: "0" });
+    await server.connect(b); await mcp.connect(a);
+    try {
+      expect((await mcp.listTools()).tools.some((t) => t.name === TOOL)).toBe(true);
+      const map = body(await mcp.callTool({ name: TOOL, arguments: { agentId: AGENT } }) as ToolResult);
+      expect(c.get).toHaveBeenCalledWith(PLACEMENT);
+      expect(map.unavailable).toContainEqual(expect.objectContaining({ check: SHAPE_CHECKS[0], status: UNAVAILABLE }));
+      expect(finding(map, "test_name")).toHaveLength(1);
+      noWrites(c);
+    } finally { await mcp.close(); await server.close(); }
+  });
+
+  it("190-AC3 unit: an empty Flow result explicitly says the shape check ran and found nothing", async () => {
+    const clean = { agentId: EMPTY_AGENT, findings: [], checked: flowPlacement.checked };
+    const { result } = run(emptyAgentRoutes({ [`/api/v1/authoring/agents/${EMPTY_AGENT}/placement`]: clean }), { agentId: EMPTY_AGENT });
+    const map = body(await result);
+    expect(map.flowPlacement).toEqual(clean);
+    expect(map.checked).toEqual(expect.arrayContaining(SHAPE_CHECKS));
+    expect(map.noFindings).toBe(true);
+    expect(map.notes).toContain("Flow placement check ran and found no findings.");
   });
 });

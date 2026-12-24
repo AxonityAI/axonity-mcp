@@ -17,10 +17,8 @@
  *   and whether something needs interpretation, is itself interpretation: a word
  *   list or pattern that "recognised" it would be the very code the rule warns
  *   against. So the tool recognises nothing and decides nothing.
- * - **Not available on this deploy**: the size of activities, skills and
- *   reference docs and the names in them are a rule of Flow, read live in 175b.
- *   Until then the tool says so and counts nothing itself. The same goes for a
- *   check whose route Flow does not serve, or serves without `reads`.
+ * - **Flow placement**: the live size and name findings, verbatim from Flow.
+ *   A missing or unreadable route is unavailable; no rule is copied here.
  *
  * Every call below is a GET; nothing is ever written.
  */
@@ -35,11 +33,15 @@ import { KNOWLEDGE, NOT_SEEN, asRows, readAgentTools, reason, tableOfTool, text 
 import { testNameNotices } from "./testNames.js";
 
 type Json = Record<string, unknown>;
+type FlowPlacement = Json & { findings: Json[]; checked: Json[] };
 
 /** What a check says when this deploy cannot give its facts. */
 const UNAVAILABLE = "niet beschikbaar op deze deploy";
 
-/** The route of the knowledge connected to the whole workspace. A deploy without it says so; the rest of the answer stays. */
+/** Live size and name findings from Flow (#190), optional on older deploys. */
+export const AGENT_PLACEMENT_PATH = "/api/v1/authoring/agents/{agent_id}/placement";
+
+/** The knowledge connected to the whole workspace, optional on older deploys. */
 export const KNOWLEDGE_CHOICES_PATH = "/api/v1/workspace/knowledge-choices";
 
 /** The tool types whose work is code. A table, query or connector tool is not read for its code. */
@@ -141,9 +143,10 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
       "evaluator, with name, type, description, the step that uses it and where its outcome goes, next to the " +
       "rule for the line between code and model, verbatim. Giving a finding per element, with the rule and the " +
       "reason, is for the reader of the answer. " +
-      "\n\n`unavailable` names what could not be checked on this deploy: the size of activities, skills and " +
-      "reference docs and the names in them are not read here, and a check whose route Flow does not serve " +
-      "(or serves without `reads`) says \"" + UNAVAILABLE + "\" and the rest of the answer stays. " +
+      "\n\n`flowPlacement` gives the live Flow size and name check, with its findings and checked rules " +
+      "verbatim; its findings also appear in `findings`. An empty result says the Flow check ran and found nothing. " +
+      "`unavailable` names checks whose route is missing or unreadable on this deploy, including size and names: " +
+      "they say \"" + UNAVAILABLE + "\" and the rest of the answer stays. No local size or name rules are kept. " +
       "An unknown agent or workflow is an error.",
     {
       agentId: pathId.describe("The agent's id."),
@@ -158,18 +161,20 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
         const workflow = workflowId ? await client.get<Json>(`/api/v1/workflows/${seg(workflowId)}`) : undefined;
         const { steps, edges } = stepsOf(workflow);
         const notes: string[] = [];
-        const unavailable: Json[] = [
-          {
-            check: "size_of_activities_skills_reference_docs",
-            status: UNAVAILABLE,
-            reason: "The budgets are Flow's rule; the connector keeps no copy and counts nothing itself.",
-          },
-          {
-            check: "names_in_a_skill_or_activity",
-            status: UNAVAILABLE,
-            reason: "The tool and field names in a skill or activity are checked by Flow's rule, not here.",
-          },
-        ];
+        const unavailable: Json[] = [];
+        let flowPlacement: FlowPlacement | undefined;
+        try {
+          const answer = await client.get<Json>(AGENT_PLACEMENT_PATH.replace("{agent_id}", seg(agentId)));
+          if (!answer || !Array.isArray(answer.findings) || !Array.isArray(answer.checked)) {
+            throw new Error("Flow placement answer has no findings or checked rules list");
+          }
+          flowPlacement = answer as FlowPlacement;
+          if (answer.findings.length === 0) notes.push("Flow placement check ran and found no findings.");
+        } catch (err) {
+          for (const check of ["size_of_activities_skills_reference_docs", "names_in_a_skill_or_activity"]) {
+            unavailable.push({ check, status: UNAVAILABLE, reason: reason(err) });
+          }
+        }
 
         // What the agent has: its knowledge, its tools, and what is connected to the whole workspace.
         const [lists, held, choices] = await Promise.all([
@@ -241,7 +246,7 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
         );
 
         // --- Findings: facts, each from a field of Flow. ---
-        const findings: Json[] = [];
+        const findings: Json[] = [...(flowPlacement?.findings ?? [])];
 
         // A table nobody reads: the tables the agent's tools lead to, each asked of Flow.
         const tables = new Map<string, string[]>();
@@ -410,6 +415,8 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
         }
 
         const checks = [
+          { id: "size_of_activities_skills_reference_docs", done: !!flowPlacement },
+          { id: "names_in_a_skill_or_activity", done: !!flowPlacement },
           { id: "table_not_read", done: !unavailable.some((u) => u.check === "table_not_read") },
           { id: "workspace_knowledge", done: !unavailable.some((u) => u.check === "workspace_knowledge") },
           { id: "test_name", done: !unavailable.some((u) => u.check === "test_name") },
@@ -422,6 +429,7 @@ export function registerArchitectureCheckTools(server: McpServer, client: Axonit
           agentName: text(agent.name) ?? null,
           workflowId: workflowId ?? null,
           findings,
+          ...(flowPlacement ? { flowPlacement } : {}),
           noFindings: findings.length === 0,
           checked: checks.filter((c) => c.done).map((c) => c.id),
           unavailable,

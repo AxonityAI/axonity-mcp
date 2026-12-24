@@ -31,6 +31,22 @@ diff in review.
 
 ## Provenance
 
+- **Live agent shape check (axonity-mcp#190), 2026-12-24.**
+  Only `GET /api/v1/authoring/agents/{agent_id}/placement` and its four new
+  schemas are composed into the OpenAPI pin from Flow `origin/main` at
+  `91b50029b696ace23c649e41b5bba5c0bbfc8b4d`. A clean `git archive` of
+  that backend ran its own `dump_openapi.py`, `dump_token_route_classes.py`
+  and `dump_deploy_contract.py` in Render sandbox
+  `sbx-18p4gdcmh5th42hec73ejine0`, with `/root/venv/bin/python` and
+  `ENVIRONMENT=development`, no database. Flow reports form `2bcccc8bbcdf`
+  and class `lezen`. The backend-contract pin adds only that route; its
+  contract hash is recomputed using Flow stable_hash. Historical Flow
+  exports remain unchanged. The route is optional for architecture review:
+  older or unreadable deploys retain the tool and report unavailability.
+  The tools-list baseline updates only this tool description on stdio and
+  hosted for the intentional surface change; all other entries stay pinned.
+
+
 - **Platform actor in the audit trail (axonity-flow#3556).**
   `flow-contracts/story-3556-40182d291.json` is Flow's complete contract export
   from the unmerged story commit `40182d2911fac37ee22201f823cac01fed4315c8`,
