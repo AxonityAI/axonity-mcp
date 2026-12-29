@@ -15807,7 +15807,7 @@
     },
     {
       "name": "update_toolbox",
-      "description": "Rename or re-describe a toolbox. The new name and description are read live: discover_tools shows them at once, without a publication. What an agent that holds the box gets (its tools) comes from the published version and changes only with request_publish_toolbox. Read it first with list_toolboxes for its `version`; a stale `expectedVersion` is a 409 — re-read and retry rather than force. Pass only what you are changing; an omitted field is left alone. Renaming to a name another box holds is a 422, and so is an empty description. An archived box is not edited: \"… is archived. Unarchive it first.\" — call unarchive_toolbox first.\n\nThe answer carries `readiness`: what publishing this draft would meet, from the platform (`ready`, `blockers` and `warnings`, each with its `code`, `message`, `severity` and the ids it is about). Fix what it lists right away, with a follow-up write.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
+      "description": "Rename or re-describe a toolbox, or declare which settings differ per environment. The new name and description are read live: discover_tools shows them at once, without a publication. What an agent that holds the box gets (its tools) comes from the published version and changes only with request_publish_toolbox. Read it first with list_toolboxes for its `version`; a stale `expectedVersion` is a 409 — re-read and retry rather than force. Pass only what you are changing; an omitted field is left alone. Renaming to a name another box holds is a 422, and so is an empty description. An archived box is not edited: \"… is archived. Unarchive it first.\" — call unarchive_toolbox first.\n\nThe answer carries `readiness`: what publishing this draft would meet, from the platform (`ready`, `blockers` and `warnings`, each with its `code`, `message`, `severity` and the ids it is about). Fix what it lists right away, with a follow-up write.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -15828,6 +15828,14 @@
           "description": {
             "type": "string",
             "description": "New description. Omit to leave unchanged."
+          },
+          "environmentValues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit to leave unchanged."
           }
         },
         "required": [
@@ -31922,7 +31930,7 @@
     },
     {
       "name": "update_toolbox",
-      "description": "Rename or re-describe a toolbox. The new name and description are read live: discover_tools shows them at once, without a publication. What an agent that holds the box gets (its tools) comes from the published version and changes only with request_publish_toolbox. Read it first with list_toolboxes for its `version`; a stale `expectedVersion` is a 409 — re-read and retry rather than force. Pass only what you are changing; an omitted field is left alone. Renaming to a name another box holds is a 422, and so is an empty description. An archived box is not edited: \"… is archived. Unarchive it first.\" — call unarchive_toolbox first.\n\nThe answer carries `readiness`: what publishing this draft would meet, from the platform (`ready`, `blockers` and `warnings`, each with its `code`, `message`, `severity` and the ids it is about). Fix what it lists right away, with a follow-up write.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
+      "description": "Rename or re-describe a toolbox, or declare which settings differ per environment. The new name and description are read live: discover_tools shows them at once, without a publication. What an agent that holds the box gets (its tools) comes from the published version and changes only with request_publish_toolbox. Read it first with list_toolboxes for its `version`; a stale `expectedVersion` is a 409 — re-read and retry rather than force. Pass only what you are changing; an omitted field is left alone. Renaming to a name another box holds is a 422, and so is an empty description. An archived box is not edited: \"… is archived. Unarchive it first.\" — call unarchive_toolbox first.\n\nThe answer carries `readiness`: what publishing this draft would meet, from the platform (`ready`, `blockers` and `warnings`, each with its `code`, `message`, `severity` and the ids it is about). Fix what it lists right away, with a follow-up write.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -31943,6 +31951,14 @@
           "description": {
             "type": "string",
             "description": "New description. Omit to leave unchanged."
+          },
+          "environmentValues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit to leave unchanged."
           }
         },
         "required": [
