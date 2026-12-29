@@ -30,7 +30,7 @@
 
 import type { AxonityClient } from "../client.js";
 import { seg } from "../ids.js";
-import { readReleaseMembers, readinessWarnings } from "./readiness.js";
+import { readReleaseMembers, readinessWarnings, type ReleaseMember } from "./readiness.js";
 import { MAX_REASON_CHARS, cap } from "./workflowMutations.js";
 
 /**
@@ -206,6 +206,12 @@ export async function refuseWhileReleaseMembersWarn(client: AxonityClient, workf
     );
   }
   if (members === null) return refuseWhileWorkflowWarns(client, workflowId, { release: true });
+  const refusal = releaseMembersRefusal(members);
+  if (refusal !== null) throw new Error(refusal);
+}
+
+/** The refusal a release request gives for its members' warnings, if any. */
+export function releaseMembersRefusal(members: ReleaseMember[]): string | null {
   const lines: string[] = [];
   for (const member of members) {
     const warnings = Array.isArray(member.warnings) ? (member.warnings as { code?: unknown; message?: unknown }[]) : [];
@@ -215,11 +221,11 @@ export async function refuseWhileReleaseMembersWarn(client: AxonityClient, workf
       lines.push(`- ${who}${name}: ${String(w.code ?? "warning")}: ${cap(String(w.message ?? ""), MAX_REASON_CHARS)}`);
     }
   }
-  if (lines.length === 0) return;
-  throw new Error(
+  if (lines.length === 0) return null;
+  return (
     "Not put in the approval queue, and nothing was requested: a member of the release " +
       "has the warnings below. Fix each one, then request again.\n" +
-      lines.join("\n"),
+      lines.join("\n")
   );
 }
 

@@ -29,6 +29,13 @@ const answer = () => ({
   }],
   totalCount: 1, changedCount: 1, schedules: [], computedAt: "2026-12-24T12:00:00Z",
 });
+// The refusal `request_publish_release` gives for the warnings of `answer()`'s
+// member (axonity-mcp#228, AC2): the same text builder on `members[].warnings`,
+// written out here in full, not computed from the connector's own function.
+const REQUEST_REFUSAL =
+  "Not put in the approval queue, and nothing was requested: a member of the release " +
+  "has the warnings below. Fix each one, then request again.\n" +
+  `- workflow ${ID} (Intake): tool_input_field_unknown: tool_input_field_unknown`;
 type Result = { isError?: boolean; content: { type: string; text?: string }[] };
 type Reply = { status: number; body: unknown };
 const cleanup: (() => Promise<unknown>)[] = [];
@@ -89,7 +96,7 @@ for (const mode of ["unit", "integration"] as const) describe(mode, () => {
   it("176-AC1 forwards Flow's members, verdicts and totals without computing a closure", async () => {
     const expected = answer();
     const s = await setup(mode, { status: 200, body: expected });
-    expect(body(await s.call())).toEqual(expected);
+    expect(body(await s.call())).toEqual({ ...expected, requestRefusal: REQUEST_REFUSAL });
     s.verify();
   });
   it("176-AC2 preserves required-field errors, unknown-field warnings, empty constants and changed fields", async () => {
@@ -135,7 +142,7 @@ it("176-AC1 end-to-end: a stdio agent reads the release through the connector an
   expect(tool!.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
   expect(tool!.description).not.toMatch(RIGHTS_WORDS);
   expect(TOKEN_ROUTE_CLASSES[`GET ${PATH}`].class).toBe("lezen");
-  expect(body(await client.callTool({ name: TOOL, arguments: { workflowId: ID } }) as Result)).toEqual(expected);
+  expect(body(await client.callTool({ name: TOOL, arguments: { workflowId: ID } }) as Result)).toEqual({ ...expected, requestRefusal: REQUEST_REFUSAL });
   expect(http.calls).toEqual([
     { method: "GET", url: "/api/v1/contract", auth: "Bearer fixture-token" },
     { method: "GET", url: `${PATH}?workflowId=${ID}`, auth: "Bearer fixture-token" },
