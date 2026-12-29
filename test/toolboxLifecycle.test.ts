@@ -135,6 +135,18 @@ describe("a toolbox has the whole lifecycle, and every tool calls a route the ba
     await handlers.get("list_toolboxes")!({ archived: "only" });
     expect(client.get).toHaveBeenLastCalledWith(BOX, { archived: "only" });
   });
+
+  it("3882-AC1 T1 update_toolbox offers environmentValues as an optional input", () => {
+    // The SDK drops a key the registration does not declare — Zod drops an
+    // unknown key without a word — so the field must be IN this shape, and
+    // optional: omitting it leaves the declaration alone (T2), a sent list
+    // replaces it (T3). Source: axonity-flow#3882 — update_toolbox offers the
+    // optional field and passes it through to Flow.
+    const { shapes } = surface();
+    const shape = shapes.get("update_toolbox")!;
+    expect(Object.keys(shape)).toContain("environmentValues");
+    expect((shape.environmentValues as { isOptional(): boolean }).isOptional()).toBe(true);
+  });
 });
 
 describe("what an agent reads about a toolbox says what the backend does", () => {
