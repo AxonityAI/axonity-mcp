@@ -1,7 +1,10 @@
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { AxonityClient } from "../src/client.js";
 import { errorForStatus } from "../src/errors.js";
+import { buildServer } from "../src/index.js";
 import { registerConventions } from "../src/tools/conventions.js";
 import { READINESS_PATH } from "../src/tools/readiness.js";
 import { placementClient } from "./placementStub.js";
@@ -259,7 +262,9 @@ describe("3882: update_toolbox carries environmentValues to Flow", () => {
           });
         }
         if (typeof body.name === "string") state.name = body.name;
-        if ("environmentValues" in body) state.environmentValues = body.environmentValues;
+        // null leaves the declaration alone, like an omitted field (Flow's
+        // ToolboxRepository: "[] clears, None leaves alone").
+        if (body.environmentValues != null) state.environmentValues = body.environmentValues;
         state.version += 1;
         return {
           id: state.id,
@@ -327,6 +332,32 @@ describe("3882: update_toolbox carries environmentValues to Flow", () => {
     });
     expect(state.environmentValues).toEqual([]);
     expect(state.version).toBe(4);
+  });
+
+  it("3882-AC2 null with a name change succeeds and leaves the declaration", async () => {
+    const given = [{ name: "queryParams.userID", label: "Gebruikersnummer" }];
+    const { client, state } = flowBox({ version: 2, environmentValues: given });
+    // Through the served tool, not the handler: the input schema is what has to
+    // accept null, and read_toolbox answers null when nothing is declared.
+    const server = buildServer(client as unknown as AxonityClient);
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const mcp = new Client({ name: "probe", version: "0.0.0" });
+    await mcp.connect(clientSide);
+    const result = await mcp.callTool({
+      name: "update_toolbox",
+      arguments: {
+        toolboxId: "tb-1",
+        expectedVersion: 2,
+        name: "Testkoppeling gewijzigd",
+        environmentValues: null,
+      },
+    });
+    await mcp.close();
+    expect(result.isError, JSON.stringify(result.content)).toBeFalsy();
+    expect(state.name).toBe("Testkoppeling gewijzigd");
+    expect(state.environmentValues).toEqual(given);
+    expect(state.version).toBe(3);
   });
 
   it("3882-AC3 T4 an item without a label is refused and nothing is stored", async () => {

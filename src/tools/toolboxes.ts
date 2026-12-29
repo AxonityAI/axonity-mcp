@@ -162,13 +162,15 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
         .describe("New description. Omit to leave unchanged."),
       environmentValues: z
         .array(z.record(z.unknown()))
+        .nullable()
         .optional()
         .describe(
           "Which settings differ per environment for every tool in the box: the " +
             "setting, not its value. Each item is {name, label, description?, kind?}; " +
             "`name` is the path in the tool's `implementation` (e.g. " +
             "`queryParams.userID`), `label` is what the deployment screen calls it. " +
-            "Replaces the whole list; `[]` declares none. Omit to leave unchanged.",
+            "Replaces the whole list; `[]` declares none. Omit (or send null) to " +
+            "leave unchanged.",
         ),
     },
     async ({ toolboxId, expectedVersion, name, description, environmentValues }) =>

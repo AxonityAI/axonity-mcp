@@ -15830,12 +15830,19 @@
             "description": "New description. Omit to leave unchanged."
           },
           "environmentValues": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            },
-            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit to leave unchanged."
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit (or send null) to leave unchanged."
           }
         },
         "required": [
@@ -31953,12 +31960,19 @@
             "description": "New description. Omit to leave unchanged."
           },
           "environmentValues": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "additionalProperties": {}
-            },
-            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit to leave unchanged."
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which settings differ per environment for every tool in the box: the setting, not its value. Each item is {name, label, description?, kind?}; `name` is the path in the tool's `implementation` (e.g. `queryParams.userID`), `label` is what the deployment screen calls it. Replaces the whole list; `[]` declares none. Omit (or send null) to leave unchanged."
           }
         },
         "required": [
