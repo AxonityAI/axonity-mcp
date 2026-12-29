@@ -137,7 +137,8 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
 
   server.tool(
     "update_toolbox",
-    "Rename or re-describe a toolbox. The new name and description are read " +
+    "Rename or re-describe a toolbox, or declare which settings differ per " +
+      "environment. The new name and description are read " +
       "live: discover_tools shows them at once, without a publication. What " +
       "an agent that holds the box gets (its tools) comes from the published " +
       "version and changes only with request_publish_toolbox. Read it first with " +
@@ -159,13 +160,26 @@ export function registerToolboxTools(server: McpServer, client: AxonityClient): 
         .string()
         .optional()
         .describe("New description. Omit to leave unchanged."),
+      environmentValues: z
+        .array(z.record(z.unknown()))
+        .nullable()
+        .optional()
+        .describe(
+          "Which settings differ per environment for every tool in the box: the " +
+            "setting, not its value. Each item is {name, label, description?, kind?}; " +
+            "`name` is the path in the tool's `implementation` (e.g. " +
+            "`queryParams.userID`), `label` is what the deployment screen calls it. " +
+            "Replaces the whole list; `[]` declares none. Omit (or send null) to " +
+            "leave unchanged.",
+        ),
     },
-    async ({ toolboxId, expectedVersion, name, description }) =>
+    async ({ toolboxId, expectedVersion, name, description, environmentValues }) =>
       guard(async () => {
         const updated = await client.put(`/api/v1/toolboxes/${seg(toolboxId)}`, {
           expectedVersion,
           ...(name !== undefined ? { name } : {}),
           ...(description !== undefined ? { description } : {}),
+          ...(environmentValues !== undefined ? { environmentValues } : {}),
         });
         return jsonResult(
           withTestNameNotices(await withReadinessVerdict(client, "toolbox", toolboxId, updated), [
