@@ -4,13 +4,14 @@ import type { AxonityClient } from "../client.js";
 import type { ContractResponse } from "../contract.js";
 import { AxonityApiError } from "../errors.js";
 import { pathId } from "../ids.js";
-import { RELEASE_READINESS_PATH, routeIsMissing } from "./readiness.js";
+import { RELEASE_READINESS_PATH, routeIsMissing, type ReleaseMember } from "./readiness.js";
 import { guard, jsonResult } from "./result.js";
 import { NOTICES_NOTE, withTestNameNotices } from "./testNames.js";
+import { releaseMembersRefusal } from "./warningGate.js";
 
 interface ReleaseReadiness {
   name?: unknown;
-  members?: { name?: unknown }[];
+  members?: ReleaseMember[];
 }
 
 async function readRelease(client: AxonityClient, workflowId: string): Promise<ReleaseReadiness | null> {
@@ -41,12 +42,14 @@ export function registerReleaseReadinessTool(server: McpServer, client: AxonityC
       "Flow computes the release members and returns its overall verdict, totals, and each member's readiness, " +
       "validation blockers and warnings (including constants without a value), changes from the last published " +
       "version, and schedules publication would switch on. The answer preserves Flow's verdict. " +
+      "`requestRefusal` is the refusal a release request would give for member warnings, or null if there are none. " +
+      "Blockers remain in `ready`, so null does not mean the release is ready. " +
       "If the route is absent, says `niet beschikbaar op deze deploy`, without computing a replacement." + NOTICES_NOTE,
     { workflowId: pathId.describe("The workflow whose release to check.") },
     async ({ workflowId }) => guard(async () => {
       const answer = await readRelease(client, workflowId);
       if (answer === null) return jsonResult({ checked: false, unavailable: "niet beschikbaar op deze deploy" });
-      return jsonResult(withTestNameNotices(answer, [answer.name, ...(answer.members ?? []).map((m) => m.name)]));
+      return jsonResult(withTestNameNotices({ ...answer, requestRefusal: releaseMembersRefusal(answer.members ?? []) }, [answer.name, ...(answer.members ?? []).map((m) => m.name)]));
     }),
   );
 }

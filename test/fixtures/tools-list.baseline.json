@@ -963,6 +963,26 @@
       }
     },
     {
+      "name": "check_release_readiness",
+      "description": "Read what publishing a workflow's release would meet, without requesting, writing or executing anything. Flow computes the release members and returns its overall verdict, totals, and each member's readiness, validation blockers and warnings (including constants without a value), changes from the last published version, and schedules publication would switch on. The answer preserves Flow's verdict. `requestRefusal` is the refusal a release request would give for member warnings, or null if there are none. Blockers remain in `ready`, so null does not mean the release is ready. If the route is absent, says `niet beschikbaar op deze deploy`, without computing a replacement.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workflowId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!\\.{1,2}$)",
+            "description": "The workflow whose release to check."
+          }
+        },
+        "required": [
+          "workflowId"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
       "name": "clone_flow",
       "description": "DEPRECATED — the old name of `clone_method`, which does exactly this; the answer uses the current names of its fields. It still works in this release and is removed in the next release: call `clone_method` instead. Fork a method into a new, independent, tenant-owned copy — including one the platform provides. A method the platform provides is immutable (update and delete are refused with 403), so this is how you change one: clone it, then edit your copy with update_method. The copy is not published: a workflow runs a method only once it is (request_publish_method). `name` names the copy; left out, it is called \"<original name> (copy)\".",
       "inputSchema": {
@@ -17087,6 +17107,26 @@
         },
         "required": [
           "manifest"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "name": "check_release_readiness",
+      "description": "Read what publishing a workflow's release would meet, without requesting, writing or executing anything. Flow computes the release members and returns its overall verdict, totals, and each member's readiness, validation blockers and warnings (including constants without a value), changes from the last published version, and schedules publication would switch on. The answer preserves Flow's verdict. `requestRefusal` is the refusal a release request would give for member warnings, or null if there are none. Blockers remain in `ready`, so null does not mean the release is ready. If the route is absent, says `niet beschikbaar op deze deploy`, without computing a replacement.\n\nWhen the name has the word \"test\" in it, the answer carries `notices`: the name and what to do (rename it or clean up). It is a notice, not a validation warning, and holds nothing back.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workflowId": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!\\.{1,2}$)",
+            "description": "The workflow whose release to check."
+          }
+        },
+        "required": [
+          "workflowId"
         ],
         "additionalProperties": false,
         "$schema": "http://json-schema.org/draft-07/schema#"
